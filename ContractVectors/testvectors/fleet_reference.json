@@ -1,0 +1,254 @@
+{
+ "cases": [
+  {
+   "expect": {
+    "reference": 1799827200,
+    "stale": true
+   },
+   "input": {
+    "device_revision": 1799568000,
+    "grace": 172800,
+    "history": [
+     {
+      "devices": 10,
+      "first_seen": 1800000000,
+      "revision": 1800000000,
+      "signed": false
+     },
+     {
+      "devices": 10,
+      "first_seen": 1799913600,
+      "revision": 1799913600,
+      "signed": false
+     },
+     {
+      "devices": 10,
+      "first_seen": 1799827200,
+      "revision": 1799827200,
+      "signed": false
+     },
+     {
+      "devices": 10,
+      "first_seen": 1799740800,
+      "revision": 1799740800,
+      "signed": false
+     },
+     {
+      "devices": 10,
+      "first_seen": 1799654400,
+      "revision": 1799654400,
+      "signed": false
+     },
+     {
+      "devices": 10,
+      "first_seen": 1799568000,
+      "revision": 1799568000,
+      "signed": false
+     },
+     {
+      "devices": 10,
+      "first_seen": 1799481600,
+      "revision": 1799481600,
+      "signed": false
+     },
+     {
+      "devices": 10,
+      "first_seen": 1799395200,
+      "revision": 1799395200,
+      "signed": false
+     },
+     {
+      "devices": 10,
+      "first_seen": 1799308800,
+      "revision": 1799308800,
+      "signed": false
+     },
+     {
+      "devices": 10,
+      "first_seen": 1799222400,
+      "revision": 1799222400,
+      "signed": false
+     }
+    ],
+    "now": 1800000000
+   },
+   "name": "daily fleet, frozen device 5 days behind"
+  },
+  {
+   "expect": {
+    "reference": 1799827200,
+    "stale": false
+   },
+   "input": {
+    "device_revision": 1799913600,
+    "grace": 172800,
+    "history": [
+     {
+      "devices": 10,
+      "first_seen": 1800000000,
+      "revision": 1800000000,
+      "signed": false
+     },
+     {
+      "devices": 10,
+      "first_seen": 1799913600,
+      "revision": 1799913600,
+      "signed": false
+     },
+     {
+      "devices": 10,
+      "first_seen": 1799827200,
+      "revision": 1799827200,
+      "signed": false
+     },
+     {
+      "devices": 10,
+      "first_seen": 1799740800,
+      "revision": 1799740800,
+      "signed": false
+     },
+     {
+      "devices": 10,
+      "first_seen": 1799654400,
+      "revision": 1799654400,
+      "signed": false
+     },
+     {
+      "devices": 10,
+      "first_seen": 1799568000,
+      "revision": 1799568000,
+      "signed": false
+     },
+     {
+      "devices": 10,
+      "first_seen": 1799481600,
+      "revision": 1799481600,
+      "signed": false
+     },
+     {
+      "devices": 10,
+      "first_seen": 1799395200,
+      "revision": 1799395200,
+      "signed": false
+     },
+     {
+      "devices": 10,
+      "first_seen": 1799308800,
+      "revision": 1799308800,
+      "signed": false
+     },
+     {
+      "devices": 10,
+      "first_seen": 1799222400,
+      "revision": 1799222400,
+      "signed": false
+     }
+    ],
+    "now": 1800000000
+   },
+   "name": "daily fleet, device on yesterday's revision"
+  },
+  {
+   "expect": {
+    "reference": 1799913600,
+    "stale": true
+   },
+   "input": {
+    "device_revision": 1799913590,
+    "grace": 172800,
+    "history": [
+     {
+      "devices": 10,
+      "first_seen": 1799740800,
+      "revision": 1799913600,
+      "signed": true
+     },
+     {
+      "devices": 10,
+      "first_seen": 1799740800,
+      "revision": 1800000000,
+      "signed": false
+     }
+    ],
+    "now": 1800000000
+   },
+   "name": "signed reports present: unsigned ignored"
+  },
+  {
+   "expect": {
+    "reference": 1799568000,
+    "stale": false
+   },
+   "input": {
+    "device_revision": 1799568000,
+    "grace": 172800,
+    "history": [
+     {
+      "devices": 10,
+      "first_seen": 1799568000,
+      "revision": 1799568000,
+      "signed": false
+     },
+     {
+      "devices": 5,
+      "first_seen": 1799740800,
+      "revision": 1800864000,
+      "signed": false
+     }
+    ],
+    "now": 1800000000
+   },
+   "name": "unsigned value in the future ignored"
+  },
+  {
+   "expect": {
+    "reference": 1799568000,
+    "stale": false
+   },
+   "input": {
+    "device_revision": 1799568000,
+    "grace": 172800,
+    "history": [
+     {
+      "devices": 10,
+      "first_seen": 1799568000,
+      "revision": 1799568000,
+      "signed": false
+     },
+     {
+      "devices": 1,
+      "first_seen": 1799740800,
+      "revision": 1800000000,
+      "signed": false
+     }
+    ],
+    "key_devices": 10,
+    "now": 1800000000
+   },
+   "name": "forged newer revision from one device ignored"
+  },
+  {
+   "expect": {
+    "reference": null,
+    "stale": false
+   },
+   "input": {
+    "device_revision": 1799568000,
+    "grace": 172800,
+    "history": [
+     {
+      "devices": 1,
+      "first_seen": 1799568000,
+      "revision": 1799568000,
+      "signed": false
+     }
+    ],
+    "key_devices": 1,
+    "now": 1800000000
+   },
+   "name": "single-device key: no fleet reference"
+  }
+ ],
+ "set": "fleet_reference",
+ "spec": "LLD Server v0.6 9.7 (R144; min 2 devices = proposal V4)"
+}

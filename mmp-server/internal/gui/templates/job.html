@@ -1,0 +1,24 @@
+{{define "content"}}{{$j := .Data.Job}}<h1>Job <span class="mono">{{$j.ID}}</span></h1>
+<div id="job"{{if .Data.Cancellable}} hx-get="/jobs/{{$j.ID}}" hx-trigger="every 5s" hx-select="#job" hx-target="#job" hx-swap="outerHTML"{{end}}>
+<table>
+<tr><th>Device</th><td><a href="/devices/{{$j.Device}}">{{$j.Host}}</a> <span class="mono muted">{{$j.Device}}</span></td><th>State</th><td class="state-{{$j.State}}">{{$j.State}}</td></tr>
+<tr><th>Task</th><td>{{$j.Task}}</td><th>Mode</th><td>{{$j.Mode}}</td></tr>
+<tr><th>Origin</th><td>{{$j.Origin}}</td><th>Created by</th><td title="{{$j.CreatedBy}}">{{$j.CreatedByName}}</td></tr>
+<tr><th>Not before</th><td>{{ts $j.NotBefore}}</td><th>Deliveries</th><td>{{.Data.Deliveries}}</td></tr>
+<tr><th>Parameters</th><td class="mono" colspan="3">{{.Data.Params}}</td></tr>
+</table>
+{{if .Data.CancelBy}}<div class="note">{{if eq $j.State "cancelled"}}Cancelled by {{.Data.CancelBy}}.{{else if eq $j.State "cancel_pending"}}Cancel requested by {{.Data.CancelBy}}: CANCEL sent, waiting for the device.{{else}}Cancel requested by {{.Data.CancelBy}} came too late: the job had already started.{{end}}</div>{{end}}
+{{if and .Data.Cancellable .Can.run}}{{if .Data.CanCancel}}<form method="post" action="/jobs/{{$j.ID}}/cancel" class="filters" data-confirm="Cancel this job?"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<label>Reason (audited) <input type="text" name="reason" maxlength="200"></label><button class="danger" type="submit">Cancel job</button></form>
+{{if .Data.Batch}}<form method="post" action="/batches/{{.Data.Batch}}/cancel" class="filters" data-confirm="Cancel every job of batch {{.Data.Batch}}?"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="job" value="{{$j.ID}}">
+<label>Batch <span class="mono">{{.Data.Batch}}</span>, reason (audited) <input type="text" name="reason" maxlength="200"></label><button class="danger" type="submit">Cancel the whole batch</button></form>{{end}}
+<p class="muted">Cancelling asks you to confirm it's you if your sign-in is older than 5 minutes.</p>{{end}}{{end}}
+{{if .Data.Window}}<div class="note">Maintenance window: {{.Data.Window}}</div>{{end}}
+{{if eq $j.State "awaiting_approval"}}<p><a href="/approvals/{{$j.ID}}">Review the approval request</a></p>{{end}}
+<h2>Results</h2>
+{{range .Data.Results}}<h3 class="state-{{.State}}">RESULT {{.State}} <span class="muted mono">run {{.Run}}</span>{{if .Exit}} · exit {{.Exit}}{{end}}{{if .Refusal}} · refusal {{.Refusal}}{{end}}</h3>
+{{if .Stdout}}<p class="muted">stdout</p><pre>{{.Stdout}}</pre>{{end}}
+{{if .Stderr}}<p class="muted">stderr</p><pre>{{.Stderr}}</pre>{{end}}
+{{if .Structured}}<p class="muted">structured (valid {{.Valid}})</p><pre>{{.Structured}}</pre>{{end}}
+{{else}}<p class="muted">none yet</p>{{end}}
+</div>{{end}}

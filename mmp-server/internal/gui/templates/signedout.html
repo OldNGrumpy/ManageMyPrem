@@ -1,0 +1,8 @@
+{{define "content"}}<div class="login">
+<h1>Signed out</h1>
+{{if .Data.EndSession}}<p>You are signed out of MMP. Signing you out of {{.Data.Provider}} too…</p>
+<p><a id="continue" class="button" href="{{.Data.URL}}" data-auto="1">Sign out of {{.Data.Provider}}</a></p>
+{{else}}<p>You are signed out of MMP. Your {{.Data.Provider}} session is still active.</p>
+<p class="muted">Sign out at {{.Data.Provider}} as well, or close the browser, before someone else uses it.</p>
+<p><a class="button" href="/login">Sign in again</a></p>{{end}}
+</div>{{end}}

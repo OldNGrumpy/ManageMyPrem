@@ -1,0 +1,4 @@
+{{define "content"}}{{$c := .Data.C}}<h1>{{$c.Kind}} {{$c.ID}} {{$c.Version}}</h1>
+<table><tr><th>Digest</th><td class="mono">{{$c.Digest}}</td><th>Effective risk</th><td>{{$c.Risk}}</td><th>Active</th><td>{{$c.Active}}</td></tr></table>
+{{if .Data.Body}}<h2>Script</h2><pre>{{.Data.Body}}</pre>{{end}}
+<h2>Manifest</h2><pre>{{.Data.Manifest}}</pre>{{end}}

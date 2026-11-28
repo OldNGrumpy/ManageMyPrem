@@ -1,0 +1,913 @@
+{
+ "cases": [
+  {
+   "expect": {
+    "at": null,
+    "ok": true,
+    "reason": null,
+    "review": false
+   },
+   "input": {
+    "next": {
+     "policy_version": 2,
+     "prev_digest": "sha256:rev0019",
+     "seq": 20
+    },
+    "policies": [
+     {
+      "catalog_signers": [
+       "A",
+       "B",
+       "C"
+      ],
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 1
+     },
+     {
+      "catalog_signers": [
+       "B",
+       "C"
+      ],
+      "checkpoint_anchor": {
+       "head_digest": "sha256:rev0020",
+       "last_seq": 20,
+       "parts": [
+        "sha256:cp-1-part1"
+       ],
+       "set_id": "cp-1"
+      },
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 2
+     },
+     {
+      "catalog_signers": [
+       "C",
+       "D"
+      ],
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 3
+     }
+    ],
+    "prev": {
+     "digest": "sha256:rev0018",
+     "policy_version": 1,
+     "seq": 18
+    },
+    "rev": {
+     "digest": "sha256:rev0019",
+     "items": [
+      "task_digest:r19"
+     ],
+     "prev_digest": "sha256:rev0018",
+     "seq": 19,
+     "signers": [
+      "A"
+     ],
+     "trust_root": false
+    }
+   },
+   "name": "19 signed by A, found only in A's journal after A's removal, between stored 18 (policy 1) and 20 (policy 2)"
+  },
+  {
+   "expect": {
+    "at": 19,
+    "ok": false,
+    "reason": "fork_next",
+    "review": null
+   },
+   "input": {
+    "next": {
+     "policy_version": 2,
+     "prev_digest": "sha256:other19",
+     "seq": 20
+    },
+    "policies": [
+     {
+      "catalog_signers": [
+       "A",
+       "B",
+       "C"
+      ],
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 1
+     },
+     {
+      "catalog_signers": [
+       "B",
+       "C"
+      ],
+      "checkpoint_anchor": {
+       "head_digest": "sha256:rev0020",
+       "last_seq": 20,
+       "parts": [
+        "sha256:cp-1-part1"
+       ],
+       "set_id": "cp-1"
+      },
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 2
+     },
+     {
+      "catalog_signers": [
+       "C",
+       "D"
+      ],
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 3
+     }
+    ],
+    "prev": {
+     "digest": "sha256:rev0018",
+     "policy_version": 1,
+     "seq": 18
+    },
+    "rev": {
+     "digest": "sha256:rev0019",
+     "items": [
+      "task_digest:r19"
+     ],
+     "prev_digest": "sha256:rev0018",
+     "seq": 19,
+     "signers": [
+      "A"
+     ],
+     "trust_root": false
+    }
+   },
+   "name": "19 doesn't link to the stored 20"
+  },
+  {
+   "expect": {
+    "at": 19,
+    "ok": false,
+    "reason": "fork_prev",
+    "review": null
+   },
+   "input": {
+    "next": {
+     "policy_version": 2,
+     "prev_digest": "sha256:rev0019",
+     "seq": 20
+    },
+    "policies": [
+     {
+      "catalog_signers": [
+       "A",
+       "B",
+       "C"
+      ],
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 1
+     },
+     {
+      "catalog_signers": [
+       "B",
+       "C"
+      ],
+      "checkpoint_anchor": {
+       "head_digest": "sha256:rev0020",
+       "last_seq": 20,
+       "parts": [
+        "sha256:cp-1-part1"
+       ],
+       "set_id": "cp-1"
+      },
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 2
+     },
+     {
+      "catalog_signers": [
+       "C",
+       "D"
+      ],
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 3
+     }
+    ],
+    "prev": {
+     "digest": "sha256:other18",
+     "policy_version": 1,
+     "seq": 18
+    },
+    "rev": {
+     "digest": "sha256:rev0019",
+     "items": [
+      "task_digest:r19"
+     ],
+     "prev_digest": "sha256:rev0018",
+     "seq": 19,
+     "signers": [
+      "A"
+     ],
+     "trust_root": false
+    }
+   },
+   "name": "19's prev_digest isn't the stored 18"
+  },
+  {
+   "expect": {
+    "at": 19,
+    "ok": false,
+    "reason": "source_sig",
+    "review": null
+   },
+   "input": {
+    "next": {
+     "policy_version": 2,
+     "prev_digest": "sha256:rev0019",
+     "seq": 20
+    },
+    "policies": [
+     {
+      "catalog_signers": [
+       "A",
+       "B",
+       "C"
+      ],
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 1
+     },
+     {
+      "catalog_signers": [
+       "B",
+       "C"
+      ],
+      "checkpoint_anchor": {
+       "head_digest": "sha256:rev0020",
+       "last_seq": 20,
+       "parts": [
+        "sha256:cp-1-part1"
+       ],
+       "set_id": "cp-1"
+      },
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 2
+     },
+     {
+      "catalog_signers": [
+       "C",
+       "D"
+      ],
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 3
+     }
+    ],
+    "prev": {
+     "digest": "sha256:rev0018",
+     "policy_version": 1,
+     "seq": 18
+    },
+    "rev": {
+     "digest": "sha256:rev0019",
+     "items": [
+      "task_digest:r19"
+     ],
+     "prev_digest": "sha256:rev0018",
+     "seq": 19,
+     "signers": [
+      "E"
+     ],
+     "trust_root": false
+    }
+   },
+   "name": "19 signed by E, trusted by no policy"
+  },
+  {
+   "expect": {
+    "at": 19,
+    "ok": false,
+    "reason": "source_sig",
+    "review": null
+   },
+   "input": {
+    "next": {
+     "policy_version": 3,
+     "prev_digest": "sha256:rev0019",
+     "seq": 20
+    },
+    "policies": [
+     {
+      "catalog_signers": [
+       "A",
+       "B",
+       "C"
+      ],
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 1
+     },
+     {
+      "catalog_signers": [
+       "B",
+       "C"
+      ],
+      "checkpoint_anchor": {
+       "head_digest": "sha256:rev0020",
+       "last_seq": 20,
+       "parts": [
+        "sha256:cp-1-part1"
+       ],
+       "set_id": "cp-1"
+      },
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 2
+     },
+     {
+      "catalog_signers": [
+       "C",
+       "D"
+      ],
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 3
+     }
+    ],
+    "prev": {
+     "digest": "sha256:rev0018",
+     "policy_version": 2,
+     "seq": 18
+    },
+    "rev": {
+     "digest": "sha256:rev0019",
+     "items": [
+      "task_digest:r19"
+     ],
+     "prev_digest": "sha256:rev0018",
+     "seq": 19,
+     "signers": [
+      "A"
+     ],
+     "trust_root": false
+    }
+   },
+   "name": "19 signed by A between neighbours recorded under policies 2 and 3 (A not trusted there)"
+  },
+  {
+   "expect": {
+    "at": 19,
+    "ok": false,
+    "reason": "source_sig",
+    "review": null
+   },
+   "input": {
+    "next": {
+     "policy_version": 2,
+     "prev_digest": "sha256:rev0019",
+     "seq": 20
+    },
+    "policies": [
+     {
+      "catalog_signers": [
+       "A",
+       "B",
+       "C"
+      ],
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 1
+     },
+     {
+      "catalog_signers": [
+       "B",
+       "C"
+      ],
+      "checkpoint_anchor": {
+       "head_digest": "sha256:rev0020",
+       "last_seq": 20,
+       "parts": [
+        "sha256:cp-1-part1"
+       ],
+       "set_id": "cp-1"
+      },
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 2
+     },
+     {
+      "catalog_signers": [
+       "C",
+       "D"
+      ],
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 3
+     }
+    ],
+    "prev": {
+     "digest": "sha256:rev0018",
+     "policy_version": 1,
+     "seq": 18
+    },
+    "rev": {
+     "digest": "sha256:rev0019",
+     "items": [
+      "task_digest:r19"
+     ],
+     "prev_digest": "sha256:rev0018",
+     "seq": 19,
+     "signers": [
+      "D"
+     ],
+     "trust_root": false
+    }
+   },
+   "name": "19 signed by D, trusted only from policy 3, between 18 (policy 1) and 20 (policy 2): refused"
+  },
+  {
+   "expect": {
+    "at": null,
+    "ok": true,
+    "reason": null,
+    "review": false
+   },
+   "input": {
+    "next": {
+     "policy_version": null,
+     "prev_digest": "sha256:rev0019",
+     "seq": 20
+    },
+    "policies": [
+     {
+      "catalog_signers": [
+       "A",
+       "B",
+       "C"
+      ],
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 1
+     },
+     {
+      "catalog_signers": [
+       "B",
+       "C"
+      ],
+      "checkpoint_anchor": {
+       "head_digest": "sha256:rev0020",
+       "last_seq": 20,
+       "parts": [
+        "sha256:cp-1-part1"
+       ],
+       "set_id": "cp-1"
+      },
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 2
+     },
+     {
+      "catalog_signers": [
+       "C",
+       "D"
+      ],
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 3
+     }
+    ],
+    "prev": {
+     "digest": "sha256:rev0018",
+     "policy_version": null,
+     "seq": 18
+    },
+    "rev": {
+     "digest": "sha256:rev0019",
+     "items": [
+      "task_digest:r19"
+     ],
+     "prev_digest": "sha256:rev0018",
+     "seq": 19,
+     "signers": [
+      "A"
+     ],
+     "trust_root": false
+    }
+   },
+   "name": "neighbours recovered too (null records): any policy in the chain"
+  },
+  {
+   "expect": {
+    "at": null,
+    "ok": true,
+    "reason": null,
+    "review": true
+   },
+   "input": {
+    "next": null,
+    "policies": [
+     {
+      "catalog_signers": [
+       "A",
+       "B",
+       "C"
+      ],
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 1
+     },
+     {
+      "catalog_signers": [
+       "B",
+       "C"
+      ],
+      "checkpoint_anchor": {
+       "head_digest": "sha256:rev0020",
+       "last_seq": 20,
+       "parts": [
+        "sha256:cp-1-part1"
+       ],
+       "set_id": "cp-1"
+      },
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 2
+     },
+     {
+      "catalog_signers": [
+       "C",
+       "D"
+      ],
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 3
+     }
+    ],
+    "prev": {
+     "digest": "sha256:rev0018",
+     "policy_version": 1,
+     "seq": 18
+    },
+    "rev": {
+     "digest": "sha256:rev0019",
+     "items": [
+      "task_digest:r19"
+     ],
+     "prev_digest": "sha256:rev0018",
+     "seq": 19,
+     "signers": [
+      "A"
+     ],
+     "trust_root": false
+    }
+   },
+   "name": "end of history (nothing stored after 19): accepted only through the review"
+  },
+  {
+   "expect": {
+    "at": 20,
+    "ok": false,
+    "reason": "anchor_mismatch",
+    "review": null
+   },
+   "input": {
+    "next": null,
+    "policies": [
+     {
+      "catalog_signers": [
+       "A",
+       "B",
+       "C"
+      ],
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 1
+     },
+     {
+      "catalog_signers": [
+       "B",
+       "C"
+      ],
+      "checkpoint_anchor": {
+       "head_digest": "sha256:rev0020",
+       "last_seq": 20,
+       "parts": [
+        "sha256:cp-1-part1"
+       ],
+       "set_id": "cp-1"
+      },
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 2
+     },
+     {
+      "catalog_signers": [
+       "C",
+       "D"
+      ],
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 3
+     }
+    ],
+    "prev": {
+     "digest": "sha256:rev0019",
+     "policy_version": 1,
+     "seq": 19
+    },
+    "rev": {
+     "digest": "sha256:other20",
+     "items": [
+      "task_digest:r20"
+     ],
+     "prev_digest": "sha256:rev0019",
+     "seq": 20,
+     "signers": [
+      "B"
+     ],
+     "trust_root": false
+    }
+   },
+   "name": "revocation at the anchored seq 20 with another digest than the anchor's head"
+  },
+  {
+   "expect": {
+    "at": 18,
+    "ok": false,
+    "reason": "no_predecessor",
+    "review": null
+   },
+   "input": {
+    "next": {
+     "policy_version": 2,
+     "prev_digest": "sha256:rev0019",
+     "seq": 20
+    },
+    "policies": [
+     {
+      "catalog_signers": [
+       "A",
+       "B",
+       "C"
+      ],
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 1
+     },
+     {
+      "catalog_signers": [
+       "B",
+       "C"
+      ],
+      "checkpoint_anchor": {
+       "head_digest": "sha256:rev0020",
+       "last_seq": 20,
+       "parts": [
+        "sha256:cp-1-part1"
+       ],
+       "set_id": "cp-1"
+      },
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 2
+     },
+     {
+      "catalog_signers": [
+       "C",
+       "D"
+      ],
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 3
+     }
+    ],
+    "prev": null,
+    "rev": {
+     "digest": "sha256:rev0019",
+     "items": [
+      "task_digest:r19"
+     ],
+     "prev_digest": "sha256:rev0018",
+     "seq": 19,
+     "signers": [
+      "A"
+     ],
+     "trust_root": false
+    }
+   },
+   "name": "predecessor 18 not stored (import in seq order)"
+  },
+  {
+   "expect": {
+    "at": null,
+    "ok": true,
+    "reason": null,
+    "review": false
+   },
+   "input": {
+    "next": {
+     "policy_version": 3,
+     "prev_digest": "sha256:rev0032",
+     "seq": 33
+    },
+    "policies": [
+     {
+      "catalog_signers": [
+       "A",
+       "B",
+       "C"
+      ],
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 1
+     },
+     {
+      "catalog_signers": [
+       "B",
+       "C"
+      ],
+      "checkpoint_anchor": {
+       "head_digest": "sha256:rev0020",
+       "last_seq": 20,
+       "parts": [
+        "sha256:cp-1-part1"
+       ],
+       "set_id": "cp-1"
+      },
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 2
+     },
+     {
+      "catalog_signers": [
+       "C",
+       "D"
+      ],
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 3
+     }
+    ],
+    "prev": {
+     "digest": "sha256:9961a8c1e61649d9738e95563c43be536dfda01226fb0f9cbb775d2eced93fb6",
+     "policy_version": 3,
+     "seq": 31
+    },
+    "rev": {
+     "digest": "sha256:rev0032",
+     "items": [
+      "task_digest:r32"
+     ],
+     "prev_digest": "sha256:9961a8c1e61649d9738e95563c43be536dfda01226fb0f9cbb775d2eced93fb6",
+     "seq": 32,
+     "signers": [
+      "C"
+     ],
+     "trust_root": false
+    }
+   },
+   "name": "N46: 32 restored after recovery set 31 (predecessor = the recovery set, its head as the link), stored 33 after it"
+  },
+  {
+   "expect": {
+    "at": 32,
+    "ok": false,
+    "reason": "fork_prev",
+    "review": null
+   },
+   "input": {
+    "next": {
+     "policy_version": 3,
+     "prev_digest": "sha256:rev0032",
+     "seq": 33
+    },
+    "policies": [
+     {
+      "catalog_signers": [
+       "A",
+       "B",
+       "C"
+      ],
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 1
+     },
+     {
+      "catalog_signers": [
+       "B",
+       "C"
+      ],
+      "checkpoint_anchor": {
+       "head_digest": "sha256:rev0020",
+       "last_seq": 20,
+       "parts": [
+        "sha256:cp-1-part1"
+       ],
+       "set_id": "cp-1"
+      },
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 2
+     },
+     {
+      "catalog_signers": [
+       "C",
+       "D"
+      ],
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 3
+     }
+    ],
+    "prev": {
+     "digest": "sha256:9961a8c1e61649d9738e95563c43be536dfda01226fb0f9cbb775d2eced93fb6",
+     "policy_version": 3,
+     "seq": 31
+    },
+    "rev": {
+     "digest": "sha256:rev0032",
+     "items": [
+      "task_digest:r32"
+     ],
+     "prev_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+     "seq": 32,
+     "signers": [
+      "C"
+     ],
+     "trust_root": false
+    }
+   },
+   "name": "N46: restored 32 naming another recovery head"
+  },
+  {
+   "expect": {
+    "at": null,
+    "ok": true,
+    "reason": null,
+    "review": false
+   },
+   "input": {
+    "next": {
+     "policy_version": 1,
+     "prev_digest": "sha256:rev0001",
+     "seq": 2
+    },
+    "policies": [
+     {
+      "catalog_signers": [
+       "A",
+       "B",
+       "C"
+      ],
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 1
+     },
+     {
+      "catalog_signers": [
+       "B",
+       "C"
+      ],
+      "checkpoint_anchor": {
+       "head_digest": "sha256:rev0020",
+       "last_seq": 20,
+       "parts": [
+        "sha256:cp-1-part1"
+       ],
+       "set_id": "cp-1"
+      },
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 2
+     },
+     {
+      "catalog_signers": [
+       "C",
+       "D"
+      ],
+      "threshold": 2,
+      "trust_root_signed": true,
+      "version": 3
+     }
+    ],
+    "prev": null,
+    "rev": {
+     "digest": "sha256:rev0001",
+     "items": [
+      "task_digest:r1"
+     ],
+     "prev_digest": null,
+     "seq": 1,
+     "signers": [
+      "A"
+     ],
+     "trust_root": false
+    }
+   },
+   "name": "seq 1 with no prev_digest"
+  }
+ ],
+ "set": "historical_import",
+ "spec": "change list v2.16 N41: server historical import of mmp-sign export-history envelopes: C2 under some policy between the stored neighbours' records, links on both sides, anchor agreement; stored as recovered; Server 6.1 step 5"
+}

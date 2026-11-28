@@ -1,0 +1,8 @@
+{{define "content"}}<h1>Confirm it's you</h1>
+<p>This action needs a WebAuthn-level sign-in within the last 5 minutes (step-up).</p>
+{{if .Data.Reason}}<p class="note" id="stepup-reason">{{.Data.Reason}}.</p>{{end}}
+{{if .Data.Provider}}<p>Taking you to {{.Data.Provider.DisplayName}} to sign in again (with your passkey or security key). {{if .Data.Resume}}Afterwards you confirm the action once more.{{else}}Afterwards, submit the action again.{{end}}</p>
+<p><a id="continue" class="button" href="{{.Data.Provider.URL}}" data-auto="1">Confirm with {{.Data.Provider.DisplayName}}</a></p>{{else}}
+<p>{{if .Data.Resume}}Confirm it; then you confirm the action once more.{{else}}Confirm it, then submit the action again.{{end}}</p>
+<button id="stepup-button" type="button" data-user="{{.User}}" data-back="{{.Data.Back}}">Confirm with security key</button>
+<span id="stepup-msg" class="msg"></span>{{end}}{{end}}

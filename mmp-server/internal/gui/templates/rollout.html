@@ -1,0 +1,9 @@
+{{define "content"}}{{$v := .Data.V}}<h1>Rollout {{$v.Name}} <span class="state-{{$v.State}}">{{$v.State}}</span></h1>
+<div id="ro" hx-get="/rollouts/{{$v.ID}}" hx-trigger="every 15s" hx-select="#ro" hx-target="#ro" hx-swap="outerHTML"><pre>{{.Data.Text}}</pre></div>
+<div class="filters">
+{{range $a := (list "pause" "resume" "abort")}}<form method="post" action="/rollouts/{{$v.ID}}/{{$a}}" class="inline"{{if eq $a "abort"}} data-confirm="Abort this rollout? Its pending jobs are cancelled."{{end}}><input type="hidden" name="csrf" value="{{$.CSRF}}"><button type="submit"{{if eq $a "abort"}} class="danger"{{else}} class="quiet"{{end}}>{{$a}}</button></form> {{end}}
+</div>
+<h2>Reboot a device of this rollout</h2>
+<p class="muted">Creates the system.reboot job for a device whose reboot is outstanding (it needs its own approval, N233).</p>
+<form method="post" action="/rollouts/{{$v.ID}}/reboot" class="filters"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<label>Device <select name="device">{{range $v.Devices}}<option value="{{.DeviceID}}">{{.Hostname}} (ring {{.Ring}})</option>{{end}}</select></label><button type="submit" class="quiet">Reboot job</button></form>{{end}}

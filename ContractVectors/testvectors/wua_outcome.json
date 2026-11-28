@@ -1,0 +1,1403 @@
+{
+ "cases": [
+  {
+   "expect": {
+    "outcome": "ok"
+   },
+   "input": {
+    "structured": {
+     "counts": {
+      "failed": 0,
+      "installed": 2,
+      "not_applicable": 0,
+      "staged_by_os": 0
+     },
+     "reboot_required": true,
+     "source_endpoint": null,
+     "source_used": "wu",
+     "truncated": false,
+     "updates": [
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "563d1041-2048-4977-aadc-614237e30adb"
+      },
+      {
+       "kb": "KB5131083",
+       "result": "installed",
+       "update_id": "10d139d8-ce5a-4ba0-a1d7-23f709fc9676"
+      }
+     ]
+    }
+   },
+   "name": "two installed (PoC Result6)"
+  },
+  {
+   "expect": {
+    "outcome": "failed"
+   },
+   "input": {
+    "structured": {
+     "counts": {
+      "failed": 1,
+      "installed": 0,
+      "not_applicable": 0,
+      "staged_by_os": 0
+     },
+     "reboot_required": false,
+     "source_endpoint": null,
+     "source_used": "mu",
+     "truncated": false,
+     "updates": [
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5132061",
+       "reason": "download_failed",
+       "result": "failed",
+       "update_id": "6a784757-f861-4592-8657-627f630f6d2f"
+      }
+     ]
+    }
+   },
+   "name": "one failed download (PoC Result5)"
+  },
+  {
+   "expect": {
+    "outcome": "ok"
+   },
+   "input": {
+    "structured": {
+     "counts": {
+      "failed": 0,
+      "installed": 0,
+      "not_applicable": 0,
+      "staged_by_os": 1
+     },
+     "reboot_required": true,
+     "source_endpoint": null,
+     "source_used": "wufb-mdm",
+     "truncated": false,
+     "updates": [
+      {
+       "installed_by": "MoUpdateOrchestrator",
+       "kb": "KB5132061",
+       "result": "staged_by_os",
+       "update_id": "6a784757-f861-4592-8657-627f630f6d2f"
+      }
+     ]
+    }
+   },
+   "name": "staged by the OS only"
+  },
+  {
+   "expect": {
+    "outcome": "ok"
+   },
+   "input": {
+    "structured": {
+     "counts": {
+      "failed": 0,
+      "installed": 0,
+      "not_applicable": 1,
+      "staged_by_os": 0
+     },
+     "reboot_required": false,
+     "source_endpoint": null,
+     "source_used": "wu",
+     "truncated": false,
+     "updates": [
+      {
+       "installed_by": "UpdateOrchestrator",
+       "kb": "KB2267602",
+       "result": "not_applicable",
+       "update_id": "bd34d991-e127-4e99-87b9-4804e33dd1d9"
+      }
+     ]
+    }
+   },
+   "name": "not applicable only (orchestrator race)"
+  },
+  {
+   "expect": {
+    "outcome": "nothing_to_do"
+   },
+   "input": {
+    "structured": {
+     "counts": {
+      "failed": 0,
+      "installed": 0,
+      "not_applicable": 0,
+      "staged_by_os": 0
+     },
+     "reboot_required": false,
+     "source_endpoint": null,
+     "source_used": "wu",
+     "truncated": false,
+     "updates": []
+    }
+   },
+   "name": "nothing selected: nothing to do (N196)"
+  },
+  {
+   "expect": {
+    "outcome": "nothing_to_do"
+   },
+   "input": {
+    "structured": {
+     "counts": {
+      "failed": 0,
+      "installed": 0,
+      "not_applicable": 0,
+      "staged_by_os": 0
+     },
+     "reboot_required": true,
+     "source_endpoint": null,
+     "source_used": "wu",
+     "truncated": false,
+     "updates": []
+    }
+   },
+   "name": "nothing selected with reboot_required true: nothing to do (N196)"
+  },
+  {
+   "expect": {
+    "outcome": "nothing_to_do"
+   },
+   "input": {
+    "structured": {
+     "counts": {
+      "failed": 0,
+      "installed": 0,
+      "not_applicable": 0,
+      "staged_by_os": 0
+     },
+     "reboot_required": false,
+     "source_endpoint": "http://wsus01.example.test:8530",
+     "source_used": "wsus",
+     "truncated": false,
+     "updates": []
+    }
+   },
+   "name": "up-to-date via WSUS, all_security (lab WIN11-HOST, N196)"
+  },
+  {
+   "expect": {
+    "outcome": "failed"
+   },
+   "input": {
+    "structured": {
+     "counts": {
+      "failed": 0,
+      "installed": 0,
+      "not_applicable": 0,
+      "staged_by_os": 0
+     },
+     "reason": "update_server_unavailable",
+     "reboot_required": false,
+     "source_endpoint": "http://wsus01.example.test:8530",
+     "source_used": "wsus",
+     "truncated": false,
+     "updates": []
+    }
+   },
+   "name": "nothing selected but a reason: failed, not nothing to do"
+  },
+  {
+   "expect": {
+    "outcome": "failed"
+   },
+   "input": {
+    "structured": {
+     "counts": {
+      "failed": 1,
+      "installed": 0,
+      "not_applicable": 0,
+      "staged_by_os": 0
+     },
+     "reboot_required": false,
+     "source_endpoint": null,
+     "source_used": "wu",
+     "truncated": false,
+     "updates": [
+      {
+       "hresult": "0x80240016",
+       "kb": "KB5131085",
+       "reason": "installer_busy",
+       "result": "failed",
+       "update_id": "5c868be6-e733-45f7-865c-9001d62a5515"
+      }
+     ]
+    }
+   },
+   "name": "one failed, nothing else selected"
+  },
+  {
+   "expect": {
+    "outcome": "failed"
+   },
+   "input": {
+    "structured": {
+     "counts": {
+      "failed": 0,
+      "installed": 0,
+      "not_applicable": 0,
+      "staged_by_os": 0
+     },
+     "reason": "update_server_unavailable",
+     "reboot_required": false,
+     "source_endpoint": "http://wsus01.example.test:8530",
+     "source_used": "wsus",
+     "truncated": false,
+     "updates": []
+    }
+   },
+   "name": "result-level reason"
+  },
+  {
+   "expect": {
+    "outcome": "failed"
+   },
+   "input": {
+    "structured": {
+     "counts": {
+      "failed": 101,
+      "installed": 0,
+      "not_applicable": 0,
+      "staged_by_os": 0
+     },
+     "reboot_required": false,
+     "source_endpoint": null,
+     "source_used": "wu",
+     "truncated": true,
+     "updates": [
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000000-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000001-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000002-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000003-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000004-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000005-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000006-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000007-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000008-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000009-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000000a-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000000b-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000000c-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000000d-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000000e-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000000f-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000010-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000011-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000012-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000013-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000014-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000015-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000016-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000017-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000018-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000019-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000001a-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000001b-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000001c-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000001d-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000001e-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000001f-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000020-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000021-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000022-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000023-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000024-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000025-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000026-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000027-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000028-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000029-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000002a-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000002b-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000002c-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000002d-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000002e-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000002f-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000030-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000031-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000032-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000033-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000034-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000035-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000036-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000037-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000038-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000039-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000003a-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000003b-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000003c-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000003d-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000003e-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000003f-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000040-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000041-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000042-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000043-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000044-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000045-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000046-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000047-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000048-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000049-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000004a-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000004b-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000004c-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000004d-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000004e-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000004f-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000050-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000051-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000052-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000053-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000054-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000055-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000056-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000057-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000058-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000059-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000005a-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000005b-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000005c-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000005d-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000005e-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "0000005f-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000060-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000061-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000062-0000-4000-8000-000000000000"
+      },
+      {
+       "hresult": "0x80246007",
+       "kb": "KB5131291",
+       "result": "failed",
+       "update_id": "00000063-0000-4000-8000-000000000000"
+      }
+     ]
+    }
+   },
+   "name": "101 failures truncated"
+  },
+  {
+   "expect": {
+    "outcome": "failed"
+   },
+   "input": {
+    "structured": {
+     "counts": {
+      "failed": 1,
+      "installed": 100,
+      "not_applicable": 0,
+      "staged_by_os": 0
+     },
+     "reboot_required": true,
+     "source_endpoint": null,
+     "source_used": "wu",
+     "truncated": true,
+     "updates": [
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000000-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000001-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000002-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000003-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000004-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000005-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000006-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000007-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000008-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000009-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000000a-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000000b-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000000c-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000000d-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000000e-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000000f-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000010-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000011-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000012-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000013-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000014-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000015-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000016-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000017-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000018-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000019-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000001a-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000001b-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000001c-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000001d-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000001e-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000001f-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000020-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000021-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000022-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000023-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000024-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000025-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000026-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000027-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000028-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000029-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000002a-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000002b-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000002c-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000002d-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000002e-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000002f-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000030-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000031-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000032-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000033-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000034-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000035-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000036-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000037-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000038-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000039-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000003a-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000003b-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000003c-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000003d-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000003e-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000003f-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000040-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000041-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000042-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000043-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000044-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000045-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000046-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000047-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000048-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000049-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000004a-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000004b-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000004c-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000004d-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000004e-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000004f-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000050-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000051-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000052-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000053-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000054-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000055-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000056-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000057-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000058-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000059-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000005a-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000005b-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000005c-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000005d-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000005e-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "0000005f-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000060-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000061-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000062-0000-4000-8000-000000000000"
+      },
+      {
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "00000063-0000-4000-8000-000000000000"
+      }
+     ]
+    }
+   },
+   "name": "100 rows shown installed, 1 failed beyond the rows"
+  }
+ ],
+ "set": "wua_outcome",
+ "spec": "change list v2.28 N130, v2.33 N196: install_outcome ok when counts.failed = 0 and something was selected, nothing_to_do when nothing was selected without a reason, else failed (wua.InstallOutcome)"
+}

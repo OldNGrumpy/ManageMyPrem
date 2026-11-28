@@ -1,0 +1,72 @@
+#!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-only
+# Repository: https://github.com/OldNGrumpy/ManageMyPrem
+#
+# mmp-client-setup (LLD Client 2.3): installs the per-installation data and, with --package, the package itself.
+#
+#   mmp-client-setup --trust trust.json --token TOKEN [--ca-fingerprint sha256:...] [--package mmp-client.deb|.rpm] [--reenroll]
+#
+# --trust: the file mmp-admin trust-file wrote (installation ID, trust root key IDs, server TLS CA and its pin, URLs),
+# checked against --ca-fingerprint (given out of band) when that is set. --token: the enrollment token, consumed by
+# the agent at its first start and then deleted. --package: installs the package and keeps a copy as the rollback
+# source of the next client.update (LLD Client 8.9; without one, client.update refuses, backlog N237).
+set -eu
+TRUST= TOKEN= PIN= PKG= REENROLL=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --trust) TRUST=$2; shift 2 ;;
+    --token) TOKEN=$2; shift 2 ;;
+    --ca-fingerprint) PIN=$2; shift 2 ;;
+    --package) PKG=$2; shift 2 ;;
+    --reenroll) REENROLL=1; shift ;;
+    *) echo "unknown argument $1" >&2; exit 2 ;;
+  esac
+done
+[ "$(id -u)" = 0 ] || { echo "run as root" >&2; exit 1; }
+if [ -n "$PKG" ]; then
+  echo "== package $PKG"
+  case "$PKG" in
+    *.deb) dpkg -i --force-confold "$PKG"; EXT=deb ;;
+    *.rpm) rpm -U --replacepkgs "$PKG"; EXT=rpm ;;
+    *) echo "--package: .deb or .rpm" >&2; exit 2 ;;
+  esac
+fi
+[ -x /usr/lib/mmp/mmp-executor ] || { echo "the mmp-client package isn't installed (use --package)" >&2; exit 1; }
+if [ -n "$TRUST" ]; then
+  if [ -n "$PIN" ]; then
+    got=$(sed -n 's/.*"spki_sha256": *"\([^"]*\)".*/\1/p' "$TRUST" | head -1)
+    [ "$got" = "$PIN" ] || { echo "trust.json pins $got, not $PIN: stopping" >&2; exit 1; }
+    echo "== trust.json pins the server TLS CA $PIN"
+  fi
+  install -d -m 0755 /etc/mmp
+  install -m 0644 "$TRUST" /etc/mmp/trust.json
+fi
+[ -e /etc/mmp/trust.json ] || { echo "no /etc/mmp/trust.json: use --trust" >&2; exit 1; }
+if [ -n "$PKG" ]; then
+  read -r VER SEC < /usr/lib/mmp/VERSION
+  install -d -m 0700 /var/lib/mmp-executor /var/lib/mmp-executor/packages
+  install -m 0600 "$PKG" "/var/lib/mmp-executor/packages/installed.$EXT"
+  printf '{\n  "file": "installed.%s",\n  "version": "%s",\n  "security_version": %s\n}\n' "$EXT" "$VER" "$SEC" > /var/lib/mmp-executor/packages/installed.json
+  chmod 0600 /var/lib/mmp-executor/packages/installed.json
+  echo "== kept $PKG as the installed package ($VER, security version $SEC)"
+fi
+install -d -m 0700 -o mmp-agent -g mmp-agent /var/lib/mmp-agent
+if [ -n "$TOKEN" ]; then
+  if [ -e /var/lib/mmp-agent/tls.crt ] && [ "$REENROLL" != 1 ]; then
+    echo "this host already has an agent identity; --token ignored (--reenroll replaces it)"
+  else
+    rm -f /var/lib/mmp-agent/tls.key /var/lib/mmp-agent/tls.crt /var/lib/mmp-agent/chain.crt /var/lib/mmp-agent/agent.json \
+      /var/lib/mmp-agent/enroll.json /var/lib/mmp-agent/tls.next.key /var/lib/mmp-agent/tls.next.crt
+    umask 077
+    printf '%s\n' "$TOKEN" > /var/lib/mmp-agent/enroll-token
+    chown mmp-agent:mmp-agent /var/lib/mmp-agent/enroll-token
+  fi
+fi
+echo "== start"
+systemctl enable mmp-executor.service mmp-agent.service mmp-egress.service mmp-watchdog.timer >/dev/null
+systemctl restart mmp-egress.service mmp-executor.service
+systemctl restart mmp-agent.service
+systemctl start mmp-watchdog.timer
+sleep 2
+systemctl is-active mmp-executor mmp-agent mmp-egress
+echo "executor key: $(/usr/lib/mmp/mmp-executor key | tr -d '\n ')"

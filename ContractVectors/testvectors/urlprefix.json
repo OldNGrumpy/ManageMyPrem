@@ -1,0 +1,270 @@
+{
+ "cases": [
+  {
+   "expect": {
+    "match": true,
+    "reason": "ok"
+   },
+   "input": {
+    "prefix": "https://github.com/7zip/7zip/releases/download/",
+    "url": "https://github.com/7zip/7zip/releases/download/26.06/7z.msi"
+   },
+   "name": "exact prefix child"
+  },
+  {
+   "expect": {
+    "match": false,
+    "reason": "path"
+   },
+   "input": {
+    "prefix": "https://github.com/7zip/7zip/releases/download/",
+    "url": "https://github.com/evil/7zip/releases/download/26.06/7z.msi"
+   },
+   "name": "other project same host"
+  },
+  {
+   "expect": {
+    "match": true,
+    "reason": "ok"
+   },
+   "input": {
+    "prefix": "https://github.com/7zip/7zip/releases/download/",
+    "url": "https://GitHub.COM/7zip/7zip/releases/download/x.msi"
+   },
+   "name": "host case-insensitive"
+  },
+  {
+   "expect": {
+    "match": true,
+    "reason": "ok"
+   },
+   "input": {
+    "prefix": "https://github.com/7zip/7zip/releases/download/",
+    "url": "https://github.com:443/7zip/7zip/releases/download/x.msi"
+   },
+   "name": "explicit default port"
+  },
+  {
+   "expect": {
+    "match": false,
+    "reason": "authority"
+   },
+   "input": {
+    "prefix": "https://github.com/7zip/7zip/releases/download/",
+    "url": "https://github.com:8443/7zip/7zip/releases/download/x.msi"
+   },
+   "name": "other port"
+  },
+  {
+   "expect": {
+    "match": false,
+    "reason": "url: not https"
+   },
+   "input": {
+    "prefix": "https://github.com/7zip/7zip/releases/download/",
+    "url": "http://github.com/7zip/7zip/releases/download/x.msi"
+   },
+   "name": "http scheme"
+  },
+  {
+   "expect": {
+    "match": false,
+    "reason": "url: userinfo"
+   },
+   "input": {
+    "prefix": "https://github.com/7zip/7zip/releases/download/",
+    "url": "https://user@github.com/7zip/7zip/releases/download/x.msi"
+   },
+   "name": "userinfo"
+  },
+  {
+   "expect": {
+    "match": false,
+    "reason": "url: fragment"
+   },
+   "input": {
+    "prefix": "https://github.com/7zip/7zip/releases/download/",
+    "url": "https://github.com/7zip/7zip/releases/download/x.msi#a"
+   },
+   "name": "fragment"
+  },
+  {
+   "expect": {
+    "match": false,
+    "reason": "path"
+   },
+   "input": {
+    "prefix": "https://github.com/7zip/7zip/releases/download/",
+    "url": "https://github.com/7zip/7zip/releases/download/../../../evil/x.msi"
+   },
+   "name": "dot-dot escapes prefix"
+  },
+  {
+   "expect": {
+    "match": true,
+    "reason": "ok"
+   },
+   "input": {
+    "prefix": "https://github.com/7zip/7zip/releases/download/",
+    "url": "https://github.com/7zip/7zip/releases/download/a/../x.msi"
+   },
+   "name": "dot-dot stays inside"
+  },
+  {
+   "expect": {
+    "match": false,
+    "reason": "url: forbidden character"
+   },
+   "input": {
+    "prefix": "https://github.com/7zip/7zip/releases/download/",
+    "url": "https://github.com/7zip/7zip/releases/download/a%2F..%2F..%2Fx.msi"
+   },
+   "name": "encoded slash"
+  },
+  {
+   "expect": {
+    "match": false,
+    "reason": "url: forbidden character"
+   },
+   "input": {
+    "prefix": "https://github.com/7zip/7zip/releases/download/",
+    "url": "https://github.com/7zip/7zip/releases/download/a%5Cx.msi"
+   },
+   "name": "encoded backslash"
+  },
+  {
+   "expect": {
+    "match": true,
+    "reason": "ok"
+   },
+   "input": {
+    "prefix": "https://github.com/7zip/7zip/releases/download/",
+    "url": "https://github.com/7zip/7zip/releases/%64ownload/x.msi"
+   },
+   "name": "encoded unreserved decoded"
+  },
+  {
+   "expect": {
+    "match": false,
+    "reason": "path"
+   },
+   "input": {
+    "prefix": "https://github.com/7zip/7zip/releases/download/",
+    "url": "https://github.com/7zip/7zip/releases%3Fdownload/x.msi"
+   },
+   "name": "encoded reserved kept, no match"
+  },
+  {
+   "expect": {
+    "match": true,
+    "reason": "ok"
+   },
+   "input": {
+    "prefix": "https://github.com/7zip/7zip/releases/download/",
+    "url": "https://github.com/7zip/7zip/releases/download/x.msi?token=1"
+   },
+   "name": "query ignored"
+  },
+  {
+   "expect": {
+    "match": true,
+    "reason": "ok"
+   },
+   "input": {
+    "prefix": "https://release-assets.githubusercontent.com/",
+    "url": "https://release-assets.githubusercontent.com/github-production-release-asset/1/2?X-Amz-Credential=AK%2F20261116%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Signature=ab"
+   },
+   "name": "encoded slash in the query is fine (signed redirect URLs)"
+  },
+  {
+   "expect": {
+    "match": false,
+    "reason": "url: forbidden character"
+   },
+   "input": {
+    "prefix": "https://github.com/7zip/7zip/releases/download/",
+    "url": "https://github.com/7zip/7zip/releases/download/a\\..\\x.msi"
+   },
+   "name": "backslash in the path"
+  },
+  {
+   "expect": {
+    "match": false,
+    "reason": "path"
+   },
+   "input": {
+    "prefix": "https://downloads.example.com/mmp",
+    "url": "https://downloads.example.com/mmpevil/x.msi"
+   },
+   "name": "segment boundary without trailing slash"
+  },
+  {
+   "expect": {
+    "match": true,
+    "reason": "ok"
+   },
+   "input": {
+    "prefix": "https://downloads.example.com/mmp",
+    "url": "https://downloads.example.com/mmp/x.msi"
+   },
+   "name": "segment boundary match"
+  },
+  {
+   "expect": {
+    "match": false,
+    "reason": "path"
+   },
+   "input": {
+    "prefix": "https://github.com/7zip/7zip/releases/download/",
+    "url": "https://github.com/7Zip/7zip/releases/download/x.msi"
+   },
+   "name": "path is case-sensitive"
+  },
+  {
+   "expect": {
+    "match": false,
+    "reason": "url: non-ASCII (hosts and paths must be ASCII; punycode for IDNs)"
+   },
+   "input": {
+    "prefix": "https://github.com/7zip/7zip/releases/download/",
+    "url": "https://g\u00edthub.com/7zip/7zip/releases/download/x.msi"
+   },
+   "name": "non-ASCII host refused"
+  },
+  {
+   "expect": {
+    "match": true,
+    "reason": "ok"
+   },
+   "input": {
+    "prefix": "https://xn--gthub-zsa.com/7zip/7zip/releases/download/",
+    "url": "https://xn--gthub-zsa.com/7zip/7zip/releases/download/x.msi"
+   },
+   "name": "punycode host is just ASCII"
+  },
+  {
+   "expect": {
+    "match": false,
+    "reason": "authority"
+   },
+   "input": {
+    "prefix": "https://github.com/7zip/7zip/releases/download/",
+    "url": "https://140.82.121.4/7zip/7zip/releases/download/x.msi"
+   },
+   "name": "ip literal vs host"
+  },
+  {
+   "expect": {
+    "match": false,
+    "reason": "path"
+   },
+   "input": {
+    "prefix": "https://github.com/7zip/7zip/releases/download/",
+    "url": "https://github.com//7zip/7zip/releases/download/x.msi"
+   },
+   "name": "double slash kept, no match"
+  }
+ ],
+ "set": "urlprefix",
+ "spec": "LLD Common v0.9 5.4.2 (R139); non-ASCII refused (proposal V3)"
+}

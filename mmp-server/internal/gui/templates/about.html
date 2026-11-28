@@ -1,0 +1,9 @@
+{{define "content"}}<div class="brand-panel about"><img src="/static/brand/managemyprem-lockup-reversed-480.png" width="240" height="49" alt="ManageMyPrem"></div>
+<h1>About</h1>
+<table>
+<tr><th>Product</th><td>ManageMyPrem</td></tr>
+<tr><th>Version</th><td class="mono">{{.Data.Version}}</td></tr>
+<tr><th>Source</th><td><a href="{{.Data.Source}}">{{.Data.Source}}</a></td></tr>
+<tr><th>License</th><td>AGPL-3.0-only (see <span class="mono">LICENSE</span> in the <a href="{{.Data.Source}}">source</a>), except the brand assets (see <a href="/static/TRADEMARKS.md">TRADEMARKS.md</a>): the name, the logos, lockups, favicon and icons are © Mats Westman and not licensed under the AGPL. The GUI uses htmx (0BSD).</td></tr>
+</table>
+<p class="muted">Signed objects (POLICY, BASELINE, CATALOG, tasks, revocations) are signed offline with mmp-sign; this server and its GUI hold no trust root or catalog key.</p>{{end}}

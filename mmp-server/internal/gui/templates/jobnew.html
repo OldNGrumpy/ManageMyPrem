@@ -1,0 +1,15 @@
+{{define "content"}}<h1>New job</h1>
+{{if not .Data.CanCreate}}<div class="error">This server process has no job key (config keys.job): jobs can't be created here.</div>{{end}}
+<p class="muted">One device creates a job; several devices create a batch, approved once (LLD Server 7.3). Change and privileged tasks wait for an approval unless they run under a standing approval.</p>
+<form class="stack" method="post" action="/jobs/new"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<label>Task <select name="task" required>{{range .Data.Tasks}}<option value="{{.Digest}}">{{.ID}} {{.Version}} · {{.Risk}} · {{.Name}}{{if .Params}} · params: {{.Params}}{{end}}</option>{{end}}</select></label>
+<fieldset class="picker"><legend>Devices</legend><div class="devlist">{{range .Data.Devices}}<label class="pick"><input type="checkbox" name="device" value="{{.DeviceID}}"{{if eq .DeviceID $.Data.Device}} checked{{end}}><span class="name">{{.Hostname}}</span><span class="muted">{{.OSFamily}} · {{join .Classes ","}}</span></label>{{end}}</div></fieldset>
+<label>Parameters, one name=value per line <textarea name="params"></textarea></label>
+<div class="row">
+<label>Not before (UTC, empty = now) <input type="text" name="not_before" placeholder="2026-11-25T02:10"></label>
+<label>Validity, seconds <input type="text" name="validity" value="3600"></label>
+<label>Standing approval <select name="standing"><option value="">none</option>{{range .Data.Standing}}<option value="{{.StandingID}}">{{.Purpose}} ({{short .StandingID}})</option>{{end}}</select></label>
+</div>
+<label class="check"><input type="checkbox" name="outside_window"><span>May start outside the maintenance windows (the approval must say so, D25)</span></label>
+<div><button type="submit"{{if not .Data.CanCreate}} disabled{{end}}>Create</button></div>
+</form>{{end}}

@@ -1,0 +1,9 @@
+{{define "content"}}<h1>Review {{.Data.Kind}} <span class="mono">{{.Data.ID}}</span></h1>
+<p class="muted">The same review mmp-approve shows: computed from the verified request bundle (POLICY chain from the trust root, catalog, tasks, device records).</p>
+<pre>{{.Data.Text}}</pre>
+{{if .Data.Windows}}<h2>Maintenance windows (server check, with each device's SETTINGS)</h2><ul>{{range .Data.Windows}}<li>{{.}}</li>{{end}}</ul>{{end}}
+{{if .Data.Browser}}{{if .Data.HasRole}}
+<div class="note">POLICY {{.Data.Policy}} ({{.Data.Mode}} mode) allows browser approvals of a {{.Data.Kind}} from {{.Data.Origin}}. Your security key signs this object's digest.</div>
+<button id="approve-button" type="button" data-id="{{.Data.ID}}">Approve with security key</button><span id="approve-msg" class="msg"></span>
+{{else}}<div class="note">You don't hold the {{.Data.Role}} role in POLICY {{.Data.Policy}}.</div>{{end}}
+{{else}}<div class="note">POLICY {{.Data.Policy}} ({{.Data.Mode}} mode) doesn't allow browser approvals of a {{.Data.Kind}} from {{.Data.Origin}}. Approve on your workstation with:<br><span class="mono">mmp-approve approve {{.Data.ID}}</span>{{if eq .Data.Kind "device_record"}} (or <span class="mono">mmp-approve sign-record {{.Data.ID}}</span>){{end}}</div>{{end}}{{end}}

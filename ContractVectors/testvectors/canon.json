@@ -1,0 +1,304 @@
+{
+ "set": "canon",
+ "spec": "LLD Common v0.9 3 (strict JSON, JCS)",
+ "classes": [
+  "syntax",
+  "duplicate",
+  "number",
+  "depth",
+  "utf8"
+ ],
+ "cases": [
+  {
+   "name": "whitespace_and_order",
+   "input": {
+    "json_b64": "IHsgImIiIDogMiAsCiAiYSIgOiBbIDEgLCB0cnVlICwgbnVsbCBdIH0g"
+   },
+   "expect": {
+    "canonical_b64": "eyJhIjpbMSx0cnVlLG51bGxdLCJiIjoyfQ"
+   }
+  },
+  {
+   "name": "utf16_key_order",
+   "input": {
+    "json_b64": "eyJcdWZiMzMiOjEsIlx1ZDgzZFx1ZGUwMCI6MiwiYSI6MywiXHUwMDgwIjo0fQ"
+   },
+   "expect": {
+    "canonical_b64": "eyJhIjozLCLCgCI6NCwi8J-YgCI6Miwi76yzIjoxfQ"
+   },
+   "note": "U+1F600 sorts before U+FB33 by UTF-16 units; by code point it would not"
+  },
+  {
+   "name": "escapes_resolved",
+   "input": {
+    "json_b64": "eyJzIjoiXHUwMGU5XC9cdTIwMjhcdTAwMWZcYlxmXG5cclx0XCJcXCJ9"
+   },
+   "expect": {
+    "canonical_b64": "eyJzIjoiw6kv4oCoXHUwMDFmXGJcZlxuXHJcdFwiXFwifQ"
+   },
+   "note": "é and U+2028 raw, / unescaped, U+001F as \\u001f"
+  },
+  {
+   "name": "raw_utf8_kept",
+   "input": {
+    "json_b64": "eyJzIjoiw7bwn5iAIn0"
+   },
+   "expect": {
+    "canonical_b64": "eyJzIjoiw7bwn5iAIn0"
+   }
+  },
+  {
+   "name": "max_safe_integers",
+   "input": {
+    "json_b64": "WzkwMDcxOTkyNTQ3NDA5OTEsLTkwMDcxOTkyNTQ3NDA5OTEsMCwtMV0"
+   },
+   "expect": {
+    "canonical_b64": "WzkwMDcxOTkyNTQ3NDA5OTEsLTkwMDcxOTkyNTQ3NDA5OTEsMCwtMV0"
+   }
+  },
+  {
+   "name": "depth_16",
+   "input": {
+    "json_b64": "W1tbW1tbW1tbW1tbW1tbW11dXV1dXV1dXV1dXV1dXV0"
+   },
+   "expect": {
+    "canonical_b64": "W1tbW1tbW1tbW1tbW1tbW11dXV1dXV1dXV1dXV1dXV0"
+   },
+   "note": "16 nested containers are allowed"
+  },
+  {
+   "name": "empty_containers",
+   "input": {
+    "json_b64": "eyJhIjp7fSwiYiI6W10sImMiOiIifQ"
+   },
+   "expect": {
+    "canonical_b64": "eyJhIjp7fSwiYiI6W10sImMiOiIifQ"
+   }
+  },
+  {
+   "name": "depth_17",
+   "input": {
+    "json_b64": "W1tbW1tbW1tbW1tbW1tbW1tdXV1dXV1dXV1dXV1dXV1dXQ"
+   },
+   "expect": {
+    "error": "depth"
+   }
+  },
+  {
+   "name": "depth_17_objects",
+   "input": {
+    "json_b64": "eyJhIjp7ImEiOnsiYSI6eyJhIjp7ImEiOnsiYSI6eyJhIjp7ImEiOnsiYSI6eyJhIjp7ImEiOnsiYSI6eyJhIjp7ImEiOnsiYSI6eyJhIjp7ImEiOjF9fX19fX19fX19fX19fX19fQ"
+   },
+   "expect": {
+    "error": "depth"
+   }
+  },
+  {
+   "name": "duplicate",
+   "input": {
+    "json_b64": "eyJhIjoxLCJhIjoyfQ"
+   },
+   "expect": {
+    "error": "duplicate"
+   }
+  },
+  {
+   "name": "duplicate_after_unescape",
+   "input": {
+    "json_b64": "eyJhIjoxLCJcdTAwNjEiOjJ9"
+   },
+   "expect": {
+    "error": "duplicate"
+   }
+  },
+  {
+   "name": "duplicate_nested",
+   "input": {
+    "json_b64": "eyJ4Ijp7ImsiOjEsImsiOjF9fQ"
+   },
+   "expect": {
+    "error": "duplicate"
+   }
+  },
+  {
+   "name": "float",
+   "input": {
+    "json_b64": "eyJhIjoxLjB9"
+   },
+   "expect": {
+    "error": "number"
+   }
+  },
+  {
+   "name": "exponent",
+   "input": {
+    "json_b64": "eyJhIjoxRTJ9"
+   },
+   "expect": {
+    "error": "number"
+   }
+  },
+  {
+   "name": "exponent_lower",
+   "input": {
+    "json_b64": "WzFlMF0"
+   },
+   "expect": {
+    "error": "number"
+   }
+  },
+  {
+   "name": "minus_zero",
+   "input": {
+    "json_b64": "Wy0wXQ"
+   },
+   "expect": {
+    "error": "number"
+   }
+  },
+  {
+   "name": "too_big",
+   "input": {
+    "json_b64": "WzkwMDcxOTkyNTQ3NDA5OTJd"
+   },
+   "expect": {
+    "error": "number"
+   }
+  },
+  {
+   "name": "too_small",
+   "input": {
+    "json_b64": "Wy05MDA3MTk5MjU0NzQwOTkyXQ"
+   },
+   "expect": {
+    "error": "number"
+   }
+  },
+  {
+   "name": "leading_zero",
+   "input": {
+    "json_b64": "WzAxXQ"
+   },
+   "expect": {
+    "error": "syntax"
+   }
+  },
+  {
+   "name": "plus_sign",
+   "input": {
+    "json_b64": "WysxXQ"
+   },
+   "expect": {
+    "error": "syntax"
+   }
+  },
+  {
+   "name": "nan",
+   "input": {
+    "json_b64": "W05hTl0"
+   },
+   "expect": {
+    "error": "syntax"
+   }
+  },
+  {
+   "name": "trailing_comma",
+   "input": {
+    "json_b64": "WzEsXQ"
+   },
+   "expect": {
+    "error": "syntax"
+   }
+  },
+  {
+   "name": "trailing_data",
+   "input": {
+    "json_b64": "e30ge30"
+   },
+   "expect": {
+    "error": "syntax"
+   }
+  },
+  {
+   "name": "single_quotes",
+   "input": {
+    "json_b64": "eydhJzoxfQ"
+   },
+   "expect": {
+    "error": "syntax"
+   }
+  },
+  {
+   "name": "raw_control_char",
+   "input": {
+    "json_b64": "WyJhCWIiXQ"
+   },
+   "expect": {
+    "error": "syntax"
+   }
+  },
+  {
+   "name": "lone_high_surrogate",
+   "input": {
+    "json_b64": "WyJcdWQ4MDAiXQ"
+   },
+   "expect": {
+    "error": "utf8"
+   }
+  },
+  {
+   "name": "lone_low_surrogate",
+   "input": {
+    "json_b64": "WyJcdWRjMDB4Il0"
+   },
+   "expect": {
+    "error": "utf8"
+   }
+  },
+  {
+   "name": "lone_surrogate_in_key",
+   "input": {
+    "json_b64": "eyJcdWQ4M2QiOjF9"
+   },
+   "expect": {
+    "error": "utf8"
+   }
+  },
+  {
+   "name": "invalid_utf8",
+   "input": {
+    "json_b64": "WyL_Il0"
+   },
+   "expect": {
+    "error": "utf8"
+   }
+  },
+  {
+   "name": "overlong_utf8",
+   "input": {
+    "json_b64": "WyLAryJd"
+   },
+   "expect": {
+    "error": "utf8"
+   }
+  },
+  {
+   "name": "utf8_encoded_surrogate",
+   "input": {
+    "json_b64": "WyLtoIAiXQ"
+   },
+   "expect": {
+    "error": "utf8"
+   }
+  },
+  {
+   "name": "empty_input",
+   "input": {
+    "json_b64": ""
+   },
+   "expect": {
+    "error": "syntax"
+   }
+  }
+ ]
+}

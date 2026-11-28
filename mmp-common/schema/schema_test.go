@@ -1,0 +1,123 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Repository: https://github.com/OldNGrumpy/ManageMyPrem
+
+package schema
+
+import (
+	"encoding/json"
+	"fmt"
+	"strings"
+	"testing"
+
+	"mmp/common/canon"
+	"mmp/common/internal/vectors"
+	"mmp/common/refusal"
+)
+
+// TestVectors runs the `schema` set (ContractVectors/python/schemagen.py, reference schemas.py).
+func TestVectors(t *testing.T) {
+	cases := vectors.Load(t, "schema")
+	seen := map[string]bool{}
+	for _, c := range cases {
+		var in struct {
+			Type    string          `json:"type"`
+			Payload json.RawMessage `json:"payload"`
+		}
+		var want struct {
+			Code refusal.Code `json:"code"`
+			Path string       `json:"path"`
+		}
+		vectors.Must(t, c.Input, &in)
+		vectors.Must(t, c.Expect, &want)
+		seen[in.Type] = true
+		var code refusal.Code
+		var path string
+		if action, ok := strings.CutPrefix(in.Type, "builtin/"); ok { // N129: the whole RESULT, after its schema and Structured
+			v, err := parse(in.Payload)
+			if err != nil {
+				t.Fatalf("%s: %v", c.Name, err)
+			}
+			if code, path := ValidateValue("RESULT", v); code != refusal.OK {
+				t.Fatalf("%s: RESULT schema refuses at %q", c.Name, path)
+			}
+			if st, has := v.(map[string]any)["structured"]; has {
+				if code, path := Structured(action, st); code != refusal.OK {
+					t.Fatalf("%s: Structured refuses at %q", c.Name, path)
+				}
+			}
+			code, path = BuiltinResult(action, v)
+		} else if action, ok := strings.CutPrefix(in.Type, "structured/"); ok {
+			if _, known := structured[action]; !known {
+				t.Fatalf("%s: no structured schema for %s", c.Name, action)
+			}
+			v, err := parse(in.Payload)
+			if err != nil {
+				t.Fatalf("%s: %v", c.Name, err)
+			}
+			code, path = Structured(action, v)
+		} else {
+			code, path, _ = Validate(in.Type, in.Payload)
+		}
+		if code != want.Code || path != want.Path {
+			t.Errorf("%s: got %q %q, want %q %q", c.Name, code, path, want.Code, want.Path)
+		}
+	}
+	for _, typ := range Types() {
+		if !seen[typ] {
+			t.Errorf("type %s has no vector", typ)
+		}
+	}
+	for _, a := range StructuredActions() {
+		if !seen["structured/"+a] {
+			t.Errorf("structured result %s has no vector", a)
+		}
+	}
+}
+
+func TestValidateBytes(t *testing.T) {
+	ok := `{"device_id":"0193f0a2-0000-7000-8000-000000000001","issued_at":1,"job_ids":["0193f0a2-0000-7000-8000-000000000064"]}`
+	if code, _, err := Validate("CANCEL", []byte(ok)); code != refusal.OK {
+		t.Fatalf("valid CANCEL refused: %v", err)
+	}
+	for _, tc := range []struct {
+		payload string
+		code    refusal.Code
+		typ     string
+	}{
+		{`{"issued_at":1,"issued_at":2}`, refusal.NonCanonical, "CANCEL"},
+		{`{"issued_at":1.5}`, refusal.NonCanonical, "CANCEL"},
+		{ok, refusal.Envelope, "NOPE"},
+	} {
+		if code, _, _ := Validate(tc.typ, []byte(tc.payload)); code != tc.code {
+			t.Errorf("%s %s: got %q, want %q", tc.typ, tc.payload, code, tc.code)
+		}
+	}
+	// JSON pointer escaping of member names with '/' and '~'.
+	if code, path, _ := Validate("CANCEL", []byte(`{"a/b~c":1}`)); code != refusal.Schema || path != "/a~1b~0c" {
+		t.Errorf("got %q %q", code, path)
+	}
+}
+
+// The wua.scan caps keep the worst case inside the 256 KiB structured cap (N121): 100 updates, 200-character titles and
+// six 64-character categories of 4-byte code points, maximal numbers, truncated (N121), a 512-character source_endpoint (N131): 250,510 bytes.
+func TestWUAScanWorstCase(t *testing.T) {
+	e := "\U0001F600"
+	ups := make([]any, WUAMaxUpdates)
+	for i := range ups {
+		cats := make([]any, 6)
+		for j := range cats {
+			cats[j] = strings.Repeat(e, 63) + string(rune('A'+j))
+		}
+		ups[i] = map[string]any{"update_id": fmt.Sprintf("%08x-0000-4000-8000-000000000000", i), "kb": "KB12345678",
+			"title": strings.Repeat(e, 200), "categories": cats, "severity": "Important", "size": int64(1<<53 - 1), "reboot": "always"}
+	}
+	v := map[string]any{"source_used": "wsus", "source_endpoint": "http://" + strings.Repeat("w", 505), "truncated": true, "updates": ups, "held_back": map[string]any{"paused_until": int64(1<<53 - 1),
+		"quality_deferral_days": int64(365), "feature_deferral_days": int64(365), "deferral_active": false}}
+	if code, path := Structured("wua.scan", v); code != refusal.OK {
+		t.Fatalf("worst case refused at %q", path)
+	}
+	c, err := canon.Canonical(v)
+	if err != nil || len(c) != 250510 || len(c) > 256<<10 {
+		t.Fatalf("worst case is %d JCS bytes (%v)", len(c), err)
+	}
+}

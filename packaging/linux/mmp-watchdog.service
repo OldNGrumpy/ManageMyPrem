@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Repository: https://github.com/OldNGrumpy/ManageMyPrem
+# LLD Client 8.9 step 6: the update watchdog is the copy of the previous executor the client.update action keeps in
+# rollback/. Without an armed update it exits at once; without the copy it doesn't start.
+[Unit]
+Description=MMP update watchdog
+[Service]
+Type=oneshot
+ExecCondition=/usr/bin/test -x /var/lib/mmp-executor/rollback/mmp-watchdog
+ExecStart=/var/lib/mmp-executor/rollback/mmp-watchdog watchdog --state /var/lib/mmp-executor

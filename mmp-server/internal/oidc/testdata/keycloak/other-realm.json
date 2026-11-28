@@ -1,0 +1,96 @@
+{
+ "realm": "other",
+ "enabled": true,
+ "sslRequired": "none",
+ "accessTokenLifespan": 300,
+ "groups": [
+  {
+   "name": "mmp-admins"
+  }
+ ],
+ "clients": [
+  {
+   "clientId": "mmp-gui",
+   "name": "ManageMyPrem GUI",
+   "enabled": true,
+   "protocol": "openid-connect",
+   "publicClient": false,
+   "clientAuthenticatorType": "client-secret",
+   "secret": "kc-test-secret-LAB-ONLY",
+   "standardFlowEnabled": true,
+   "implicitFlowEnabled": false,
+   "directAccessGrantsEnabled": false,
+   "serviceAccountsEnabled": true,
+   "redirectUris": [
+    "*"
+   ],
+   "webOrigins": [],
+   "attributes": {
+    "pkce.code.challenge.method": "S256",
+    "post.logout.redirect.uris": "+",
+    "acr.loa.map": "{\"1\": \"1\", \"mmp-c1\": \"1\"}"
+   },
+   "protocolMappers": [
+    {
+     "name": "groups",
+     "protocol": "openid-connect",
+     "protocolMapper": "oidc-group-membership-mapper",
+     "config": {
+      "claim.name": "groups",
+      "full.path": "false",
+      "id.token.claim": "true",
+      "access.token.claim": "false",
+      "userinfo.token.claim": "true",
+      "introspection.token.claim": "true"
+     }
+    }
+   ],
+   "defaultClientScopes": [
+    "web-origins",
+    "acr",
+    "profile",
+    "roles",
+    "basic",
+    "email"
+   ],
+   "optionalClientScopes": [
+    "offline_access",
+    "address",
+    "phone",
+    "microprofile-jwt",
+    "organization",
+    "kc-admin-api"
+   ]
+  }
+ ],
+ "users": [
+  {
+   "username": "alice",
+   "enabled": true,
+   "email": "alice@example.test",
+   "emailVerified": true,
+   "firstName": "Alice",
+   "lastName": "Lab",
+   "credentials": [
+    {
+     "type": "password",
+     "value": "alice-LAB-ONLY",
+     "temporary": false
+    }
+   ],
+   "groups": [
+    "/mmp-admins"
+   ]
+  },
+  {
+   "username": "service-account-mmp-gui",
+   "enabled": true,
+   "serviceAccountClientId": "mmp-gui",
+   "clientRoles": {
+    "realm-management": [
+     "view-users"
+    ]
+   }
+  }
+ ]
+}

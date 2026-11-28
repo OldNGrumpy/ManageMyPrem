@@ -1,0 +1,170 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Repository: https://github.com/OldNGrumpy/ManageMyPrem
+
+package db_test
+
+import (
+	"context"
+	"database/sql"
+	"strings"
+	"testing"
+
+	"mmp/server/internal/audit"
+	"mmp/server/internal/db"
+	"mmp/server/internal/testdb"
+)
+
+// Every table of the schema has a run-time entry, and every granted column exists (N154): a migration that adds a
+// table or a changing column must update db.RunTime.
+func TestGrantsCoverSchema(t *testing.T) {
+	d, dsn := testdb.New(t)
+	schema := dsn[strings.LastIndex(dsn, "/")+1:]
+	ctx := context.Background()
+	cols := map[string]map[string]bool{}
+	rows, err := d.QueryContext(ctx, "SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = ?", schema)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for rows.Next() {
+		var tb, c string
+		rows.Scan(&tb, &c)
+		if cols[tb] == nil {
+			cols[tb] = map[string]bool{}
+		}
+		cols[tb][c] = true
+	}
+	rows.Close()
+	listed := map[string]bool{}
+	check := func(gs []db.TableGrant) {
+		for _, g := range gs {
+			if cols[g.Table] == nil {
+				t.Errorf("grant for unknown table %s", g.Table)
+			}
+			for _, c := range g.Update {
+				if !cols[g.Table][c] {
+					t.Errorf("grant UPDATE on unknown column %s.%s", g.Table, c)
+				}
+			}
+		}
+	}
+	check(db.RunTime)
+	check(db.Retention)
+	for _, g := range db.RunTime {
+		if listed[g.Table] {
+			t.Errorf("table %s listed twice", g.Table)
+		}
+		listed[g.Table] = true
+	}
+	for tb := range cols {
+		if !listed[tb] {
+			t.Errorf("table %s has no run-time grant entry (db.RunTime)", tb)
+		}
+	}
+	if _, err := db.GrantsSQL("x;y", "a@localhost", "", ""); err == nil {
+		t.Error("bad schema name accepted")
+	}
+	if _, err := db.GrantsSQL("mmp", "a'b@localhost", "", ""); err == nil {
+		t.Error("bad account accepted")
+	}
+}
+
+func mustFail(t *testing.T, d *sql.DB, what, q string, args ...any) {
+	t.Helper()
+	if _, err := d.Exec(q, args...); err == nil {
+		t.Errorf("%s: %s succeeded", what, q)
+	}
+}
+
+func mustWork(t *testing.T, d *sql.DB, what, q string, args ...any) {
+	t.Helper()
+	if _, err := d.Exec(q, args...); err != nil {
+		t.Errorf("%s: %s: %v", what, q, err)
+	}
+}
+
+// Forbidden writes fail (N154): the run-time account can't change or remove audit rows or job results, change a
+// job's signed columns, delete jobs or logs, or run DDL; the retention account can only prune logs; and the
+// triggers stop UPDATE/DELETE on audit_log and job_results even for the migration account.
+func TestForbiddenWrites(t *testing.T) {
+	full, dsn := testdb.New(t)
+	appDSN, retDSN, migDSN := testdb.Accounts(t, dsn)
+	ctx := context.Background()
+	open := func(s string) *sql.DB {
+		d, err := db.Open(s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { d.Close() })
+		return d
+	}
+	app, ret, mig := open(appDSN), open(retDSN), open(migDSN)
+
+	// Fixtures with the full account: one audit row, one job, one result, one log batch.
+	if err := db.Tx(ctx, full, func(tx *sql.Tx) error { return audit.Append(ctx, tx, "test", "test.fixture", "x", nil) }); err != nil {
+		t.Fatal(err)
+	}
+	mustWork(t, full, "fixture", `INSERT INTO jobs (job_id, device_id, task_digest, params, mode, not_before, not_after, timeout_s, state,
+		digest, envelope, origin, origin_ref, created_by, created_at) VALUES ('j1', 'd1', 'sha256:x', '{}', 'none', 1, 2, 60, 'ready',
+		'sha256:y', 'e', 'user', 'r1', 'test', NOW(6))`)
+	mustWork(t, full, "fixture", `INSERT INTO job_results (job_id, run_id, state, device_id, received_at, envelope) VALUES
+		('j1', 'r1', 'finished', 'd1', NOW(6), 'e')`)
+
+	// Run time: allowed.
+	if err := db.Tx(ctx, app, func(tx *sql.Tx) error { return audit.Append(ctx, tx, "test", "test.app", "x", nil) }); err != nil {
+		t.Errorf("run time can't append to the audit log: %v", err)
+	}
+	mustWork(t, app, "run time", "UPDATE jobs SET state = 'cancelled' WHERE job_id = 'j1'")
+	mustWork(t, app, "run time", "DELETE FROM sessions WHERE session_id_hash = 'none'")
+	var n int
+	if err := app.QueryRow("SELECT COUNT(*) FROM audit_log").Scan(&n); err != nil || n != 2 {
+		t.Errorf("run time reads audit_log: %d %v", n, err)
+	}
+	// Run time: forbidden.
+	mustFail(t, app, "run time", "UPDATE audit_log SET actor = 'x'")
+	mustFail(t, app, "run time", "DELETE FROM audit_log")
+	mustFail(t, app, "run time", "UPDATE job_results SET state = 'failed'")
+	mustFail(t, app, "run time", "DELETE FROM job_results")
+	mustFail(t, app, "run time", "UPDATE jobs SET digest = 'sha256:z' WHERE job_id = 'j1'")
+	mustFail(t, app, "run time", "UPDATE jobs SET envelope = 'f' WHERE job_id = 'j1'")
+	mustFail(t, app, "run time", "DELETE FROM jobs")
+	mustFail(t, app, "run time", "UPDATE trust_objects SET envelope = 'f'")
+	mustFail(t, app, "run time", "DELETE FROM trust_objects")
+	mustFail(t, app, "run time", "DELETE FROM log_entries")
+	mustFail(t, app, "run time", "DELETE FROM approvals")
+	mustFail(t, app, "run time", "CREATE TABLE x (a INT)")
+	mustFail(t, app, "run time", "DROP TABLE sessions")
+	mustFail(t, app, "run time", "ALTER TABLE jobs ADD COLUMN x INT")
+	mustFail(t, app, "run time", "DROP TRIGGER audit_log_no_update")
+
+	// Retention: logs only.
+	mustWork(t, ret, "retention", "DELETE FROM log_entries WHERE device_id = 'none'")
+	mustWork(t, ret, "retention", "DELETE FROM log_batches WHERE device_id = 'none'")
+	mustWork(t, ret, "retention", "UPDATE devices SET log_retired_seq = 1 WHERE device_id = 'none'")
+	mustFail(t, ret, "retention", "INSERT INTO sessions (session_id) VALUES ('x')")
+	mustFail(t, ret, "retention", "DELETE FROM jobs")
+	mustFail(t, ret, "retention", "DELETE FROM audit_log")
+	mustFail(t, ret, "retention", "UPDATE devices SET state = 'active'")
+	if err := ret.QueryRow("SELECT COUNT(*) FROM audit_log").Scan(&n); err == nil {
+		t.Error("retention reads audit_log")
+	}
+
+	// Migration: DDL works; the triggers still refuse.
+	mustWork(t, mig, "migration", "CREATE TABLE grants_probe (a INT)")
+	mustWork(t, mig, "migration", "DROP TABLE grants_probe")
+	for _, d := range []*sql.DB{mig, full} {
+		mustFail(t, d, "trigger", "UPDATE audit_log SET actor = 'x'")
+		mustFail(t, d, "trigger", "DELETE FROM audit_log")
+		mustFail(t, d, "trigger", "UPDATE job_results SET state = 'failed'")
+		mustFail(t, d, "trigger", "DELETE FROM job_results")
+	}
+	if err := full.QueryRow("SELECT COUNT(*) FROM job_results").Scan(&n); err != nil || n != 1 {
+		t.Errorf("job_results changed: %d %v", n, err)
+	}
+	// The migrations run with the migration account (fresh schema: nothing to apply, the lock and version work).
+	if err := db.Migrate(ctx, migDSN); err != nil {
+		t.Errorf("migrate with the migration account: %v", err)
+	}
+	if err := db.CheckVersion(ctx, app); err != nil {
+		t.Errorf("run time reads schema_version: %v", err)
+	}
+}

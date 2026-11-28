@@ -1,0 +1,226 @@
+{
+ "cases": [
+  {
+   "expect": {
+    "level": "critical",
+    "ok": true
+   },
+   "input": {
+    "n": 0,
+    "source": "journald"
+   },
+   "name": "journald 0"
+  },
+  {
+   "expect": {
+    "level": "critical",
+    "ok": true
+   },
+   "input": {
+    "n": 1,
+    "source": "journald"
+   },
+   "name": "journald 1"
+  },
+  {
+   "expect": {
+    "level": "critical",
+    "ok": true
+   },
+   "input": {
+    "n": 2,
+    "source": "journald"
+   },
+   "name": "journald 2"
+  },
+  {
+   "expect": {
+    "level": "error",
+    "ok": true
+   },
+   "input": {
+    "n": 3,
+    "source": "journald"
+   },
+   "name": "journald 3"
+  },
+  {
+   "expect": {
+    "level": "warning",
+    "ok": true
+   },
+   "input": {
+    "n": 4,
+    "source": "journald"
+   },
+   "name": "journald 4"
+  },
+  {
+   "expect": {
+    "level": "info",
+    "ok": true
+   },
+   "input": {
+    "n": 5,
+    "source": "journald"
+   },
+   "name": "journald 5"
+  },
+  {
+   "expect": {
+    "level": "info",
+    "ok": true
+   },
+   "input": {
+    "n": 6,
+    "source": "journald"
+   },
+   "name": "journald 6"
+  },
+  {
+   "expect": {
+    "level": "debug",
+    "ok": true
+   },
+   "input": {
+    "n": 7,
+    "source": "journald"
+   },
+   "name": "journald 7"
+  },
+  {
+   "expect": {
+    "level": "",
+    "ok": false
+   },
+   "input": {
+    "n": 8,
+    "source": "journald"
+   },
+   "name": "journald 8"
+  },
+  {
+   "expect": {
+    "level": "",
+    "ok": false
+   },
+   "input": {
+    "n": -1,
+    "source": "journald"
+   },
+   "name": "journald -1"
+  },
+  {
+   "expect": {
+    "level": "info",
+    "ok": true
+   },
+   "input": {
+    "n": 0,
+    "source": "eventlog"
+   },
+   "name": "eventlog 0"
+  },
+  {
+   "expect": {
+    "level": "critical",
+    "ok": true
+   },
+   "input": {
+    "n": 1,
+    "source": "eventlog"
+   },
+   "name": "eventlog 1"
+  },
+  {
+   "expect": {
+    "level": "error",
+    "ok": true
+   },
+   "input": {
+    "n": 2,
+    "source": "eventlog"
+   },
+   "name": "eventlog 2"
+  },
+  {
+   "expect": {
+    "level": "warning",
+    "ok": true
+   },
+   "input": {
+    "n": 3,
+    "source": "eventlog"
+   },
+   "name": "eventlog 3"
+  },
+  {
+   "expect": {
+    "level": "info",
+    "ok": true
+   },
+   "input": {
+    "n": 4,
+    "source": "eventlog"
+   },
+   "name": "eventlog 4"
+  },
+  {
+   "expect": {
+    "level": "debug",
+    "ok": true
+   },
+   "input": {
+    "n": 5,
+    "source": "eventlog"
+   },
+   "name": "eventlog 5"
+  },
+  {
+   "expect": {
+    "level": "",
+    "ok": false
+   },
+   "input": {
+    "n": 6,
+    "source": "eventlog"
+   },
+   "name": "eventlog 6"
+  },
+  {
+   "expect": {
+    "level": "",
+    "ok": false
+   },
+   "input": {
+    "n": -1,
+    "source": "eventlog"
+   },
+   "name": "eventlog -1"
+  },
+  {
+   "expect": {
+    "level": "",
+    "ok": false
+   },
+   "input": {
+    "n": 3,
+    "source": "syslog"
+   },
+   "name": "syslog 3"
+  },
+  {
+   "expect": {
+    "level": "",
+    "ok": false
+   },
+   "input": {
+    "n": 3,
+    "source": "Journald"
+   },
+   "name": "Journald 3"
+  }
+ ],
+ "set": "log_level",
+ "spec": "change list v2.18 N71: journald priority / Windows event level -> LOGBATCH level; Client 10.3"
+}

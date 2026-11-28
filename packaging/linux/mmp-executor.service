@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Repository: https://github.com/OldNGrumpy/ManageMyPrem
+# LLD Client 2.1.1. Tasks run as transient units of PID 1, not children, so they inherit none of this (6.1).
+# Slice 12 (N241, N152): ProtectSystem=strict with only the task directories writable besides the state and runtime
+# directories; the bounding set the executor needs (N347); no core files. Package-manager steps run as their own
+# units (N346), so nothing in here writes to the system.
+[Unit]
+Description=MMP executor
+After=network.target
+[Service]
+ExecStart=/usr/lib/mmp/mmp-executor run
+StateDirectory=mmp-executor
+StateDirectoryMode=0700
+RuntimeDirectory=mmp
+RuntimeDirectoryMode=0750
+RuntimeDirectoryPreserve=yes
+# The run directories of unprivileged tasks (run/linux): created by postinst and again outside the sandbox before each
+# start; "-" because systemd 252 (RHEL 9) sets up the namespace for the "+" command too and fails on a missing path.
+ExecStartPre=+/bin/sh -c 'umask 077; mkdir -p /var/lib/private/mmp-tasks; mkdir -p /var/lib/mmp-tasks; chmod 0711 /var/lib/mmp-tasks'
+ReadWritePaths=-/var/lib/mmp-tasks -/var/lib/private/mmp-tasks
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+# chown of the IPC socket and runtime directory to the agent's group; read and remove the run directories that
+# systemd hands to each task's dynamic user (DAC override, read-search, fowner); stop task processes (kill).
+CapabilityBoundingSet=CAP_CHOWN CAP_DAC_OVERRIDE CAP_DAC_READ_SEARCH CAP_FOWNER CAP_KILL
+LimitCORE=0
+ProtectHome=read-only
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+IPAddressDeny=any
+LockPersonality=yes
+RestrictRealtime=yes
+[Install]
+WantedBy=multi-user.target

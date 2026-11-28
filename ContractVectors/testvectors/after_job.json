@@ -1,0 +1,256 @@
+{
+ "cases": [
+  {
+   "expect": {
+    "result": "wait"
+   },
+   "input": {
+    "after_job": {
+     "job_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "job_id": "01a20000-0000-7000-8000-000000000001"
+    },
+    "journal": {}
+   },
+   "name": "not received yet: waits"
+  },
+  {
+   "expect": {
+    "result": "wait"
+   },
+   "input": {
+    "after_job": {
+     "job_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "job_id": "01a20000-0000-7000-8000-000000000001"
+    },
+    "journal": {
+     "01a20000-0000-7000-8000-000000000001": {
+      "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "state": "queued"
+     }
+    }
+   },
+   "name": "queued: waits"
+  },
+  {
+   "expect": {
+    "result": "wait"
+   },
+   "input": {
+    "after_job": {
+     "job_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "job_id": "01a20000-0000-7000-8000-000000000001"
+    },
+    "journal": {
+     "01a20000-0000-7000-8000-000000000001": {
+      "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "state": "started"
+     }
+    }
+   },
+   "name": "started: waits"
+  },
+  {
+   "expect": {
+    "result": "ok"
+   },
+   "input": {
+    "after_job": {
+     "job_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "job_id": "01a20000-0000-7000-8000-000000000001"
+    },
+    "journal": {
+     "01a20000-0000-7000-8000-000000000001": {
+      "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "state": "finished"
+     }
+    }
+   },
+   "name": "finished (script, no outcome): starts"
+  },
+  {
+   "expect": {
+    "result": "ok"
+   },
+   "input": {
+    "after_job": {
+     "job_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "job_id": "01a20000-0000-7000-8000-000000000001"
+    },
+    "journal": {
+     "01a20000-0000-7000-8000-000000000001": {
+      "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "outcome": "ok",
+      "state": "finished"
+     }
+    }
+   },
+   "name": "finished wua.install outcome ok: starts"
+  },
+  {
+   "expect": {
+    "result": "E_AFTER_JOB"
+   },
+   "input": {
+    "after_job": {
+     "job_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "job_id": "01a20000-0000-7000-8000-000000000001"
+    },
+    "journal": {
+     "01a20000-0000-7000-8000-000000000001": {
+      "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "outcome": "nothing_to_do",
+      "state": "finished"
+     }
+    }
+   },
+   "name": "finished wua.install outcome nothing_to_do: refused (N222's skip)"
+  },
+  {
+   "expect": {
+    "result": "E_AFTER_JOB"
+   },
+   "input": {
+    "after_job": {
+     "job_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "job_id": "01a20000-0000-7000-8000-000000000001"
+    },
+    "journal": {
+     "01a20000-0000-7000-8000-000000000001": {
+      "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "outcome": "failed",
+      "state": "finished"
+     }
+    }
+   },
+   "name": "finished wua.install outcome failed: refused"
+  },
+  {
+   "expect": {
+    "result": "E_AFTER_JOB"
+   },
+   "input": {
+    "after_job": {
+     "job_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "job_id": "01a20000-0000-7000-8000-000000000001"
+    },
+    "journal": {
+     "01a20000-0000-7000-8000-000000000001": {
+      "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "state": "failed"
+     }
+    }
+   },
+   "name": "failed: refused"
+  },
+  {
+   "expect": {
+    "result": "E_AFTER_JOB"
+   },
+   "input": {
+    "after_job": {
+     "job_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "job_id": "01a20000-0000-7000-8000-000000000001"
+    },
+    "journal": {
+     "01a20000-0000-7000-8000-000000000001": {
+      "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "state": "refused"
+     }
+    }
+   },
+   "name": "refused: refused"
+  },
+  {
+   "expect": {
+    "result": "E_AFTER_JOB"
+   },
+   "input": {
+    "after_job": {
+     "job_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "job_id": "01a20000-0000-7000-8000-000000000001"
+    },
+    "journal": {
+     "01a20000-0000-7000-8000-000000000001": {
+      "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "state": "expired"
+     }
+    }
+   },
+   "name": "expired: refused"
+  },
+  {
+   "expect": {
+    "result": "E_AFTER_JOB"
+   },
+   "input": {
+    "after_job": {
+     "job_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "job_id": "01a20000-0000-7000-8000-000000000001"
+    },
+    "journal": {
+     "01a20000-0000-7000-8000-000000000001": {
+      "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "state": "cancelled"
+     }
+    }
+   },
+   "name": "cancelled: refused"
+  },
+  {
+   "expect": {
+    "result": "E_AFTER_JOB"
+   },
+   "input": {
+    "after_job": {
+     "job_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "job_id": "01a20000-0000-7000-8000-000000000001"
+    },
+    "journal": {
+     "01a20000-0000-7000-8000-000000000001": {
+      "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "state": "interrupted"
+     }
+    }
+   },
+   "name": "interrupted: refused"
+  },
+  {
+   "expect": {
+    "result": "E_AFTER_JOB"
+   },
+   "input": {
+    "after_job": {
+     "job_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "job_id": "01a20000-0000-7000-8000-000000000001"
+    },
+    "journal": {
+     "01a20000-0000-7000-8000-000000000001": {
+      "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "state": "finished"
+     }
+    }
+   },
+   "name": "journal holds another digest under the job ID: refused"
+  },
+  {
+   "expect": {
+    "result": "wait"
+   },
+   "input": {
+    "after_job": {
+     "job_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "job_id": "01a20000-0000-7000-8000-000000000001"
+    },
+    "journal": {
+     "01a20000-0000-7000-8000-000000000002": {
+      "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "state": "finished"
+     }
+    }
+   },
+   "name": "another job finished, the named one not received: waits"
+  }
+ ],
+ "set": "after_job",
+ "spec": "N232 (26 Nov): the executor starts a JOB with after_job only when the named job is finished in its journal (a wua.install with install outcome ok); it waits (E_WINDOW, the job stays queued and still expires) while that job isn't received or hasn't ended, and refuses E_AFTER_JOB otherwise; Common 5.8, 8 step 7a"
+}

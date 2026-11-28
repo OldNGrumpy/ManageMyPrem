@@ -1,0 +1,280 @@
+{
+ "cases": [
+  {
+   "expect": {
+    "risk": "privileged"
+   },
+   "input": {
+    "declared": "change",
+    "kind": "script",
+    "network": "none",
+    "reboot": "never",
+    "run_as": "system"
+   },
+   "name": "root script, no profile -> privileged"
+  },
+  {
+   "expect": {
+    "risk": "change"
+   },
+   "input": {
+    "declared": "change",
+    "kind": "script",
+    "network": "none",
+    "reboot": "never",
+    "run_as": "system",
+    "sandbox_enforceable": true,
+    "sandbox_restricted": true
+   },
+   "name": "root script, restricted profile -> change"
+  },
+  {
+   "expect": {
+    "risk": "privileged"
+   },
+   "input": {
+    "declared": "change",
+    "kind": "script",
+    "network": "none",
+    "reboot": "never",
+    "run_as": "system",
+    "sandbox_enforceable": false,
+    "sandbox_restricted": true
+   },
+   "name": "root script, profile not enforceable (Windows) -> privileged"
+  },
+  {
+   "expect": {
+    "risk": "privileged"
+   },
+   "input": {
+    "declared": "privileged",
+    "kind": "script",
+    "network": "none",
+    "reboot": "never",
+    "run_as": "system",
+    "sandbox_enforceable": true,
+    "sandbox_restricted": true
+   },
+   "name": "R135: declared privileged + profile stays privileged"
+  },
+  {
+   "expect": {
+    "risk": "privileged"
+   },
+   "input": {
+    "declared": "privileged",
+    "exception": true,
+    "kind": "script",
+    "network": "none",
+    "reboot": "never",
+    "run_as": "system"
+   },
+   "name": "R135: declared privileged + exception stays privileged"
+  },
+  {
+   "expect": {
+    "risk": "change"
+   },
+   "input": {
+    "declared": "change",
+    "exception": true,
+    "kind": "script",
+    "network": "none",
+    "reboot": "never",
+    "run_as": "system"
+   },
+   "name": "exception lowers root script to change"
+  },
+  {
+   "expect": {
+    "risk": "privileged"
+   },
+   "input": {
+    "declared": "change",
+    "exception": true,
+    "kind": "script",
+    "network": "none",
+    "policy_floor": "privileged",
+    "reboot": "never",
+    "run_as": "system"
+   },
+   "name": "exception does not lower a policy floor"
+  },
+  {
+   "expect": {
+    "risk": "change"
+   },
+   "input": {
+    "declared": "change",
+    "exception": true,
+    "history": "privileged",
+    "kind": "script",
+    "network": "none",
+    "reboot": "never",
+    "run_as": "system"
+   },
+   "name": "exception lowers history"
+  },
+  {
+   "expect": {
+    "risk": "privileged"
+   },
+   "input": {
+    "declared": "change",
+    "history": "privileged",
+    "kind": "script",
+    "network": "none",
+    "reboot": "never",
+    "run_as": "system",
+    "sandbox_enforceable": true,
+    "sandbox_restricted": true
+   },
+   "name": "profile does not lower history"
+  },
+  {
+   "expect": {
+    "risk": "privileged"
+   },
+   "input": {
+    "declared": "change",
+    "exception": true,
+    "kind": "script",
+    "network": "repo-egress",
+    "reboot": "never",
+    "run_as": "system"
+   },
+   "name": "network makes privileged even with exception"
+  },
+  {
+   "expect": {
+    "risk": "privileged"
+   },
+   "input": {
+    "declared": "change",
+    "kind": "script",
+    "network": "none",
+    "reboot": "allowed",
+    "run_as": "system",
+    "sandbox_enforceable": true,
+    "sandbox_restricted": true
+   },
+   "name": "reboot makes privileged even with profile"
+  },
+  {
+   "expect": {
+    "risk": "read-only"
+   },
+   "input": {
+    "declared": "read-only",
+    "kind": "script",
+    "network": "none",
+    "reboot": "never",
+    "run_as": "unprivileged"
+   },
+   "name": "unprivileged read-only script stays read-only"
+  },
+  {
+   "expect": {
+    "risk": "privileged"
+   },
+   "input": {
+    "declared": "read-only",
+    "kind": "script",
+    "network": "artifact",
+    "reboot": "never",
+    "run_as": "unprivileged"
+   },
+   "name": "unprivileged script with network -> privileged"
+  },
+  {
+   "expect": {
+    "error": "E_TASK_INVALID"
+   },
+   "input": {
+    "declared": "read-only",
+    "kind": "script",
+    "network": "none",
+    "reboot": "never",
+    "run_as": "system"
+   },
+   "name": "read-only + system is invalid"
+  },
+  {
+   "expect": {
+    "risk": "change"
+   },
+   "input": {
+    "action": "system.reboot",
+    "declared": "read-only",
+    "kind": "builtin"
+   },
+   "name": "builtin reboot declared read-only -> change"
+  },
+  {
+   "expect": {
+    "risk": "privileged"
+   },
+   "input": {
+    "action": "winget.upgrade",
+    "declared": "change",
+    "kind": "builtin"
+   },
+   "name": "builtin winget.upgrade -> privileged"
+  },
+  {
+   "expect": {
+    "risk": "change"
+   },
+   "input": {
+    "action": "inventory.collect",
+    "declared": "read-only",
+    "kind": "builtin",
+    "policy_floor": "change"
+   },
+   "name": "builtin inventory with policy floor change"
+  },
+  {
+   "expect": {
+    "risk": "change"
+   },
+   "input": {
+    "declared": "read-only",
+    "exception": true,
+    "history": "change",
+    "kind": "script",
+    "network": "none",
+    "reboot": "never",
+    "run_as": "unprivileged"
+   },
+   "name": "V5: exception on an unprivileged script is ignored (history applies)"
+  },
+  {
+   "expect": {
+    "risk": "privileged"
+   },
+   "input": {
+    "action": "service.restart",
+    "declared": "change",
+    "exception": true,
+    "history": "privileged",
+    "kind": "builtin"
+   },
+   "name": "V5: exception on a builtin is ignored (history applies)"
+  },
+  {
+   "expect": {
+    "risk": "privileged"
+   },
+   "input": {
+    "action": "pkg.upgrade",
+    "declared": "change",
+    "history": "privileged",
+    "kind": "builtin"
+   },
+   "name": "builtin pkg.upgrade with history privileged"
+  }
+ ],
+ "set": "risk",
+ "spec": "LLD Common v0.9 7.1, 7.3 (R135, V5)"
+}

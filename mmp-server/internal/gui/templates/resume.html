@@ -1,0 +1,6 @@
+{{define "content"}}<div class="login">
+<h1>Confirmed</h1>
+<p>Your sign-in is confirmed. The action you started is waiting (5 minutes, once):</p>
+<p><strong>{{.Data.What}}</strong></p>
+<form method="post" action="/resume/{{.Data.ID}}"><input type="hidden" name="csrf" value="{{.CSRF}}"><button type="submit">{{.Data.Button}}</button></form>
+</div>{{end}}

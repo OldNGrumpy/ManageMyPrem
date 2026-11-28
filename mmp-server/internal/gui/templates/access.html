@@ -1,0 +1,20 @@
+{{define "content"}}<h1>Roles and sign-in</h1>
+<p class="muted">Read-only. Changes: <span class="mono">mmp-admin role list|bind|unbind</span> and <span class="mono">mmp-admin oidc map|unmap|list|sync</span>. Approving always needs a security key listed in POLICY; an OIDC sign-in alone never approves.</p>
+<h2>Roles</h2>
+<table><tr><th>Role</th><th>Description</th><th>Permissions</th></tr>
+{{range .Data.Roles}}<tr><td class="mono">{{.ID}}</td><td>{{.Description}}</td><td>{{range .Permissions}}<div class="mono">{{.}}</div>{{end}}</td></tr>{{end}}</table>
+<h2>Role bindings</h2>
+<table><tr><th>User</th><th>Role</th><th>Source</th></tr>
+{{range .Data.Bindings}}<tr><td title="{{.UserID}}">{{if .UserName}}{{.UserName}}{{else}}<span class="mono">{{.UserID}}</span>{{end}}</td><td class="mono">{{.Role}}</td><td>{{if eq .Source "oidc_group"}}OIDC group{{else}}{{.Source}}{{end}}</td></tr>{{else}}<tr><td colspan="3" class="muted">none</td></tr>{{end}}</table>
+<h2>Sign-in providers (OIDC)</h2>
+{{if .Data.Providers}}<table><tr><th>Provider</th><th>Issuer</th><th>Session level</th><th>Required claims (claims request)</th><th>Group sync</th><th>Redirect URI</th></tr>
+{{range .Data.Providers}}<tr><td>{{.DisplayName}} <span class="mono">({{.Name}})</span></td><td class="mono">{{.Issuer}}</td><td>{{.Level}}</td>
+<td>{{range $k, $v := .Required}}<div class="mono">{{$k}} ∈ {{join $v ", "}}</div>{{else}}<span class="muted">none</span>{{end}}{{if .ClaimsRequest}}<div class="mono muted">{{.ClaimsRequest}}</div>{{end}}</td><td>{{.Sync}}</td><td class="mono">{{.Redirect}}</td></tr>{{end}}</table>
+{{else}}<p class="muted">No OIDC provider is configured: local security-key sign-in only.</p>{{end}}
+<h2>Group mappings</h2>
+<table><tr><th>Provider</th><th>Group</th><th>Role</th><th>Added by</th><th>Added</th></tr>
+{{range .Data.Mappings}}<tr><td class="mono">{{.Provider}}</td><td class="mono">{{.Group}}</td><td class="mono">{{.Role}}</td><td class="mono">{{.CreatedBy}}</td><td>{{ts .CreatedAt}}</td></tr>{{else}}<tr><td colspan="5" class="muted">none</td></tr>{{end}}</table>
+<h2>OIDC users</h2>
+<table><tr><th>User</th><th>Provider</th><th>Provider user name</th><th>State</th><th>Groups (last sign-in or sync)</th><th>Last sign-in</th><th>Last sync</th></tr>
+{{range .Data.Identities}}<tr><td title="{{.UserID}}">{{.User}}{{if .ReviewFlag}} <strong>review</strong>{{end}}</td><td class="mono">{{.Provider}}</td><td>{{.Username}}</td><td>{{.State}}</td>
+<td>{{range .Groups}}<div class="mono">{{.}}</div>{{else}}<span class="muted">none</span>{{end}}</td><td>{{ts .LastLogin}}</td><td>{{ts .LastSync}}</td></tr>{{else}}<tr><td colspan="7" class="muted">none</td></tr>{{end}}</table>{{end}}

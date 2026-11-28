@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Repository: https://github.com/OldNGrumpy/ManageMyPrem -->
+<!-- The MMP client MSI (LLD Client 2.2, 2.3; slice 7), built with msitools wixl (packaging/build.sh). The setup runs
+     as deferred custom actions as SYSTEM: mmp-executor.exe setup (the embedded setup.ps1). Any other installed
+     version is removed first (upgrade and the watchdog's rollback alike), keeping the state; a plain uninstall
+     removes everything unless MMPKEEPSTATE=1. Properties: TRUSTFILE, ENROLLTOKEN, CAFINGERPRINT, REENROLL. -->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="MMP Client" Language="1033" Version="@VERSION@" Manufacturer="ManageMyPrem"
+           UpgradeCode="6b1d1f52-6c5e-4b8e-9a4b-0a7f3c1e2d90">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" Description="MMP Client @PRODUCT@"/>
+    <Media Id="1" Cabinet="mmp.cab" EmbedCab="yes"/>
+    <Upgrade Id="6b1d1f52-6c5e-4b8e-9a4b-0a7f3c1e2d90">
+      <UpgradeVersion Minimum="0.0.0" IncludeMinimum="yes" Maximum="255.255.65535" IncludeMaximum="yes" Property="MMPOTHERVERSION"/>
+    </Upgrade>
+    <Property Id="TRUSTFILE" Secure="yes"/>
+    <Property Id="ENROLLTOKEN" Secure="yes"/>
+    <Property Id="CAFINGERPRINT" Secure="yes"/>
+    <Property Id="REENROLL" Secure="yes"/>
+    <Property Id="MMPKEEPSTATE" Secure="yes"/>
+    <Property Id="MMPSECURITYVERSION" Value="@SECVER@"/>
+    <!-- The Go binaries carry no version resource: without "a", an unversioned file already in place (a lab install,
+         a same-version reinstall) would be kept. Everything in INSTALLDIR is ours. -->
+    <Property Id="REINSTALLMODE" Value="amus"/>
+    <Property Id="MsiHiddenProperties" Value="ENROLLTOKEN"/>
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="INSTALLDIR" Name="MMP">
+          <Component Id="Executor" Guid="3f6c2a6e-0f4b-4b62-8d0e-8c5f3c0b7a11" Win64="yes">
+            <File Id="ExecutorExe" Name="mmp-executor.exe" Source="@WIN@/mmp-executor.exe" KeyPath="yes"/>
+          </Component>
+          <Component Id="Agent" Guid="9d2a7b4c-5e1f-4a3b-9c8d-2e7f6a5b4c32" Win64="yes">
+            <File Id="AgentExe" Name="mmp-agent.exe" Source="@WIN@/mmp-agent.exe" KeyPath="yes"/>
+          </Component>
+          <Component Id="License" Guid="1b8e5c3d-7a6f-4e2b-8d9c-4f1a3e5b7c53" Win64="yes">
+            <File Id="LicenseFile" Name="LICENSE.txt" Source="@ROOT@/LICENSE" KeyPath="yes"/>
+          </Component>
+        </Directory>
+      </Directory>
+    </Directory>
+    <Feature Id="Client" Level="1">
+      <ComponentRef Id="Executor"/>
+      <ComponentRef Id="Agent"/>
+      <ComponentRef Id="License"/>
+    </Feature>
+    <CustomAction Id="MMPStop" FileKey="ExecutorExe" ExeCommand="setup --mode stop" Execute="deferred" Impersonate="no" Return="ignore"/>
+    <CustomAction Id="MMPUninstall" FileKey="ExecutorExe" ExeCommand="setup --mode uninstall" Execute="deferred" Impersonate="no" Return="ignore"/>
+    <CustomAction Id="MMPSetup" FileKey="ExecutorExe"
+      ExeCommand="setup --mode install --trustfile &quot;[TRUSTFILE]&quot; --token &quot;[ENROLLTOKEN]&quot; --ca-fingerprint &quot;[CAFINGERPRINT]&quot; --package &quot;[OriginalDatabase]&quot; --version &quot;@PRODUCT@&quot; --security-version &quot;[MMPSECURITYVERSION]&quot; --reenroll &quot;[REENROLL]&quot;"
+      Execute="deferred" Impersonate="no" Return="check"/>
+    <InstallExecuteSequence>
+      <RemoveExistingProducts Sequence="1401"/>
+      <Custom Action="MMPStop" Sequence="1501">REMOVE="ALL"</Custom>
+      <Custom Action="MMPUninstall" Sequence="1502">REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE AND NOT MMPKEEPSTATE</Custom>
+      <Custom Action="MMPSetup" Sequence="6590">NOT REMOVE</Custom>
+    </InstallExecuteSequence>
+  </Product>
+</Wix>

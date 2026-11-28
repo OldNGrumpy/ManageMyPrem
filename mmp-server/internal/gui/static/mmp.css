@@ -1,0 +1,84 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Repository: https://github.com/OldNGrumpy/ManageMyPrem */
+/* The GUI's only stylesheet (no inline styles: the CSP's default-src 'self' applies to styles too). */
+:root { --fg: #1b1f24; --muted: #5b6470; --bg: #fff; --line: #d7dce2; --accent: #1d5fb0; --bad: #b42318; --ok: #1a7f37; --warn: #9a6700; --pane: #f4f6f8; --head: #e7ebf0; --stripe: #f2f4f7; --hover: #e1ebf7; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--fg); background: var(--bg); }
+/* Brand (Graphics/brand/README.md): the reversed lockup on the app-icon background #13202A, at least 160 px wide
+   (here 176 px), with clear space of half the ring diameter (the ring is the lockup's height: 18 px at 36 px) on
+   every side; never stretched, recoloured or given effects. */
+header { display: flex; align-items: center; gap: 18px; padding: 0 18px 0 0; background: #13202A; color: #fff; min-height: 72px; }
+header .brand { display: block; flex: none; padding: 18px; line-height: 0; }
+header .brand img { display: block; width: 176px; height: 36px; }
+header nav { display: flex; flex-wrap: wrap; gap: 2px; flex: 1; }
+header nav a { color: #dbe6f3; text-decoration: none; padding: 5px 9px; border-radius: 4px; }
+header nav a:hover { background: #2a3c49; }
+header nav a.on { background: #F4F5F2; color: #13202A; }
+header .who { font-size: 13px; color: #dbe6f3; display: flex; gap: 8px; align-items: center; }
+header .who form { margin: 0; }
+main { padding: 16px 22px 40px; max-width: 1500px; }
+h1 { font-size: 20px; margin: 4px 0 14px; }
+h2 { font-size: 16px; margin: 22px 0 8px; }
+a { color: var(--accent); }
+table { border-collapse: collapse; width: 100%; margin: 6px 0 14px; }
+th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { background: var(--head); font-weight: 600; white-space: nowrap; }
+/* Zebra rows (the first row is the header row, so even rows are the odd data rows) and a hover highlight; the text
+   colour stays #1b1f24 on every background (contrast above 13:1). */
+table tr:nth-child(even) > td { background: var(--stripe); }
+table tr:hover > td { background: var(--hover); }
+ul.list { list-style: none; padding: 0; margin: 6px 0 14px; border-top: 1px solid var(--line); }
+ul.list li { padding: 5px 8px; border-bottom: 1px solid var(--line); }
+ul.list li:nth-child(odd) { background: var(--stripe); }
+ul.list li:hover { background: var(--hover); }
+td.mono, .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12.5px; }
+pre { background: var(--pane); border: 1px solid var(--line); padding: 10px; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.cards { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 10px; }
+.card { border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; min-width: 170px; background: var(--pane); }
+.card .n { font-size: 24px; font-weight: 700; }
+.card .l { color: var(--muted); }
+.flash { background: #e8f3ea; border: 1px solid #b7dbbf; padding: 8px 12px; border-radius: 4px; margin-bottom: 12px; }
+.error { background: #fdecea; border: 1px solid #f3b8b2; padding: 8px 12px; border-radius: 4px; margin-bottom: 12px; }
+.note { background: #fff8e6; border: 1px solid #f0d58c; padding: 8px 12px; border-radius: 4px; margin: 10px 0; }
+.secret { font-family: ui-monospace, Consolas, monospace; font-size: 15px; background: #fff; border: 2px dashed var(--warn); padding: 8px; word-break: break-all; }
+.msg { margin-left: 10px; }
+.msg.bad { color: var(--bad); }
+.state-finished, .state-active, .state-passed, .state-completed { color: var(--ok); font-weight: 600; }
+.state-failed, .state-refused, .state-lost, .state-aborted, .state-revoked, .state-expired, .state-rejected, .sev-high, .sev-critical { color: var(--bad); font-weight: 600; }
+.state-awaiting_approval, .state-pending, .state-cancel_pending, .state-paused, .sev-warning { color: var(--warn); font-weight: 600; }
+form.inline { display: inline; margin: 0; }
+form.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin: 6px 0 12px; }
+form.filters label, form.stack label { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); }
+form.stack { display: grid; gap: 10px; max-width: 760px; }
+form.stack .row { display: flex; gap: 12px; flex-wrap: wrap; }
+input[type=text], input[type=search], select, textarea { font: inherit; padding: 5px 7px; border: 1px solid #b9c1ca; border-radius: 4px; }
+textarea { min-height: 70px; width: 100%; }
+button, .button { font: inherit; padding: 5px 12px; border: 1px solid #14365e; background: #1d5fb0; color: #fff; border-radius: 4px; cursor: pointer; text-decoration: none; }
+button.danger { background: var(--bad); border-color: #7a1710; }
+button.quiet { background: #fff; color: var(--fg); border-color: #b9c1ca; }
+button[disabled] { opacity: .5; }
+.devlist { max-height: 300px; overflow-y: auto; border: 1px solid var(--line); }
+fieldset.picker { border: 0; padding: 0; margin: 0; }
+fieldset.picker legend { font-size: 12px; color: var(--muted); padding: 0 0 3px; }
+/* One row per choice: the checkbox on the left, centred with its text; the whole row is the clickable label. These
+   rules out-rank "form.stack label" (a column for text fields). */
+form.stack label.pick, label.pick, form.stack label.check, label.check { display: flex; flex-direction: row; align-items: center; gap: 10px; cursor: pointer; color: var(--fg); font-size: 14px; }
+label.pick { padding: 6px 10px; border-bottom: 1px solid var(--line); }
+label.pick:last-child { border-bottom: 0; }
+.devlist label.pick:nth-child(odd) { background: var(--stripe); }
+.devlist label.pick:hover, label.check:hover { background: var(--hover); }
+label.pick input, label.check input { margin: 0; flex: none; width: 16px; height: 16px; }
+label.pick .name { font-weight: 600; min-width: 130px; }
+label.pick .muted { font-size: 13px; }
+label.check { padding: 4px 6px; border-radius: 4px; }
+.muted { color: var(--muted); }
+.login { max-width: 420px; margin: 60px auto; border: 1px solid var(--line); border-radius: 8px; padding: 24px; }
+/* The reversed lockup on light pages sits on its own plain dark panel, with the clear space (½ ring = 24.5 px at
+   49 px high) inside it. */
+.brand-panel { background: #13202A; border-radius: 6px; padding: 25px; line-height: 0; margin: 0 0 16px; }
+.brand-panel img { display: block; width: 240px; height: 49px; }
+.brand-panel.about { display: inline-block; }
+.login input { width: 100%; margin: 6px 0 14px; }
+footer { color: var(--muted); font-size: 12px; padding: 10px 22px; border-top: 1px solid var(--line); }
+/* N334: the session's sign-in level next to the user name */
+header .who .level { font-size: 0.8em; padding: 1px 6px; margin: 0 6px 0 2px; border-radius: 8px; background: rgba(255, 255, 255, 0.18); }

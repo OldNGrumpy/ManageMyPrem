@@ -1,0 +1,60 @@
+{
+ "cases": [
+  {
+   "expect": {
+    "result": "accepted"
+   },
+   "input": {
+    "payload": "{\"checkpoint\":true,\"checkpoint_base\":0,\"checkpoint_set\":\"0193f0a2-7c1e-7d40-9a51-3c2b8e6f0a11\",\"head_digest\":\"sha256:436a0ff91f877c12abc8bc9c202ccd13789ceb5b29fb11b02d63882837c33688\",\"items\":[{\"kind\":\"task_digest\",\"ref\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},{\"kind\":\"task_id\",\"ref\":\"t-backup-legacy\"}],\"part\":1,\"parts\":1,\"reason\":\"server recovery 2026-11-18: revocation 25 lost, X declared from incident record\",\"recovery\":true,\"revocation_seq\":31}"
+   },
+   "name": "head over the signed payload, reason included: accepted"
+  },
+  {
+   "expect": {
+    "result": "E_SCHEMA"
+   },
+   "input": {
+    "payload": "{\"checkpoint\":true,\"checkpoint_base\":0,\"checkpoint_set\":\"0193f0a2-7c1e-7d40-9a51-3c2b8e6f0a11\",\"head_digest\":\"sha256:cc1f8d249811222df723f54a45cbe51261cab12d90939db12174e71846fb2b9d\",\"items\":[{\"kind\":\"task_digest\",\"ref\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},{\"kind\":\"task_id\",\"ref\":\"t-backup-legacy\"}],\"part\":1,\"parts\":1,\"reason\":\"server recovery 2026-11-18: revocation 25 lost, X declared from incident record\",\"recovery\":true,\"revocation_seq\":31}"
+   },
+   "name": "head in the old model form (fixed members, items as strings, no reason): refused"
+  },
+  {
+   "expect": {
+    "result": "E_SCHEMA"
+   },
+   "input": {
+    "payload": "{\"checkpoint\":true,\"checkpoint_base\":0,\"checkpoint_set\":\"0193f0a2-7c1e-7d40-9a51-3c2b8e6f0a11\",\"head_digest\":\"sha256:89edc08938d18f2e80cb17a26ab8e5f002fe1dc78fb474400c3cfce8d4cb187c\",\"items\":[{\"kind\":\"task_digest\",\"ref\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},{\"kind\":\"task_id\",\"ref\":\"t-backup-legacy\"}],\"part\":1,\"parts\":1,\"reason\":\"server recovery 2026-11-18: revocation 25 lost, X declared from incident record\",\"recovery\":true,\"revocation_seq\":31}"
+   },
+   "name": "head over the same payload with another reason: refused"
+  },
+  {
+   "expect": {
+    "result": "E_SCHEMA"
+   },
+   "input": {
+    "payload": "{\"checkpoint\":true,\"checkpoint_base\":0,\"checkpoint_set\":\"0193f0a2-7c1e-7d40-9a51-3c2b8e6f0a11\",\"head_digest\":\"sha256:9313e62300a8ed78b7e44d604ce2eb90536b1b815c6fbb3534b96372768f8366\",\"items\":[{\"kind\":\"task_digest\",\"ref\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},{\"kind\":\"task_id\",\"ref\":\"t-backup-legacy\"}],\"part\":1,\"parts\":1,\"reason\":\"server recovery 2026-11-18: revocation 25 lost, X declared from incident record\",\"recovery\":true,\"revocation_seq\":31}"
+   },
+   "name": "head over the payload without its reason: refused"
+  },
+  {
+   "expect": {
+    "result": "E_SCHEMA"
+   },
+   "input": {
+    "payload": "{\"checkpoint\":true,\"checkpoint_base\":0,\"checkpoint_set\":\"0193f0a2-7c1e-7d40-9a51-3c2b8e6f0a11\",\"head_digest\":\"sha256:58bf8577569279a2121e87cad9c4c7fa41256eaf0abbb0275ff419c48d6d99fa\",\"items\":[{\"kind\":\"task_digest\",\"ref\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},{\"kind\":\"task_id\",\"ref\":\"t-backup-legacy\"}],\"part\":1,\"parts\":1,\"reason\":\"server recovery 2026-11-18: revocation 25 lost, X declared from incident record\",\"recovery\":true,\"revocation_seq\":31}"
+   },
+   "name": "head over the payload with the items in another order: refused"
+  },
+  {
+   "expect": {
+    "result": "E_SCHEMA"
+   },
+   "input": {
+    "payload": "{\"checkpoint\":true,\"checkpoint_base\":0,\"checkpoint_set\":\"0193f0a2-7c1e-7d40-9a51-3c2b8e6f0a11\",\"head_digest\":\"sha256:f2b2969815e3909e5c2881ab00196aae09dd681ca9054f7880639f58914d635f\",\"items\":[{\"kind\":\"task_digest\",\"ref\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},{\"kind\":\"task_id\",\"ref\":\"t-backup-legacy\"}],\"part\":1,\"parts\":1,\"reason\":\"server recovery 2026-11-18: revocation 25 lost, X declared from incident record\",\"recovery\":true,\"revocation_seq\":31}"
+   },
+   "name": "head over the payload with revocation_seq 32: refused"
+  }
+ ],
+ "set": "recovery_agreement",
+ "spec": "N246 (23 Nov): a signed recovery part (payload with reason, head_digest) must get the same answer from the executor's install, the server's import and VerifySource, all computing the head with RecoveryHeadPayload (HLD R191); Common 5.7, Server 6.1 step 5"
+}

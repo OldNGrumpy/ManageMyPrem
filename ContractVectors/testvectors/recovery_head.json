@@ -1,0 +1,78 @@
+{
+ "cases": [
+  {
+   "expect": {
+    "head": "sha256:436a0ff91f877c12abc8bc9c202ccd13789ceb5b29fb11b02d63882837c33688"
+   },
+   "input": {
+    "payload": "{\"checkpoint\":true,\"checkpoint_base\":0,\"checkpoint_set\":\"0193f0a2-7c1e-7d40-9a51-3c2b8e6f0a11\",\"items\":[{\"kind\":\"task_digest\",\"ref\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},{\"kind\":\"task_id\",\"ref\":\"t-backup-legacy\"}],\"part\":1,\"parts\":1,\"reason\":\"server recovery 2026-11-18: revocation 25 lost, X declared from incident record\",\"recovery\":true,\"revocation_seq\":31}"
+   },
+   "name": "published example: real payload, items as {kind, ref} objects, with reason"
+  },
+  {
+   "expect": {
+    "head": "sha256:436a0ff91f877c12abc8bc9c202ccd13789ceb5b29fb11b02d63882837c33688"
+   },
+   "input": {
+    "payload": "{\n  \"items\": [\n    {\n      \"kind\": \"task_digest\",\n      \"ref\": \"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n    },\n    {\n      \"kind\": \"task_id\",\n      \"ref\": \"t-backup-legacy\"\n    }\n  ],\n  \"reason\": \"server recovery 2026-11-18: revocation 25 lost, X declared from incident record\",\n  \"recovery\": true,\n  \"checkpoint_base\": 0,\n  \"parts\": 1,\n  \"part\": 1,\n  \"checkpoint_set\": \"0193f0a2-7c1e-7d40-9a51-3c2b8e6f0a11\",\n  \"checkpoint\": true,\n  \"revocation_seq\": 31\n}"
+   },
+   "name": "same payload, members in another order and with whitespace: same head"
+  },
+  {
+   "expect": {
+    "head": "sha256:436a0ff91f877c12abc8bc9c202ccd13789ceb5b29fb11b02d63882837c33688"
+   },
+   "input": {
+    "payload": "{\"checkpoint\":true,\"checkpoint_base\":0,\"checkpoint_set\":\"0193f0a2-7c1e-7d40-9a51-3c2b8e6f0a11\",\"head_digest\":\"sha256:0000000000000000000000000000000000000000000000000000000000000000\",\"items\":[{\"kind\":\"task_digest\",\"ref\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},{\"kind\":\"task_id\",\"ref\":\"t-backup-legacy\"}],\"part\":1,\"parts\":1,\"reason\":\"server recovery 2026-11-18: revocation 25 lost, X declared from incident record\",\"recovery\":true,\"revocation_seq\":31}"
+   },
+   "name": "same payload with a head_digest member present: removed before hashing, same head"
+  },
+  {
+   "expect": {
+    "head": "sha256:89edc08938d18f2e80cb17a26ab8e5f002fe1dc78fb474400c3cfce8d4cb187c"
+   },
+   "input": {
+    "payload": "{\"checkpoint\":true,\"checkpoint_base\":0,\"checkpoint_set\":\"0193f0a2-7c1e-7d40-9a51-3c2b8e6f0a11\",\"items\":[{\"kind\":\"task_digest\",\"ref\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},{\"kind\":\"task_id\",\"ref\":\"t-backup-legacy\"}],\"part\":1,\"parts\":1,\"reason\":\"other\",\"recovery\":true,\"revocation_seq\":31}"
+   },
+   "name": "reason changed: different head (every member but head_digest is covered)"
+  },
+  {
+   "expect": {
+    "head": "sha256:58bf8577569279a2121e87cad9c4c7fa41256eaf0abbb0275ff419c48d6d99fa"
+   },
+   "input": {
+    "payload": "{\"checkpoint\":true,\"checkpoint_base\":0,\"checkpoint_set\":\"0193f0a2-7c1e-7d40-9a51-3c2b8e6f0a11\",\"items\":[{\"kind\":\"task_id\",\"ref\":\"t-backup-legacy\"},{\"kind\":\"task_digest\",\"ref\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}],\"part\":1,\"parts\":1,\"reason\":\"server recovery 2026-11-18: revocation 25 lost, X declared from incident record\",\"recovery\":true,\"revocation_seq\":31}"
+   },
+   "name": "item order changed: different head (arrays keep their order)"
+  },
+  {
+   "expect": {
+    "error": "E_NONCANONICAL"
+   },
+   "input": {
+    "payload": "{\"checkpoint\":true,\"checkpoint_base\":0,\"checkpoint_set\":\"0193f0a2-7c1e-7d40-9a51-3c2b8e6f0a11\",\"items\":[{\"kind\":\"task_digest\",\"ref\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},{\"kind\":\"task_id\",\"ref\":\"t-backup-legacy\"}],\"part\":1,\"parts\":1,\"reason\":\"server recovery 2026-11-18: revocation 25 lost, X declared from incident record\",\"recovery\":true,\"revocation_seq\":31,\"part\":1}"
+   },
+   "name": "duplicate member: refused like any signed payload"
+  },
+  {
+   "expect": {
+    "error": "E_NONCANONICAL"
+   },
+   "input": {
+    "payload": "{\"checkpoint\":true,\"checkpoint_base\":0,\"checkpoint_set\":\"0193f0a2-7c1e-7d40-9a51-3c2b8e6f0a11\",\"items\":[{\"kind\":\"task_digest\",\"ref\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},{\"kind\":\"task_id\",\"ref\":\"t-backup-legacy\"}],\"part\":1,\"parts\":1,\"reason\":\"server recovery 2026-11-18: revocation 25 lost, X declared from incident record\",\"recovery\":true,\"revocation_seq\":31,\"x\":1.5}"
+   },
+   "name": "float in the payload: refused"
+  },
+  {
+   "expect": {
+    "error": "E_SCHEMA"
+   },
+   "input": {
+    "payload": "[1,2]"
+   },
+   "name": "payload that isn't an object"
+  }
+ ],
+ "set": "recovery_head",
+ "spec": "change list v2.15 N39: recovery part head_digest = sha256(MMP-RECOVERY-HEAD-v1 NUL || JCS(payload without head_digest)); Common 5.7"
+}

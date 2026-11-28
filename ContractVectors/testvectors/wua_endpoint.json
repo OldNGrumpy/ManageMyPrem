@@ -1,0 +1,266 @@
+{
+ "cases": [
+  {
+   "expect": {
+    "endpoint": "http://wsus01.example.test:8530",
+    "ok": true
+   },
+   "input": {
+    "raw": "http://WSUS01.Example.Test:8530"
+   },
+   "name": "PoC Result9 WUServer"
+  },
+  {
+   "expect": {
+    "endpoint": "http://wsus01.example.test:8530",
+    "ok": true
+   },
+   "input": {
+    "raw": " HTTP://WSUS01.EXAMPLE.TEST:8530/ "
+   },
+   "name": "spaces, upper case, trailing slash"
+  },
+  {
+   "expect": {
+    "endpoint": "https://wsus.corp.example:8531",
+    "ok": true
+   },
+   "input": {
+    "raw": "https://wsus.corp.example:8531"
+   },
+   "name": "https with port"
+  },
+  {
+   "expect": {
+    "endpoint": "http://wsus.corp.example",
+    "ok": true
+   },
+   "input": {
+    "raw": "http://wsus.corp.example"
+   },
+   "name": "no port"
+  },
+  {
+   "expect": {
+    "endpoint": "http://wsus:8530/ClientWebService",
+    "ok": true
+   },
+   "input": {
+    "raw": "http://WSUS:8530/ClientWebService//"
+   },
+   "name": "path case kept, slashes trimmed"
+  },
+  {
+   "expect": {
+    "endpoint": "http://[fd00::1]:8530",
+    "ok": true
+   },
+   "input": {
+    "raw": "http://[FD00::1]:8530"
+   },
+   "name": "IPv6 literal"
+  },
+  {
+   "expect": {
+    "endpoint": "http://10.20.5.7:8530",
+    "ok": true
+   },
+   "input": {
+    "raw": "http://10.20.5.7:8530"
+   },
+   "name": "IPv4"
+  },
+  {
+   "expect": {
+    "endpoint": "http://wsus:80",
+    "ok": true
+   },
+   "input": {
+    "raw": "http://wsus:80"
+   },
+   "name": "default port kept as written"
+  },
+  {
+   "expect": {
+    "endpoint": "",
+    "ok": false
+   },
+   "input": {
+    "raw": "http://wsus:8530/?a=1"
+   },
+   "name": "query"
+  },
+  {
+   "expect": {
+    "endpoint": "",
+    "ok": false
+   },
+   "input": {
+    "raw": "http://wsus:8530#x"
+   },
+   "name": "fragment"
+  },
+  {
+   "expect": {
+    "endpoint": "",
+    "ok": false
+   },
+   "input": {
+    "raw": "http://admin:pw@wsus:8530"
+   },
+   "name": "userinfo"
+  },
+  {
+   "expect": {
+    "endpoint": "",
+    "ok": false
+   },
+   "input": {
+    "raw": "ftp://wsus:21"
+   },
+   "name": "scheme"
+  },
+  {
+   "expect": {
+    "endpoint": "",
+    "ok": false
+   },
+   "input": {
+    "raw": "wsus:8530"
+   },
+   "name": "no scheme"
+  },
+  {
+   "expect": {
+    "endpoint": "",
+    "ok": false
+   },
+   "input": {
+    "raw": "1"
+   },
+   "name": "PoC Result9 UseWUServer value 1"
+  },
+  {
+   "expect": {
+    "endpoint": "",
+    "ok": false
+   },
+   "input": {
+    "raw": "http://"
+   },
+   "name": "empty host"
+  },
+  {
+   "expect": {
+    "endpoint": "",
+    "ok": false
+   },
+   "input": {
+    "raw": "http://wsus:"
+   },
+   "name": "empty port"
+  },
+  {
+   "expect": {
+    "endpoint": "",
+    "ok": false
+   },
+   "input": {
+    "raw": "http://wsus:0"
+   },
+   "name": "port 0"
+  },
+  {
+   "expect": {
+    "endpoint": "",
+    "ok": false
+   },
+   "input": {
+    "raw": "http://wsus:65536"
+   },
+   "name": "port over 65535"
+  },
+  {
+   "expect": {
+    "endpoint": "",
+    "ok": false
+   },
+   "input": {
+    "raw": "http://wsus:85a"
+   },
+   "name": "port not digits"
+  },
+  {
+   "expect": {
+    "endpoint": "",
+    "ok": false
+   },
+   "input": {
+    "raw": "http://-wsus"
+   },
+   "name": "host starting with -"
+  },
+  {
+   "expect": {
+    "endpoint": "",
+    "ok": false
+   },
+   "input": {
+    "raw": "http://wsus./"
+   },
+   "name": "host ending with ."
+  },
+  {
+   "expect": {
+    "endpoint": "",
+    "ok": false
+   },
+   "input": {
+    "raw": "http://ws us"
+   },
+   "name": "space in host"
+  },
+  {
+   "expect": {
+    "endpoint": "",
+    "ok": false
+   },
+   "input": {
+    "raw": "http://wsus/a b"
+   },
+   "name": "space in path"
+  },
+  {
+   "expect": {
+    "endpoint": "http://wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "ok": true
+   },
+   "input": {
+    "raw": "http://wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "name": "512 characters"
+  },
+  {
+   "expect": {
+    "endpoint": "",
+    "ok": false
+   },
+   "input": {
+    "raw": "http://wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "name": "513 characters"
+  },
+  {
+   "expect": {
+    "endpoint": "",
+    "ok": false
+   },
+   "input": {
+    "raw": ""
+   },
+   "name": "empty"
+  }
+ ],
+ "set": "wua_endpoint",
+ "spec": "change list v2.28 N131: WUServer value -> normalized source_endpoint (wua.NormalizeEndpoint)"
+}

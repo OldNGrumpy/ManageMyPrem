@@ -1,0 +1,4 @@
+{{define "content"}}<h1>Groups and settings</h1>
+<p class="muted">Static groups set SETTINGS values for the devices their rule selects, highest priority first (LLD Server 6.2). Change them with <span class="mono">mmp-admin group put|delete</span>; each device's effective settings are on its device page.</p>
+<table><tr><th>Name</th><th>Priority</th><th>Rule</th><th>Values</th></tr>
+{{range .Data}}<tr><td>{{.Name}}</td><td>{{.Priority}}</td><td class="mono">{{.Rule}}</td><td><pre>{{.Values}}</pre></td></tr>{{else}}<tr><td colspan="4" class="muted">no groups</td></tr>{{end}}</table>{{end}}

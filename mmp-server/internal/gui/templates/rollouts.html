@@ -1,0 +1,5 @@
+{{define "content"}}<h1>Rollouts</h1>
+<p><a class="button" href="/rollouts/new">New rollout</a></p>
+<table><tr><th>Name</th><th>ID</th><th>State</th><th>Ring</th><th>Devices</th><th>Created</th></tr>
+{{range .Data}}<tr><td><a href="/rollouts/{{.ID}}">{{.Name}}</a></td><td class="mono">{{.ID}}</td><td class="state-{{.State}}">{{.State}}</td><td>{{.CurrentRing}}</td><td>{{.Devices}}</td><td>{{.CreatedAt}}</td></tr>
+{{else}}<tr><td colspan="6" class="muted">none</td></tr>{{end}}</table>{{end}}

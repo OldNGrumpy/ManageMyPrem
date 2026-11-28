@@ -1,0 +1,11 @@
+Brand assets of ManageMyPrem (see TRADEMARKS.md), not part of the program's source code.
+
+Origin: the project vault, Graphics/brand/source (brand sheet: Graphics/brand/README.md).
+- favicon.ico, favicon-16.png, favicon-32.png, apple-touch-icon.png, icon-192.png, icon-512.png: copied unchanged.
+- source/managemyprem-lockup-reversed.png: the original lockup (1944x400), unchanged.
+- managemyprem-lockup-reversed-352.png and -480.png: the same lockup scaled down (Lanczos) for display at 176 and
+  240 px wide (2x), nothing else changed.
+- manifest.webmanifest: written for the GUI from the brand sheet's colours.
+
+Not licensed under the AGPL-3.0: see TRADEMARKS.md in the repository root (shown in the GUI at
+/static/TRADEMARKS.md and on the About page).

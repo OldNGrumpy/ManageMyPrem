@@ -1,0 +1,18 @@
+#!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-only
+# Repository: https://github.com/OldNGrumpy/ManageMyPrem
+#
+# Git pre-push hook (N367): runs scripts/privacy-check.sh on every commit the push sends, and refuses the push on a
+# hit or without the pattern file. Install: scripts/install-hooks.sh (or copy to .git/hooks/pre-push).
+z=0000000000000000000000000000000000000000
+ranges=""
+while read -r lref lsha rref rsha; do
+  [ "$lsha" = "$z" ] && continue          # deleting a remote ref sends nothing
+  if [ "$rsha" = "$z" ]; then
+    ranges="$ranges $lsha"                # a new branch: everything reachable from it
+  else
+    ranges="$ranges $rsha..$lsha"
+  fi
+done
+[ -z "$ranges" ] && exit 0
+exec sh "$(git rev-parse --show-toplevel)/scripts/privacy-check.sh" --push $ranges

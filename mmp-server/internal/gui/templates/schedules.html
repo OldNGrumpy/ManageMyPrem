@@ -1,0 +1,8 @@
+{{define "content"}}<h1>Schedules</h1>
+<p class="muted">Create and change schedules with <span class="mono">mmp-admin schedule put</span>.</p>
+<table><tr><th>Name</th><th>Task</th><th>Targets</th><th>When</th><th>Window</th><th>Standing approval</th><th>Next</th><th>Last job</th><th>Problems</th></tr>
+{{range .Data}}<tr><td><a href="/schedules/{{.ScheduleID}}">{{.Name}}</a>{{if not .Enabled}} (disabled){{end}}</td><td>{{.Task}}</td><td>{{.Targets}}</td><td>{{.When}}</td><td>{{.WindowID}}</td>
+<td>{{if .StandingID}}<a href="/standing/{{.StandingID}}" class="mono">{{short .StandingID}}</a> <span class="state-{{.StandingState}}">{{.StandingState}}</span>{{else}}-{{end}}</td><td>{{.Next}}</td>
+<td>{{with .LastJob}}<a href="/jobs/{{.JobID}}" class="mono">{{short .JobID}}</a> <span class="state-{{.State}}">{{.State}}</span>{{else}}-{{end}}</td>
+<td>{{.Problems}}{{if .ProblemText}}<br><span class="muted">{{.ProblemText}}</span>{{end}}</td></tr>
+{{else}}<tr><td colspan="9" class="muted">none</td></tr>{{end}}</table>{{end}}

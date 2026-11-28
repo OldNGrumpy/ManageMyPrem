@@ -1,0 +1,8 @@
+{{define "content"}}<div class="login">
+<h1>{{if .Data.StepUp}}Confirmation failed{{else}}Sign-in failed{{end}}</h1>
+<p class="error">{{.Data.Message}}</p>
+{{if .Data.StepUp}}<p>Nothing was done: the action still needs a fresh confirmation. You are still signed in to MMP.</p>
+{{if .Data.Retry}}<p><a class="button" href="{{.Data.Retry}}">Confirm again with {{.Data.Provider}}</a> <a class="button quiet" href="{{.Data.Next}}">Back to the page</a></p>{{end}}
+{{else}}{{if .Data.Retry}}<p><a class="button" href="{{.Data.Retry}}">Sign in with {{.Data.Provider}} again</a> <a class="button quiet" href="/login?next={{.Data.Next}}">Other ways to sign in</a></p>{{end}}{{end}}
+<p class="muted">The technical reason is in the audit log (auth.login_failed) and the server log.</p>
+</div>{{end}}

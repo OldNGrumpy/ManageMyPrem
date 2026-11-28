@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Repository: https://github.com/OldNGrumpy/ManageMyPrem
+# Every minute, from boot on: an update interrupted by a reboot is still covered (HLD 3.9).
+[Unit]
+Description=MMP update watchdog, every minute
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=1min
+AccuracySec=10s
+[Install]
+WantedBy=timers.target

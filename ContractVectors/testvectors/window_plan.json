@@ -1,0 +1,949 @@
+{
+ "cases": [
+  {
+   "expect": {
+    "code": "E_NO_WINDOW"
+   },
+   "input": {
+    "classes": [
+     [
+      {
+       "days": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat",
+        "sun"
+       ],
+       "end": "04:00",
+       "id": "lab-night",
+       "start": "02:00",
+       "tz": "Europe/Stockholm"
+      }
+     ]
+    ],
+    "margin": 1800,
+    "not_after": 1795548000,
+    "not_before": 1795461600,
+    "now": 1795512240,
+    "op": "fit"
+   },
+   "name": "fit: N297 lab: approved 09:24 with not_after Tue 19:20, next lab-night Wed 01:00 UTC"
+  },
+  {
+   "expect": {
+    "code": "",
+    "end": 1795489200,
+    "start": 1795482000
+   },
+   "input": {
+    "classes": [
+     [
+      {
+       "days": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat",
+        "sun"
+       ],
+       "end": "04:00",
+       "id": "lab-night",
+       "start": "02:00",
+       "tz": "Europe/Stockholm"
+      }
+     ]
+    ],
+    "margin": 1800,
+    "not_after": 1795548000,
+    "not_before": 1795461600,
+    "now": 1795464000,
+    "op": "fit"
+   },
+   "name": "fit: the same job approved Mon 20:00: Tue 01:00 UTC fits"
+  },
+  {
+   "expect": {
+    "code": "",
+    "end": 1795397400,
+    "start": 1795395600
+   },
+   "input": {
+    "classes": [
+     [
+      {
+       "days": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat",
+        "sun"
+       ],
+       "end": "04:00",
+       "id": "lab-night",
+       "start": "02:00",
+       "tz": "Europe/Stockholm"
+      }
+     ]
+    ],
+    "margin": 1800,
+    "not_after": 1795395600,
+    "not_before": 1795392000,
+    "now": 1795392000,
+    "op": "fit"
+   },
+   "name": "fit: occurrence starts exactly at not_after"
+  },
+  {
+   "expect": {
+    "code": "E_NO_WINDOW"
+   },
+   "input": {
+    "classes": [
+     [
+      {
+       "days": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat",
+        "sun"
+       ],
+       "end": "04:00",
+       "id": "lab-night",
+       "start": "02:00",
+       "tz": "Europe/Stockholm"
+      }
+     ]
+    ],
+    "margin": 1800,
+    "not_after": 1795395540,
+    "not_before": 1795392000,
+    "now": 1795392000,
+    "op": "fit"
+   },
+   "name": "fit: occurrence starts a minute after not_after"
+  },
+  {
+   "expect": {
+    "code": "",
+    "end": 1795402800,
+    "start": 1795396200
+   },
+   "input": {
+    "classes": [
+     [
+      {
+       "days": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat",
+        "sun"
+       ],
+       "end": "04:00",
+       "id": "lab-night",
+       "start": "02:00",
+       "tz": "Europe/Stockholm"
+      }
+     ]
+    ],
+    "margin": 1800,
+    "not_after": 1795413600,
+    "not_before": 1795392000,
+    "now": 1795396200,
+    "op": "fit"
+   },
+   "name": "fit: inside the window with the margin left"
+  },
+  {
+   "expect": {
+    "code": "E_NO_WINDOW"
+   },
+   "input": {
+    "classes": [
+     [
+      {
+       "days": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat",
+        "sun"
+       ],
+       "end": "04:00",
+       "id": "lab-night",
+       "start": "02:00",
+       "tz": "Europe/Stockholm"
+      }
+     ]
+    ],
+    "margin": 1800,
+    "not_after": 1795413600,
+    "not_before": 1795392000,
+    "now": 1795401600,
+    "op": "fit"
+   },
+   "name": "fit: inside the window, margin longer than what's left: tomorrow's occurrence is after not_after"
+  },
+  {
+   "expect": {
+    "code": "E_NO_WINDOW"
+   },
+   "input": {
+    "classes": [
+     [
+      {
+       "days": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat",
+        "sun"
+       ],
+       "end": "04:00",
+       "id": "lab-night",
+       "start": "02:00",
+       "tz": "Europe/Stockholm"
+      }
+     ]
+    ],
+    "margin": 10800,
+    "not_after": 1795651200,
+    "not_before": 1795392000,
+    "now": 1795392000,
+    "op": "fit"
+   },
+   "name": "fit: margin longer than the window itself"
+  },
+  {
+   "expect": {
+    "code": "E_NO_WINDOW"
+   },
+   "input": {
+    "classes": [
+     [
+      {
+       "days": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat",
+        "sun"
+       ],
+       "end": "04:00",
+       "id": "lab-night",
+       "start": "02:00",
+       "tz": "Europe/Stockholm"
+      }
+     ]
+    ],
+    "margin": 600,
+    "not_after": 1795406400,
+    "not_before": 1795392000,
+    "now": 1795410000,
+    "op": "fit"
+   },
+   "name": "fit: not_after already passed"
+  },
+  {
+   "expect": {
+    "code": "",
+    "end": 1795486200,
+    "start": 1795482000
+   },
+   "input": {
+    "classes": [
+     [
+      {
+       "days": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat",
+        "sun"
+       ],
+       "end": "04:00",
+       "id": "lab-night",
+       "start": "02:00",
+       "tz": "Europe/Stockholm"
+      }
+     ]
+    ],
+    "margin": 600,
+    "not_after": 1795485600,
+    "not_before": 1795478400,
+    "now": 1795392000,
+    "op": "fit"
+   },
+   "name": "fit: not_before in the future: counted from not_before"
+  },
+  {
+   "expect": {
+    "code": "",
+    "end": 1795918200,
+    "start": 1795906800
+   },
+   "input": {
+    "classes": [
+     [
+      {
+       "days": [
+        "sat"
+       ],
+       "end": "06:00",
+       "id": "weekend",
+       "start": "22:00",
+       "tz": "UTC"
+      }
+     ]
+    ],
+    "margin": 10800,
+    "not_after": 1795907400,
+    "not_before": 1795392000,
+    "now": 1795906800,
+    "op": "fit"
+   },
+   "name": "fit: past-midnight window: Saturday 23:00 UTC, the occurrence runs on into Sunday"
+  },
+  {
+   "expect": {
+    "code": "",
+    "end": 1795932000,
+    "start": 1795930200
+   },
+   "input": {
+    "classes": [
+     [
+      {
+       "days": [
+        "sat"
+       ],
+       "end": "06:00",
+       "id": "weekend",
+       "start": "22:00",
+       "tz": "UTC"
+      }
+     ]
+    ],
+    "margin": 1800,
+    "not_after": 1796083200,
+    "not_before": 1795392000,
+    "now": 1795930200,
+    "op": "fit"
+   },
+   "name": "fit: past-midnight window: Sunday 05:30 UTC, exactly the 30 min margin left"
+  },
+  {
+   "expect": {
+    "code": "E_NO_WINDOW"
+   },
+   "input": {
+    "classes": [
+     [
+      {
+       "days": [
+        "sat"
+       ],
+       "end": "06:00",
+       "id": "weekend",
+       "start": "22:00",
+       "tz": "UTC"
+      }
+     ]
+    ],
+    "margin": 600,
+    "not_after": 1795993800,
+    "not_before": 1795392000,
+    "now": 1795993200,
+    "op": "fit"
+   },
+   "name": "fit: past-midnight window: Sunday 23:00 UTC is outside (Saturday's window ended 06:00)"
+  },
+  {
+   "expect": {
+    "code": "E_NO_WINDOW"
+   },
+   "input": {
+    "classes": [
+     [
+      {
+       "days": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat",
+        "sun"
+       ],
+       "end": "04:00",
+       "id": "lab-night",
+       "start": "02:00",
+       "tz": "Europe/Stockholm"
+      }
+     ],
+     [
+      {
+       "days": [
+        "tue"
+       ],
+       "end": "10:30",
+       "id": "tue",
+       "start": "10:00",
+       "tz": "UTC"
+      }
+     ]
+    ],
+    "margin": 600,
+    "not_after": 1795996800,
+    "not_before": 1795392000,
+    "now": 1795392000,
+    "op": "fit"
+   },
+   "name": "fit: two classes: both must be open (Tuesday 10:00 UTC and lab-night never overlap)"
+  },
+  {
+   "expect": {
+    "code": "",
+    "end": 1795516200,
+    "start": 1795514400
+   },
+   "input": {
+    "classes": [
+     [
+      {
+       "days": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat",
+        "sun"
+       ],
+       "end": "24:00",
+       "id": "always",
+       "start": "00:00",
+       "tz": "UTC"
+      }
+     ],
+     [
+      {
+       "days": [
+        "tue"
+       ],
+       "end": "10:30",
+       "id": "tue",
+       "start": "10:00",
+       "tz": "UTC"
+      }
+     ]
+    ],
+    "margin": 600,
+    "not_after": 1795996800,
+    "not_before": 1795392000,
+    "now": 1795392000,
+    "op": "fit"
+   },
+   "name": "fit: two classes: always and Tuesday 10:00"
+  },
+  {
+   "expect": {
+    "code": "",
+    "end": 1795489200,
+    "start": 1795482000
+   },
+   "input": {
+    "classes": [
+     [
+      {
+       "days": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat",
+        "sun"
+       ],
+       "end": "04:00",
+       "id": "lab-night",
+       "start": "02:00",
+       "tz": "Europe/Stockholm"
+      },
+      {
+       "days": [
+        "tue"
+       ],
+       "end": "10:30",
+       "id": "tue",
+       "start": "10:00",
+       "tz": "UTC"
+      }
+     ]
+    ],
+    "margin": 600,
+    "not_after": 1795564800,
+    "not_before": 1795392000,
+    "now": 1795406400,
+    "op": "fit"
+   },
+   "name": "fit: one class with two windows, either will do"
+  },
+  {
+   "expect": {
+    "code": "E_NO_WINDOW"
+   },
+   "input": {
+    "classes": [],
+    "margin": 600,
+    "not_after": 1795996800,
+    "not_before": 1795392000,
+    "now": 1795392000,
+    "op": "fit"
+   },
+   "name": "fit: no classes: never inside"
+  },
+  {
+   "expect": {
+    "code": "",
+    "end": 1795516200,
+    "start": 1795516140
+   },
+   "input": {
+    "classes": [
+     [
+      {
+       "days": [
+        "tue"
+       ],
+       "end": "10:30",
+       "id": "tue",
+       "start": "10:00",
+       "tz": "UTC"
+      }
+     ]
+    ],
+    "margin": 10,
+    "not_after": 1795564800,
+    "not_before": 1795392000,
+    "now": 1795516140,
+    "op": "fit"
+   },
+   "name": "fit: margin below a minute counts as a minute"
+  },
+  {
+   "expect": {
+    "code": "",
+    "end": 1793521800,
+    "start": 1793509200
+   },
+   "input": {
+    "classes": [
+     [
+      {
+       "days": [
+        "sun"
+       ],
+       "end": "03:30",
+       "id": "ny",
+       "start": "01:00",
+       "tz": "America/New_York"
+      }
+     ]
+    ],
+    "margin": 7200,
+    "not_after": 1793592000,
+    "not_before": 1793505600,
+    "now": 1793505600,
+    "op": "fit"
+   },
+   "name": "fit: America/New_York on the DST end night (01:00-03:30 local)"
+  },
+  {
+   "expect": {
+    "code": "",
+    "not_after": 1795496400,
+    "not_before": 1795474800
+   },
+   "input": {
+    "classes": [
+     [
+      {
+       "days": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat",
+        "sun"
+       ],
+       "end": "04:00",
+       "id": "lab-night",
+       "start": "02:00",
+       "tz": "Europe/Stockholm"
+      }
+     ]
+    ],
+    "latest_not_before": 1795996800,
+    "margin": 1800,
+    "max_validity": 86400,
+    "not_before": 1795474800,
+    "op": "plan",
+    "validity": 21600
+   },
+   "name": "plan: fits as asked"
+  },
+  {
+   "expect": {
+    "code": "",
+    "not_after": 1795598640,
+    "not_before": 1795512240
+   },
+   "input": {
+    "classes": [
+     [
+      {
+       "days": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat",
+        "sun"
+       ],
+       "end": "04:00",
+       "id": "lab-night",
+       "start": "02:00",
+       "tz": "Europe/Stockholm"
+      }
+     ]
+    ],
+    "latest_not_before": 1795598640,
+    "margin": 1800,
+    "max_validity": 172800,
+    "not_before": 1795512240,
+    "op": "plan",
+    "validity": 86400
+   },
+   "name": "plan: N297: 24 h from Tue 09:24 reaches Wednesday's lab-night: as asked"
+  },
+  {
+   "expect": {
+    "code": "",
+    "not_after": 1795575600,
+    "not_before": 1795512240
+   },
+   "input": {
+    "classes": [
+     [
+      {
+       "days": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat",
+        "sun"
+       ],
+       "end": "04:00",
+       "id": "lab-night",
+       "start": "02:00",
+       "tz": "Europe/Stockholm"
+      }
+     ]
+    ],
+    "latest_not_before": 1795651200,
+    "margin": 1800,
+    "max_validity": 86400,
+    "not_before": 1795512240,
+    "op": "plan",
+    "validity": 3600
+   },
+   "name": "plan: N297's job: 1 h asked from Tue 09:24 is extended to Wednesday's lab-night"
+  },
+  {
+   "expect": {
+    "code": "",
+    "not_after": 1795489200,
+    "not_before": 1795410000
+   },
+   "input": {
+    "classes": [
+     [
+      {
+       "days": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat",
+        "sun"
+       ],
+       "end": "04:00",
+       "id": "lab-night",
+       "start": "02:00",
+       "tz": "Europe/Stockholm"
+      }
+     ]
+    ],
+    "latest_not_before": 1795996800,
+    "margin": 1800,
+    "max_validity": 79200,
+    "not_before": 1795410000,
+    "op": "plan",
+    "validity": 3600
+   },
+   "name": "plan: extension capped by max_validity, still reaching the occurrence"
+  },
+  {
+   "expect": {
+    "code": "",
+    "not_after": 1795518000,
+    "not_before": 1795514400
+   },
+   "input": {
+    "classes": [
+     [
+      {
+       "days": [
+        "tue"
+       ],
+       "end": "10:30",
+       "id": "tue",
+       "start": "10:00",
+       "tz": "UTC"
+      }
+     ]
+    ],
+    "latest_not_before": 1795996800,
+    "margin": 600,
+    "max_validity": 14400,
+    "not_before": 1795392000,
+    "op": "plan",
+    "validity": 3600
+   },
+   "name": "plan: occurrence beyond max_validity: not_before moves to its start"
+  },
+  {
+   "expect": {
+    "code": "",
+    "not_after": 1795525200,
+    "not_before": 1795514400
+   },
+   "input": {
+    "classes": [
+     [
+      {
+       "days": [
+        "tue"
+       ],
+       "end": "10:30",
+       "id": "tue",
+       "start": "10:00",
+       "tz": "UTC"
+      }
+     ]
+    ],
+    "latest_not_before": 1795996800,
+    "margin": 600,
+    "max_validity": 14400,
+    "not_before": 1795392000,
+    "op": "plan",
+    "validity": 10800
+   },
+   "name": "plan: not_before moves, validity kept when longer than the occurrence"
+  },
+  {
+   "expect": {
+    "code": "E_NO_WINDOW"
+   },
+   "input": {
+    "classes": [
+     [
+      {
+       "days": [
+        "tue"
+       ],
+       "end": "10:30",
+       "id": "tue",
+       "start": "10:00",
+       "tz": "UTC"
+      }
+     ]
+    ],
+    "latest_not_before": 1795651200,
+    "margin": 600,
+    "max_validity": 14400,
+    "not_before": 1795564800,
+    "op": "plan",
+    "validity": 3600
+   },
+   "name": "plan: no occurrence by latest_not_before (approval_max_age_s)"
+  },
+  {
+   "expect": {
+    "code": "E_NO_WINDOW"
+   },
+   "input": {
+    "classes": [
+     [
+      {
+       "days": [
+        "tue"
+       ],
+       "end": "10:30",
+       "id": "tue",
+       "start": "10:00",
+       "tz": "UTC"
+      }
+     ]
+    ],
+    "latest_not_before": 1795392000,
+    "margin": 600,
+    "max_validity": 14400,
+    "not_before": 1795564800,
+    "op": "plan",
+    "validity": 3600
+   },
+   "name": "plan: latest_not_before before not_before"
+  },
+  {
+   "expect": {
+    "code": "E_NO_WINDOW"
+   },
+   "input": {
+    "classes": [
+     [
+      {
+       "days": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat",
+        "sun"
+       ],
+       "end": "04:00",
+       "id": "lab-night",
+       "start": "02:00",
+       "tz": "Europe/Stockholm"
+      }
+     ]
+    ],
+    "latest_not_before": 1795996800,
+    "margin": 10800,
+    "max_validity": 86400,
+    "not_before": 1795392000,
+    "op": "plan",
+    "validity": 3600
+   },
+   "name": "plan: margin longer than the window: never"
+  },
+  {
+   "expect": {
+    "code": "E_NO_WINDOW"
+   },
+   "input": {
+    "classes": [
+     [
+      {
+       "days": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat",
+        "sun"
+       ],
+       "end": "04:00",
+       "id": "lab-night",
+       "start": "02:00",
+       "tz": "Europe/Stockholm"
+      }
+     ],
+     [
+      {
+       "days": [
+        "tue"
+       ],
+       "end": "10:30",
+       "id": "tue",
+       "start": "10:00",
+       "tz": "UTC"
+      }
+     ]
+    ],
+    "latest_not_before": 1795996800,
+    "margin": 600,
+    "max_validity": 86400,
+    "not_before": 1795392000,
+    "op": "plan",
+    "validity": 3600
+   },
+   "name": "plan: two classes that never overlap"
+  },
+  {
+   "expect": {
+    "code": "",
+    "not_after": 1795395617,
+    "not_before": 1795392017
+   },
+   "input": {
+    "classes": [
+     [
+      {
+       "days": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat",
+        "sun"
+       ],
+       "end": "24:00",
+       "id": "always",
+       "start": "00:00",
+       "tz": "UTC"
+      }
+     ]
+    ],
+    "latest_not_before": 1795996800,
+    "margin": 600,
+    "max_validity": 86400,
+    "not_before": 1795392017,
+    "op": "plan",
+    "validity": 3600
+   },
+   "name": "plan: always open"
+  }
+ ],
+ "set": "window_plan",
+ "spec": "N297 (26 Nov): a change/privileged job is approved only when a maintenance window occurrence with its start margin starts between max(now, not_before) and not_after (else E_NO_WINDOW), and creation plans its validity to reach the next occurrence within max_validity_s and the latest allowed not_before; Common 5.2, 8 step 6a, LLD Server 7.2, 7.4"
+}

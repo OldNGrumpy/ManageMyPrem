@@ -1,0 +1,4 @@
+{{define "content"}}<h1>Approvals</h1>
+<table><tr><th>Kind</th><th>ID</th><th>Jobs</th><th>Approvals</th><th>By</th><th>Description</th></tr>
+{{range .Data}}<tr><td>{{.Kind}}</td><td class="mono"><a href="/approvals/{{.ID}}">{{.ID}}</a></td><td>{{if .Jobs}}{{.Jobs}}{{else}}-{{end}}</td><td>{{.Approvals}}</td><td title="{{.CreatedBy}}">{{.By}}</td><td>{{.Description}}{{if .OutsideWindow}} <strong>OUTSIDE WINDOW</strong>{{end}}</td></tr>
+{{else}}<tr><td colspan="6" class="muted">no pending requests</td></tr>{{end}}</table>{{end}}

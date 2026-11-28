@@ -1,0 +1,15 @@
+{{define "content"}}<div class="login">
+<div class="brand-panel"><img src="/static/brand/managemyprem-lockup-reversed-480.png" width="240" height="49" alt="ManageMyPrem"></div>
+<h1>Sign in</h1>
+<p class="muted">With your security key (WebAuthn). There is no password.</p>
+<form id="login-form" data-next="{{.Data.Next}}">
+  <label>User name <input type="text" name="user" autocomplete="username webauthn" required autofocus></label>
+  <button type="submit">Sign in with security key</button>
+</form>
+<p id="login-msg" class="msg"></p>
+{{if .Data.Providers}}<div class="providers">
+<p class="muted">Or with your organization's account:</p>
+{{range .Data.Providers}}<p><a class="button" href="{{.URL}}" data-provider="{{.Name}}">Sign in with {{.DisplayName}}</a></p>{{end}}
+</div>{{end}}
+<p class="muted">Server name: <span class="mono">{{.Data.ServerName}}</span></p>
+</div>{{end}}

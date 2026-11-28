@@ -1,0 +1,12 @@
+{
+  "name": "ManageMyPrem",
+  "short_name": "ManageMyPrem",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#13202A",
+  "theme_color": "#1C2B36",
+  "icons": [
+    {"src": "/static/brand/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/static/brand/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}

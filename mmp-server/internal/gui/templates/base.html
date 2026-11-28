@@ -1,0 +1,52 @@
+{{define "base"}}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="{{.CSRF}}">
+<meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false,"allowScriptTags":false,"selfRequestsOnly":true}'>
+<title>{{.Title}} · ManageMyPrem</title>
+<link rel="stylesheet" href="/static/mmp.css">
+<link rel="icon" href="/static/brand/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="/static/brand/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/static/brand/favicon-16.png">
+<link rel="apple-touch-icon" href="/static/brand/apple-touch-icon.png">
+<link rel="manifest" href="/static/brand/manifest.webmanifest">
+<meta name="theme-color" content="#1C2B36">
+<script src="/static/htmx.min.js" defer></script>
+<script src="/static/mmp.js" defer></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="/"><img src="/static/brand/managemyprem-lockup-reversed-352.png" width="176" height="36" alt="ManageMyPrem"></a>
+  {{if .UserID}}<nav>
+    <a href="/" class="{{if eq .Nav "dashboard"}}on{{end}}">Dashboard</a>
+    {{if .Can.run}}<a href="/devices" class="{{if eq .Nav "devices"}}on{{end}}">Devices</a>{{end}}
+    {{if index .Can "manage-devices"}}<a href="/enrollment" class="{{if eq .Nav "enrollment"}}on{{end}}">Enrollment</a>{{end}}
+    {{if .Can.run}}<a href="/jobs" class="{{if eq .Nav "jobs"}}on{{end}}">Jobs</a>{{end}}
+    {{if .Can.approve}}<a href="/approvals" class="{{if eq .Nav "approvals"}}on{{end}}">Approvals</a>{{end}}
+    {{if .Can.run}}<a href="/rollouts" class="{{if eq .Nav "rollouts"}}on{{end}}">Rollouts</a>
+    <a href="/schedules" class="{{if eq .Nav "schedules"}}on{{end}}">Schedules</a>
+    <a href="/standing" class="{{if eq .Nav "standing"}}on{{end}}">Standing</a>
+    <a href="/catalog" class="{{if eq .Nav "catalog"}}on{{end}}">Catalog</a>
+    <a href="/trust" class="{{if eq .Nav "trust"}}on{{end}}">Trust</a>
+    <a href="/groups" class="{{if eq .Nav "groups"}}on{{end}}">Groups</a>
+    <a href="/logs" class="{{if eq .Nav "logs"}}on{{end}}">Logs</a>
+    <a href="/alerts" class="{{if eq .Nav "alerts"}}on{{end}}">Alerts</a>
+    <a href="/audit" class="{{if eq .Nav "audit"}}on{{end}}">Audit</a>{{end}}
+    {{if index .Can "manage-users"}}<a href="/users" class="{{if eq .Nav "users"}}on{{end}}">Users</a>
+    <a href="/access" class="{{if eq .Nav "access"}}on{{end}}">Roles</a>{{end}}
+    <a href="/about" class="{{if eq .Nav "about"}}on{{end}}">About</a>
+  </nav>
+  <span class="who">{{.User}} <span class="level" title="Sign-in level of this session: webauthn (security key or phishing-resistant provider) or totp (approve, manage-users and manage-devices are off)">{{.Level}}</span>
+    <form method="post" action="/logout" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="quiet" type="submit">Sign out</button></form>
+  </span>{{else}}<nav></nav>{{end}}
+</header>
+<main>
+{{if .Flash}}<div class="flash">{{.Flash}}</div>{{end}}
+{{if .Error}}<div class="error">{{.Error}}</div>{{end}}
+{{template "content" .}}
+</main>
+<footer>ManageMyPrem {{.Version}} · <a href="/about">About and source</a></footer>
+</body>
+</html>{{end}}

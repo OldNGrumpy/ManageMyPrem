@@ -1,0 +1,13 @@
+{{define "content"}}<h1>Logs</h1>
+<form class="filters" method="get" action="/logs" hx-get="/logs" hx-target="#results" hx-select="#results" hx-swap="outerHTML" hx-push-url="true">
+<label>Since <input type="text" name="since" value="{{.Data.Q.since}}" size="10"></label>
+<label>Until <input type="text" name="until" value="{{.Data.Q.until}}" size="10"></label>
+<label>Device (ID or host) <input type="text" name="device" value="{{.Data.Q.device}}"></label>
+<label>Min level <select name="level"><option value="">any</option>{{range .Data.Levels}}<option{{if eq . $.Data.Q.level}} selected{{end}}>{{.}}</option>{{end}}</select></label>
+<label>Source prefix <input type="text" name="source" value="{{.Data.Q.source}}" size="14"></label>
+<label>Text <input type="search" name="text" value="{{.Data.Q.text}}"></label>
+<button type="submit">Search</button></form>
+<div id="results">{{if .Data.Err}}<div class="error">{{.Data.Err}}</div>{{end}}
+<table><tr><th>Time</th><th>Host</th><th>Level</th><th>Source</th><th>Message</th></tr>
+{{range .Data.Entries}}<tr><td>{{ts .TS}}</td><td>{{.Host}}</td><td class="sev-{{.Level}}">{{.Level}}</td><td>{{.Source}}</td><td class="mono">{{.Message}}{{if ne .Fields "{}"}}<br><span class="muted">{{.Fields}}</span>{{end}}</td></tr>
+{{else}}<tr><td colspan="5" class="muted">no log entries match</td></tr>{{end}}</table></div>{{end}}

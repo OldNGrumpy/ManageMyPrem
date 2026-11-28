@@ -1,0 +1,1505 @@
+{
+ "cases": [
+  {
+   "expect": {
+    "ok": true,
+    "part": null,
+    "reason": null
+   },
+   "input": {
+    "ordinary": [
+     {
+      "items": [
+       "task_digest:r1"
+      ],
+      "seq": 1,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r2"
+      ],
+      "seq": 2,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r3"
+      ],
+      "seq": 3,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r4"
+      ],
+      "seq": 4,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r5"
+      ],
+      "seq": 5,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r6"
+      ],
+      "seq": 6,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r7"
+      ],
+      "seq": 7,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r8"
+      ],
+      "seq": 8,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r9"
+      ],
+      "seq": 9,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r10"
+      ],
+      "seq": 10,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r11"
+      ],
+      "seq": 11,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r12"
+      ],
+      "seq": 12,
+      "signers": [
+       "B"
+      ]
+     }
+    ],
+    "set": {
+     "id": "c1",
+     "parts": [
+      {
+       "checkpoint_base": 0,
+       "items": [
+        "task_digest:r1",
+        "task_digest:r2",
+        "task_digest:r3",
+        "task_digest:r4",
+        "task_digest:r5",
+        "task_digest:r6",
+        "task_digest:r7",
+        "task_digest:r8",
+        "task_digest:r9",
+        "task_digest:r10",
+        "task_digest:r11",
+        "task_digest:r12"
+       ],
+       "part": 1,
+       "parts": 1,
+       "seq": 12
+      }
+     ]
+    }
+   },
+   "name": "one part covering everything"
+  },
+  {
+   "expect": {
+    "ok": true,
+    "part": null,
+    "reason": null
+   },
+   "input": {
+    "ordinary": [
+     {
+      "items": [
+       "task_digest:r1"
+      ],
+      "seq": 1,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r2"
+      ],
+      "seq": 2,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r3"
+      ],
+      "seq": 3,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r4"
+      ],
+      "seq": 4,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r5"
+      ],
+      "seq": 5,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r6"
+      ],
+      "seq": 6,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r7"
+      ],
+      "seq": 7,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r8"
+      ],
+      "seq": 8,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r9"
+      ],
+      "seq": 9,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r10"
+      ],
+      "seq": 10,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r11"
+      ],
+      "seq": 11,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r12"
+      ],
+      "seq": 12,
+      "signers": [
+       "B"
+      ]
+     }
+    ],
+    "set": {
+     "id": "c3",
+     "parts": [
+      {
+       "checkpoint_base": 0,
+       "items": [
+        "task_digest:r1",
+        "task_digest:r2",
+        "task_digest:r3",
+        "task_digest:r4"
+       ],
+       "part": 1,
+       "parts": 3,
+       "seq": 4
+      },
+      {
+       "checkpoint_base": 4,
+       "items": [
+        "task_digest:r5",
+        "task_digest:r6",
+        "task_digest:r7",
+        "task_digest:r8"
+       ],
+       "part": 2,
+       "parts": 3,
+       "seq": 8
+      },
+      {
+       "checkpoint_base": 8,
+       "items": [
+        "task_digest:r9",
+        "task_digest:r10",
+        "task_digest:r11",
+        "task_digest:r12"
+       ],
+       "part": 3,
+       "parts": 3,
+       "seq": 12
+      }
+     ]
+    }
+   },
+   "name": "three parts, each with the items of its own range"
+  },
+  {
+   "expect": {
+    "ok": false,
+    "part": 1,
+    "reason": "missing"
+   },
+   "input": {
+    "ordinary": [
+     {
+      "items": [
+       "task_digest:A"
+      ],
+      "seq": 1
+     },
+     {
+      "items": [
+       "task_digest:B"
+      ],
+      "seq": 2
+     }
+    ],
+    "set": {
+     "id": "rv5",
+     "parts": [
+      {
+       "checkpoint_base": 0,
+       "items": [
+        "task_digest:B"
+       ],
+       "part": 1,
+       "parts": 2,
+       "seq": 1
+      },
+      {
+       "checkpoint_base": 1,
+       "items": [
+        "task_digest:A"
+       ],
+       "part": 2,
+       "parts": 2,
+       "seq": 2
+      }
+     ]
+    }
+   },
+   "name": "review 5 example: A (seq 1) moved to part 2, B (seq 2) in part 1; final union intact"
+  },
+  {
+   "expect": {
+    "ok": false,
+    "part": 1,
+    "reason": "missing"
+   },
+   "input": {
+    "ordinary": [
+     {
+      "items": [
+       "task_digest:r1"
+      ],
+      "seq": 1,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r2"
+      ],
+      "seq": 2,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r3"
+      ],
+      "seq": 3,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r4"
+      ],
+      "seq": 4,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r5"
+      ],
+      "seq": 5,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r6"
+      ],
+      "seq": 6,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r7"
+      ],
+      "seq": 7,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r8"
+      ],
+      "seq": 8,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r9"
+      ],
+      "seq": 9,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r10"
+      ],
+      "seq": 10,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r11"
+      ],
+      "seq": 11,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r12"
+      ],
+      "seq": 12,
+      "signers": [
+       "B"
+      ]
+     }
+    ],
+    "set": {
+     "id": "mv",
+     "parts": [
+      {
+       "checkpoint_base": 0,
+       "items": [
+        "task_digest:r1",
+        "task_digest:r2",
+        "task_digest:r4"
+       ],
+       "part": 1,
+       "parts": 3,
+       "seq": 4
+      },
+      {
+       "checkpoint_base": 4,
+       "items": [
+        "task_digest:r3",
+        "task_digest:r5",
+        "task_digest:r6",
+        "task_digest:r7",
+        "task_digest:r8"
+       ],
+       "part": 2,
+       "parts": 3,
+       "seq": 8
+      },
+      {
+       "checkpoint_base": 8,
+       "items": [
+        "task_digest:r9",
+        "task_digest:r10",
+        "task_digest:r11",
+        "task_digest:r12"
+       ],
+       "part": 3,
+       "parts": 3,
+       "seq": 12
+      }
+     ]
+    }
+   },
+   "name": "early item moved to a later part, final union intact"
+  },
+  {
+   "expect": {
+    "ok": false,
+    "part": 1,
+    "reason": "early"
+   },
+   "input": {
+    "ordinary": [
+     {
+      "items": [
+       "task_digest:r1"
+      ],
+      "seq": 1,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r2"
+      ],
+      "seq": 2,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r3"
+      ],
+      "seq": 3,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r4"
+      ],
+      "seq": 4,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r5"
+      ],
+      "seq": 5,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r6"
+      ],
+      "seq": 6,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r7"
+      ],
+      "seq": 7,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r8"
+      ],
+      "seq": 8,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r9"
+      ],
+      "seq": 9,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r10"
+      ],
+      "seq": 10,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r11"
+      ],
+      "seq": 11,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r12"
+      ],
+      "seq": 12,
+      "signers": [
+       "B"
+      ]
+     }
+    ],
+    "set": {
+     "id": "ea",
+     "parts": [
+      {
+       "checkpoint_base": 0,
+       "items": [
+        "task_digest:r1",
+        "task_digest:r2",
+        "task_digest:r3",
+        "task_digest:r4",
+        "task_digest:r6"
+       ],
+       "part": 1,
+       "parts": 3,
+       "seq": 4
+      },
+      {
+       "checkpoint_base": 4,
+       "items": [
+        "task_digest:r5",
+        "task_digest:r7",
+        "task_digest:r8"
+       ],
+       "part": 2,
+       "parts": 3,
+       "seq": 8
+      },
+      {
+       "checkpoint_base": 8,
+       "items": [
+        "task_digest:r9",
+        "task_digest:r10",
+        "task_digest:r11",
+        "task_digest:r12"
+       ],
+       "part": 3,
+       "parts": 3,
+       "seq": 12
+      }
+     ]
+    }
+   },
+   "name": "item placed in a part before its revocation's seq"
+  },
+  {
+   "expect": {
+    "ok": false,
+    "part": 2,
+    "reason": "unknown"
+   },
+   "input": {
+    "ordinary": [
+     {
+      "items": [
+       "task_digest:r1"
+      ],
+      "seq": 1,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r2"
+      ],
+      "seq": 2,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r3"
+      ],
+      "seq": 3,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r4"
+      ],
+      "seq": 4,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r5"
+      ],
+      "seq": 5,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r6"
+      ],
+      "seq": 6,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r7"
+      ],
+      "seq": 7,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r8"
+      ],
+      "seq": 8,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r9"
+      ],
+      "seq": 9,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r10"
+      ],
+      "seq": 10,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r11"
+      ],
+      "seq": 11,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r12"
+      ],
+      "seq": 12,
+      "signers": [
+       "B"
+      ]
+     }
+    ],
+    "set": {
+     "id": "nv",
+     "parts": [
+      {
+       "checkpoint_base": 0,
+       "items": [
+        "task_digest:r1",
+        "task_digest:r2",
+        "task_digest:r3",
+        "task_digest:r4"
+       ],
+       "part": 1,
+       "parts": 3,
+       "seq": 4
+      },
+      {
+       "checkpoint_base": 4,
+       "items": [
+        "task_digest:r5",
+        "task_digest:r6",
+        "task_digest:r7",
+        "task_digest:r8",
+        "task_digest:r99"
+       ],
+       "part": 2,
+       "parts": 3,
+       "seq": 8
+      },
+      {
+       "checkpoint_base": 8,
+       "items": [
+        "task_digest:r9",
+        "task_digest:r10",
+        "task_digest:r11",
+        "task_digest:r12"
+       ],
+       "part": 3,
+       "parts": 3,
+       "seq": 12
+      }
+     ]
+    }
+   },
+   "name": "item that was never revoked"
+  },
+  {
+   "expect": {
+    "ok": false,
+    "part": 3,
+    "reason": "missing"
+   },
+   "input": {
+    "ordinary": [
+     {
+      "items": [
+       "task_digest:r1"
+      ],
+      "seq": 1,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r2"
+      ],
+      "seq": 2,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r3"
+      ],
+      "seq": 3,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r4"
+      ],
+      "seq": 4,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r5"
+      ],
+      "seq": 5,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r6"
+      ],
+      "seq": 6,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r7"
+      ],
+      "seq": 7,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r8"
+      ],
+      "seq": 8,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r9"
+      ],
+      "seq": 9,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r10"
+      ],
+      "seq": 10,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r11"
+      ],
+      "seq": 11,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r12"
+      ],
+      "seq": 12,
+      "signers": [
+       "B"
+      ]
+     }
+    ],
+    "set": {
+     "id": "dr",
+     "parts": [
+      {
+       "checkpoint_base": 0,
+       "items": [
+        "task_digest:r1",
+        "task_digest:r2",
+        "task_digest:r3",
+        "task_digest:r4"
+       ],
+       "part": 1,
+       "parts": 3,
+       "seq": 4
+      },
+      {
+       "checkpoint_base": 4,
+       "items": [
+        "task_digest:r5",
+        "task_digest:r6",
+        "task_digest:r7",
+        "task_digest:r8"
+       ],
+       "part": 2,
+       "parts": 3,
+       "seq": 8
+      },
+      {
+       "checkpoint_base": 8,
+       "items": [
+        "task_digest:r9",
+        "task_digest:r10",
+        "task_digest:r12"
+       ],
+       "part": 3,
+       "parts": 3,
+       "seq": 12
+      }
+     ]
+    }
+   },
+   "name": "item dropped from the last part"
+  },
+  {
+   "expect": {
+    "ok": true,
+    "part": null,
+    "reason": null
+   },
+   "input": {
+    "ordinary": [
+     {
+      "items": [
+       "task_digest:r1"
+      ],
+      "seq": 1,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r2"
+      ],
+      "seq": 2,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r3"
+      ],
+      "seq": 3,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r4"
+      ],
+      "seq": 4,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r5"
+      ],
+      "seq": 5,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r6"
+      ],
+      "seq": 6,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r7"
+      ],
+      "seq": 7,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r8"
+      ],
+      "seq": 8,
+      "signers": [
+       "B"
+      ]
+     }
+    ],
+    "set": {
+     "id": "dup",
+     "parts": [
+      {
+       "checkpoint_base": 0,
+       "items": [
+        "task_digest:r1",
+        "task_digest:r2",
+        "task_digest:r3",
+        "task_digest:r4"
+       ],
+       "part": 1,
+       "parts": 2,
+       "seq": 4
+      },
+      {
+       "checkpoint_base": 4,
+       "items": [
+        "task_digest:r4",
+        "task_digest:r5",
+        "task_digest:r6",
+        "task_digest:r7",
+        "task_digest:r8"
+       ],
+       "part": 2,
+       "parts": 2,
+       "seq": 8
+      }
+     ]
+    }
+   },
+   "name": "item repeated in a later part is allowed"
+  },
+  {
+   "expect": {
+    "ok": true,
+    "part": null,
+    "reason": null
+   },
+   "input": {
+    "ordinary": [
+     {
+      "items": [
+       "task_digest:r1"
+      ],
+      "seq": 1
+     },
+     {
+      "items": [
+       "task_digest:r2"
+      ],
+      "seq": 2
+     },
+     {
+      "items": [],
+      "seq": 3
+     },
+     {
+      "items": [],
+      "seq": 4
+     },
+     {
+      "items": [
+       "task_digest:r5",
+       "task_digest:r2"
+      ],
+      "seq": 5
+     },
+     {
+      "items": [],
+      "seq": 6
+     },
+     {
+      "items": [],
+      "seq": 7
+     },
+     {
+      "items": [],
+      "seq": 8
+     }
+    ],
+    "set": {
+     "id": "tw",
+     "parts": [
+      {
+       "checkpoint_base": 0,
+       "items": [
+        "task_digest:r1",
+        "task_digest:r2"
+       ],
+       "part": 1,
+       "parts": 2,
+       "seq": 4
+      },
+      {
+       "checkpoint_base": 4,
+       "items": [
+        "task_digest:r5"
+       ],
+       "part": 2,
+       "parts": 2,
+       "seq": 8
+      }
+     ]
+    }
+   },
+   "name": "item revoked twice counts from its first revocation"
+  },
+  {
+   "expect": {
+    "ok": true,
+    "part": null,
+    "reason": null
+   },
+   "input": {
+    "ordinary": [
+     {
+      "items": [
+       "task_digest:r1"
+      ],
+      "seq": 1
+     },
+     {
+      "items": [],
+      "seq": 2
+     },
+     {
+      "items": [],
+      "seq": 3
+     },
+     {
+      "items": [],
+      "seq": 4
+     },
+     {
+      "items": [],
+      "seq": 5
+     },
+     {
+      "items": [],
+      "seq": 6
+     }
+    ],
+    "set": {
+     "id": "em",
+     "parts": [
+      {
+       "checkpoint_base": 0,
+       "items": [
+        "task_digest:r1"
+       ],
+       "part": 1,
+       "parts": 2,
+       "seq": 3
+      },
+      {
+       "checkpoint_base": 3,
+       "items": [],
+       "part": 2,
+       "parts": 2,
+       "seq": 6
+      }
+     ]
+    }
+   },
+   "name": "empty ordinary revocations need nothing"
+  },
+  {
+   "expect": {
+    "ok": true,
+    "part": null,
+    "reason": null
+   },
+   "input": {
+    "ordinary": [
+     {
+      "items": [
+       "task_digest:r1"
+      ],
+      "seq": 1,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r2"
+      ],
+      "seq": 2,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r3"
+      ],
+      "seq": 3,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r4"
+      ],
+      "seq": 4,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r5"
+      ],
+      "seq": 5,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r6"
+      ],
+      "seq": 6,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r7"
+      ],
+      "seq": 7,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r8"
+      ],
+      "seq": 8,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r9"
+      ],
+      "seq": 9,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r10"
+      ],
+      "seq": 10,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r11"
+      ],
+      "seq": 11,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r12"
+      ],
+      "seq": 12,
+      "signers": [
+       "B"
+      ]
+     }
+    ],
+    "set": {
+     "id": "ab",
+     "parts": [
+      {
+       "checkpoint_base": 0,
+       "items": [
+        "task_digest:r1",
+        "task_digest:r2",
+        "task_digest:r3",
+        "task_digest:r4",
+        "task_digest:r5",
+        "task_digest:r6",
+        "task_digest:r7",
+        "task_digest:r8"
+       ],
+       "part": 1,
+       "parts": 1,
+       "seq": 8
+      }
+     ]
+    }
+   },
+   "name": "revocations above the set's last seq aren't required"
+  },
+  {
+   "expect": {
+    "ok": false,
+    "part": null,
+    "reason": "chain"
+   },
+   "input": {
+    "ordinary": [
+     {
+      "items": [
+       "task_digest:r1"
+      ],
+      "seq": 1,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r2"
+      ],
+      "seq": 2,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r3"
+      ],
+      "seq": 3,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r4"
+      ],
+      "seq": 4,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r5"
+      ],
+      "seq": 5,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r6"
+      ],
+      "seq": 6,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r7"
+      ],
+      "seq": 7,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "items": [
+       "task_digest:r8"
+      ],
+      "seq": 8,
+      "signers": [
+       "B"
+      ]
+     }
+    ],
+    "set": {
+     "id": "ch",
+     "parts": [
+      {
+       "checkpoint_base": 0,
+       "items": [
+        "task_digest:r1",
+        "task_digest:r2",
+        "task_digest:r3",
+        "task_digest:r4"
+       ],
+       "part": 1,
+       "parts": 2,
+       "seq": 4
+      },
+      {
+       "checkpoint_base": 3,
+       "items": [
+        "task_digest:r5",
+        "task_digest:r6",
+        "task_digest:r7",
+        "task_digest:r8"
+       ],
+       "part": 2,
+       "parts": 2,
+       "seq": 8
+      }
+     ]
+    }
+   },
+   "name": "broken chain is refused before coverage"
+  }
+ ],
+ "set": "checkpoint_coverage",
+ "spec": "change list v2.11 N19 (review 5 #2): every prefix of a checkpoint set covers every item revoked up to that part's seq and nothing later; Common 5.7, Server 6.1 step 5"
+}

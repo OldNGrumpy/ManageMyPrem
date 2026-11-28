@@ -1,0 +1,14 @@
+{{define "content"}}{{$v := .Data.V}}<h1>Schedule {{$v.Name}}</h1>
+<table>
+<tr><th>ID</th><td class="mono">{{$v.ScheduleID}}</td><th>Enabled</th><td>{{$v.Enabled}}</td></tr>
+<tr><th>Task</th><td>{{$v.Task}} <span class="mono muted">{{$v.TaskDigest}}</span></td><th>Parameters</th><td class="mono">{{.Data.Params}}</td></tr>
+<tr><th>Targets</th><td>{{$v.Targets}}</td><th>When</th><td>{{$v.When}} <span class="mono muted">{{$v.RRule}}</span></td></tr>
+<tr><th>Window</th><td>{{if $v.WindowID}}{{$v.WindowID}}{{else}}none: each job valid {{$v.ValidityS}} s{{end}}</td><th>Standing approval</th><td>{{if $v.StandingID}}<a href="/standing/{{$v.StandingID}}" class="mono">{{$v.StandingID}}</a> ({{$v.StandingState}}){{else}}none{{end}}</td></tr>
+<tr><th>Created by</th><td colspan="3">{{$v.CreatedBy}}</td></tr>
+</table>
+<h2>Next five occurrences</h2><ul class="list">{{range $v.NextFive}}<li>{{.}}</li>{{end}}</ul>
+<h2>Last problems ({{$v.Problems}})</h2>{{if $v.LastError}}<pre>{{range $v.LastError}}{{.}}
+{{end}}</pre>{{else}}<p class="muted">none</p>{{end}}
+<h2>Jobs it created</h2>
+<table><tr><th>Job</th><th>Device</th><th>State</th><th>Not before</th></tr>
+{{range $v.Jobs}}<tr><td class="mono"><a href="/jobs/{{.JobID}}">{{short .JobID}}</a></td><td>{{.Host}}</td><td class="state-{{.State}}">{{.State}}</td><td>{{ts .NotBefore}}</td></tr>{{else}}<tr><td colspan="4" class="muted">none</td></tr>{{end}}</table>{{end}}

@@ -1,0 +1,172 @@
+{
+ "cases": [
+  {
+   "expect": {
+    "results": [
+     "applied",
+     "applied",
+     "applied"
+    ],
+    "stored_seq": 43
+   },
+   "input": {
+    "items": [
+     {
+      "base_seq": 40,
+      "digest": "i41",
+      "kind": "delta",
+      "seq": 41
+     },
+     {
+      "base_seq": 41,
+      "digest": "i42",
+      "kind": "delta",
+      "seq": 42
+     },
+     {
+      "base_seq": 42,
+      "digest": "i43",
+      "kind": "delta",
+      "seq": 43
+     }
+    ],
+    "state": {
+     "history": {
+      "40": "i40"
+     },
+     "stored_seq": 40
+    }
+   },
+   "name": "offline chain 41-42-43"
+  },
+  {
+   "expect": {
+    "results": [
+     "duplicate"
+    ],
+    "stored_seq": 42
+   },
+   "input": {
+    "items": [
+     {
+      "base_seq": 41,
+      "digest": "i42",
+      "kind": "delta",
+      "seq": 42
+     }
+    ],
+    "state": {
+     "history": {
+      "40": "i40",
+      "41": "i41",
+      "42": "i42"
+     },
+     "stored_seq": 42
+    }
+   },
+   "name": "retry of an applied delta"
+  },
+  {
+   "expect": {
+    "results": [
+     "need_full"
+    ],
+    "stored_seq": 40
+   },
+   "input": {
+    "items": [
+     {
+      "base_seq": 41,
+      "digest": "i42",
+      "kind": "delta",
+      "seq": 42
+     }
+    ],
+    "state": {
+     "history": {
+      "40": "i40"
+     },
+     "stored_seq": 40
+    }
+   },
+   "name": "delta on the wrong base"
+  },
+  {
+   "expect": {
+    "results": [
+     "replaced"
+    ],
+    "stored_seq": 50
+   },
+   "input": {
+    "items": [
+     {
+      "base_seq": null,
+      "digest": "i50",
+      "kind": "full",
+      "seq": 50
+     }
+    ],
+    "state": {
+     "history": {
+      "40": "i40"
+     },
+     "stored_seq": 40
+    }
+   },
+   "name": "newer full replaces"
+  },
+  {
+   "expect": {
+    "results": [
+     "need_full"
+    ],
+    "stored_seq": 40
+   },
+   "input": {
+    "items": [
+     {
+      "base_seq": null,
+      "digest": "i30",
+      "kind": "full",
+      "seq": 30
+     }
+    ],
+    "state": {
+     "history": {
+      "40": "i40"
+     },
+     "stored_seq": 40
+    }
+   },
+   "name": "older full not in history"
+  },
+  {
+   "expect": {
+    "results": [
+     "rejected_conflict"
+    ],
+    "stored_seq": 40
+   },
+   "input": {
+    "items": [
+     {
+      "base_seq": null,
+      "digest": "other",
+      "kind": "full",
+      "seq": 40
+     }
+    ],
+    "state": {
+     "history": {
+      "40": "i40"
+     },
+     "stored_seq": 40
+    }
+   },
+   "name": "same seq other content"
+  }
+ ],
+ "set": "inventory",
+ "spec": "LLD Common v0.9 5.13 (R139)"
+}

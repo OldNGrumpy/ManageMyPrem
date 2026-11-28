@@ -1,0 +1,1107 @@
+{
+ "cases": [
+  {
+   "expect": {
+    "head_digest": "sha256:rev0003",
+    "held_seq": 3,
+    "results": [
+     "accepted",
+     "accepted",
+     "accepted"
+    ],
+    "union": [
+     "task_digest:r1",
+     "task_digest:r2",
+     "task_digest:r3"
+    ]
+   },
+   "input": {
+    "envelopes": [
+     {
+      "digest": "sha256:rev0001",
+      "items": [
+       "task_digest:r1"
+      ],
+      "prev_digest": null,
+      "seq": 1,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "digest": "sha256:rev0002",
+      "items": [
+       "task_digest:r2"
+      ],
+      "prev_digest": "sha256:rev0001",
+      "seq": 2,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "digest": "sha256:rev0003",
+      "items": [
+       "task_digest:r3"
+      ],
+      "prev_digest": "sha256:rev0002",
+      "seq": 3,
+      "signers": [
+       "B"
+      ]
+     }
+    ],
+    "state": {
+     "catalog_threshold": 2,
+     "head_digest": null,
+     "held_seq": 0,
+     "trusted": [
+      "B",
+      "C"
+     ],
+     "union": []
+    }
+   },
+   "name": "chain from seq 1"
+  },
+  {
+   "expect": {
+    "head_digest": "sha256:rev0005",
+    "held_seq": 5,
+    "results": [
+     "accepted",
+     "accepted"
+    ],
+    "union": [
+     "task_digest:r1",
+     "task_digest:r2",
+     "task_digest:r3",
+     "task_digest:r4",
+     "task_digest:r5"
+    ]
+   },
+   "input": {
+    "envelopes": [
+     {
+      "digest": "sha256:rev0004",
+      "items": [
+       "task_digest:r4"
+      ],
+      "prev_digest": "sha256:rev0003",
+      "seq": 4,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "digest": "sha256:rev0005",
+      "items": [
+       "task_digest:r5"
+      ],
+      "prev_digest": "sha256:rev0004",
+      "seq": 5,
+      "signers": [
+       "B"
+      ]
+     }
+    ],
+    "state": {
+     "catalog_threshold": 2,
+     "head_digest": "sha256:rev0003",
+     "held_seq": 3,
+     "trusted": [
+      "B",
+      "C"
+     ],
+     "union": [
+      "task_digest:r1",
+      "task_digest:r2",
+      "task_digest:r3"
+     ]
+    }
+   },
+   "name": "next revocation links to the held head"
+  },
+  {
+   "expect": {
+    "head_digest": "sha256:rev0004",
+    "held_seq": 4,
+    "results": [
+     "E_REVOCATION_FORK",
+     "accepted"
+    ],
+    "union": [
+     "task_digest:r1",
+     "task_digest:r2",
+     "task_digest:r3",
+     "task_digest:r4"
+    ]
+   },
+   "input": {
+    "envelopes": [
+     {
+      "digest": "sha256:rev0004",
+      "items": [
+       "task_digest:r4"
+      ],
+      "prev_digest": "sha256:other3",
+      "seq": 4,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "digest": "sha256:rev0004",
+      "items": [
+       "task_digest:r4"
+      ],
+      "prev_digest": "sha256:rev0003",
+      "seq": 4,
+      "signers": [
+       "B"
+      ]
+     }
+    ],
+    "state": {
+     "catalog_threshold": 2,
+     "head_digest": "sha256:rev0003",
+     "held_seq": 3,
+     "trusted": [
+      "B",
+      "C"
+     ],
+     "union": [
+      "task_digest:r1",
+      "task_digest:r2",
+      "task_digest:r3"
+     ]
+    }
+   },
+   "name": "fork: revocation 4 links to another 3"
+  },
+  {
+   "expect": {
+    "head_digest": "sha256:rev0003",
+    "held_seq": 3,
+    "results": [
+     "E_REVOCATION_FORK",
+     "E_REVOCATION_GAP"
+    ],
+    "union": [
+     "task_digest:r1",
+     "task_digest:r2",
+     "task_digest:r3"
+    ]
+   },
+   "input": {
+    "envelopes": [
+     {
+      "digest": "sha256:rev0004",
+      "items": [
+       "task_digest:r4"
+      ],
+      "prev_digest": "sha256:other3",
+      "seq": 4,
+      "signers": [
+       "B"
+      ]
+     },
+     {
+      "digest": "sha256:rev0005",
+      "items": [
+       "task_digest:r5"
+      ],
+      "prev_digest": "sha256:rev0004",
+      "seq": 5,
+      "signers": [
+       "B"
+      ]
+     }
+    ],
+    "state": {
+     "catalog_threshold": 2,
+     "head_digest": "sha256:rev0003",
+     "held_seq": 3,
+     "trusted": [
+      "B",
+      "C"
+     ],
+     "union": [
+      "task_digest:r1",
+      "task_digest:r2",
+      "task_digest:r3"
+     ]
+    }
+   },
+   "name": "fork stops the device; the honest 5 after a forged 4 is a gap"
+  },
+  {
+   "expect": {
+    "head_digest": "sha256:rev0011",
+    "held_seq": 11,
+    "results": [
+     "accepted",
+     "accepted"
+    ],
+    "union": [
+     "task_digest:r1",
+     "task_digest:r10",
+     "task_digest:r11",
+     "task_digest:r2",
+     "task_digest:r3",
+     "task_digest:r4",
+     "task_digest:r5",
+     "task_digest:r6",
+     "task_digest:r7",
+     "task_digest:r8",
+     "task_digest:r9"
+    ]
+   },
+   "input": {
+    "envelopes": [
+     {
+      "checkpoint": true,
+      "checkpoint_base": 0,
+      "head_digest": "sha256:rev0010",
+      "items": [
+       "task_digest:r1",
+       "task_digest:r2",
+       "task_digest:r3",
+       "task_digest:r4",
+       "task_digest:r5",
+       "task_digest:r6",
+       "task_digest:r7",
+       "task_digest:r8",
+       "task_digest:r9",
+       "task_digest:r10"
+      ],
+      "seq": 10,
+      "signers": [
+       "B",
+       "C"
+      ]
+     },
+     {
+      "digest": "sha256:rev0011",
+      "items": [
+       "task_digest:r11"
+      ],
+      "prev_digest": "sha256:rev0010",
+      "seq": 11,
+      "signers": [
+       "B"
+      ]
+     }
+    ],
+    "state": {
+     "catalog_threshold": 2,
+     "head_digest": null,
+     "held_seq": 0,
+     "trusted": [
+      "B",
+      "C"
+     ],
+     "union": []
+    }
+   },
+   "name": "checkpoint part sets the head; the next revocation links to it"
+  },
+  {
+   "expect": {
+    "head_digest": "sha256:other10",
+    "held_seq": 10,
+    "results": [
+     "accepted",
+     "E_REVOCATION_FORK"
+    ],
+    "union": [
+     "task_digest:r1",
+     "task_digest:r10",
+     "task_digest:r2",
+     "task_digest:r3",
+     "task_digest:r4",
+     "task_digest:r5",
+     "task_digest:r6",
+     "task_digest:r7",
+     "task_digest:r8",
+     "task_digest:r9"
+    ]
+   },
+   "input": {
+    "envelopes": [
+     {
+      "checkpoint": true,
+      "checkpoint_base": 0,
+      "head_digest": "sha256:other10",
+      "items": [
+       "task_digest:r1",
+       "task_digest:r2",
+       "task_digest:r3",
+       "task_digest:r4",
+       "task_digest:r5",
+       "task_digest:r6",
+       "task_digest:r7",
+       "task_digest:r8",
+       "task_digest:r9",
+       "task_digest:r10"
+      ],
+      "seq": 10,
+      "signers": [
+       "B",
+       "C"
+      ]
+     },
+     {
+      "digest": "sha256:rev0011",
+      "items": [
+       "task_digest:r11"
+      ],
+      "prev_digest": "sha256:rev0010",
+      "seq": 11,
+      "signers": [
+       "B"
+      ]
+     }
+    ],
+    "state": {
+     "catalog_threshold": 2,
+     "head_digest": null,
+     "held_seq": 0,
+     "trusted": [
+      "B",
+      "C"
+     ],
+     "union": []
+    }
+   },
+   "name": "checkpoint part with a head that isn't the real 10: revocation 11 is a fork"
+  },
+  {
+   "expect": {
+    "head_digest": null,
+    "held_seq": 0,
+    "results": [
+     "E_REVOCATION_FORK"
+    ],
+    "union": []
+   },
+   "input": {
+    "envelopes": [
+     {
+      "digest": "sha256:rev0001",
+      "items": [
+       "task_digest:r1"
+      ],
+      "prev_digest": "sha256:x",
+      "seq": 1,
+      "signers": [
+       "B"
+      ]
+     }
+    ],
+    "state": {
+     "catalog_threshold": 2,
+     "head_digest": null,
+     "held_seq": 0,
+     "trusted": [
+      "B",
+      "C"
+     ],
+     "union": []
+    }
+   },
+   "name": "first revocation must have no prev_digest"
+  },
+  {
+   "expect": {
+    "head_digest": "sha256:rev0032",
+    "held_seq": 32,
+    "results": [
+     "accepted",
+     "accepted"
+    ],
+    "union": [
+     "task_digest:r1",
+     "task_digest:r10",
+     "task_digest:r11",
+     "task_digest:r12",
+     "task_digest:r13",
+     "task_digest:r14",
+     "task_digest:r15",
+     "task_digest:r16",
+     "task_digest:r17",
+     "task_digest:r18",
+     "task_digest:r19",
+     "task_digest:r2",
+     "task_digest:r20",
+     "task_digest:r21",
+     "task_digest:r22",
+     "task_digest:r23",
+     "task_digest:r24",
+     "task_digest:r25",
+     "task_digest:r26",
+     "task_digest:r27",
+     "task_digest:r28",
+     "task_digest:r29",
+     "task_digest:r3",
+     "task_digest:r30",
+     "task_digest:r31",
+     "task_digest:r32",
+     "task_digest:r4",
+     "task_digest:r5",
+     "task_digest:r6",
+     "task_digest:r7",
+     "task_digest:r8",
+     "task_digest:r9"
+    ]
+   },
+   "input": {
+    "envelopes": [
+     {
+      "checkpoint": true,
+      "checkpoint_base": 0,
+      "checkpoint_set": "cp-r",
+      "head_digest": "sha256:269c675fe609788c92146305150e5287345bf9e0007a93d81ebc369d90554e28",
+      "items": [
+       "task_digest:r1",
+       "task_digest:r2",
+       "task_digest:r3",
+       "task_digest:r4",
+       "task_digest:r5",
+       "task_digest:r6",
+       "task_digest:r7",
+       "task_digest:r8",
+       "task_digest:r9",
+       "task_digest:r10",
+       "task_digest:r11",
+       "task_digest:r12",
+       "task_digest:r13",
+       "task_digest:r14",
+       "task_digest:r15",
+       "task_digest:r16",
+       "task_digest:r17",
+       "task_digest:r18",
+       "task_digest:r19",
+       "task_digest:r20",
+       "task_digest:r21",
+       "task_digest:r22",
+       "task_digest:r23",
+       "task_digest:r24",
+       "task_digest:r25",
+       "task_digest:r26",
+       "task_digest:r27",
+       "task_digest:r28",
+       "task_digest:r29",
+       "task_digest:r30",
+       "task_digest:r31"
+      ],
+      "part": 1,
+      "parts": 1,
+      "payload": "{\"checkpoint\":true,\"checkpoint_base\":0,\"checkpoint_set\":\"cp-r\",\"items\":[{\"kind\":\"task_digest\",\"ref\":\"r1\"},{\"kind\":\"task_digest\",\"ref\":\"r2\"},{\"kind\":\"task_digest\",\"ref\":\"r3\"},{\"kind\":\"task_digest\",\"ref\":\"r4\"},{\"kind\":\"task_digest\",\"ref\":\"r5\"},{\"kind\":\"task_digest\",\"ref\":\"r6\"},{\"kind\":\"task_digest\",\"ref\":\"r7\"},{\"kind\":\"task_digest\",\"ref\":\"r8\"},{\"kind\":\"task_digest\",\"ref\":\"r9\"},{\"kind\":\"task_digest\",\"ref\":\"r10\"},{\"kind\":\"task_digest\",\"ref\":\"r11\"},{\"kind\":\"task_digest\",\"ref\":\"r12\"},{\"kind\":\"task_digest\",\"ref\":\"r13\"},{\"kind\":\"task_digest\",\"ref\":\"r14\"},{\"kind\":\"task_digest\",\"ref\":\"r15\"},{\"kind\":\"task_digest\",\"ref\":\"r16\"},{\"kind\":\"task_digest\",\"ref\":\"r17\"},{\"kind\":\"task_digest\",\"ref\":\"r18\"},{\"kind\":\"task_digest\",\"ref\":\"r19\"},{\"kind\":\"task_digest\",\"ref\":\"r20\"},{\"kind\":\"task_digest\",\"ref\":\"r21\"},{\"kind\":\"task_digest\",\"ref\":\"r22\"},{\"kind\":\"task_digest\",\"ref\":\"r23\"},{\"kind\":\"task_digest\",\"ref\":\"r24\"},{\"kind\":\"task_digest\",\"ref\":\"r25\"},{\"kind\":\"task_digest\",\"ref\":\"r26\"},{\"kind\":\"task_digest\",\"ref\":\"r27\"},{\"kind\":\"task_digest\",\"ref\":\"r28\"},{\"kind\":\"task_digest\",\"ref\":\"r29\"},{\"kind\":\"task_digest\",\"ref\":\"r30\"},{\"kind\":\"task_digest\",\"ref\":\"r31\"}],\"part\":1,\"parts\":1,\"reason\":\"vector recovery set\",\"recovery\":true,\"revocation_seq\":31}",
+      "recovery": true,
+      "seq": 31,
+      "signers": [],
+      "trust_root": true
+     },
+     {
+      "digest": "sha256:rev0032",
+      "items": [
+       "task_digest:r32"
+      ],
+      "prev_digest": "sha256:269c675fe609788c92146305150e5287345bf9e0007a93d81ebc369d90554e28",
+      "seq": 32,
+      "signers": [
+       "B"
+      ]
+     }
+    ],
+    "state": {
+     "catalog_threshold": 2,
+     "head_digest": "sha256:rev0025",
+     "held_seq": 25,
+     "trusted": [
+      "B",
+      "C"
+     ],
+     "union": [
+      "task_digest:r1",
+      "task_digest:r2",
+      "task_digest:r3",
+      "task_digest:r4",
+      "task_digest:r5",
+      "task_digest:r6",
+      "task_digest:r7",
+      "task_digest:r8",
+      "task_digest:r9",
+      "task_digest:r10",
+      "task_digest:r11",
+      "task_digest:r12",
+      "task_digest:r13",
+      "task_digest:r14",
+      "task_digest:r15",
+      "task_digest:r16",
+      "task_digest:r17",
+      "task_digest:r18",
+      "task_digest:r19",
+      "task_digest:r20",
+      "task_digest:r21",
+      "task_digest:r22",
+      "task_digest:r23",
+      "task_digest:r24",
+      "task_digest:r25"
+     ]
+    }
+   },
+   "name": "N32: recovery set (one part, base 0, seq above all) on a device holding 25; the chain restarts at its digest"
+  },
+  {
+   "expect": {
+    "head_digest": "sha256:rev0026",
+    "held_seq": 26,
+    "results": [
+     "E_SCHEMA",
+     "accepted"
+    ],
+    "union": [
+     "task_digest:r1",
+     "task_digest:r10",
+     "task_digest:r11",
+     "task_digest:r12",
+     "task_digest:r13",
+     "task_digest:r14",
+     "task_digest:r15",
+     "task_digest:r16",
+     "task_digest:r17",
+     "task_digest:r18",
+     "task_digest:r19",
+     "task_digest:r2",
+     "task_digest:r20",
+     "task_digest:r21",
+     "task_digest:r22",
+     "task_digest:r23",
+     "task_digest:r24",
+     "task_digest:r25",
+     "task_digest:r26",
+     "task_digest:r3",
+     "task_digest:r4",
+     "task_digest:r5",
+     "task_digest:r6",
+     "task_digest:r7",
+     "task_digest:r8",
+     "task_digest:r9"
+    ]
+   },
+   "input": {
+    "envelopes": [
+     {
+      "checkpoint": true,
+      "checkpoint_base": 0,
+      "checkpoint_set": "cp-r",
+      "head_digest": "sha256:a2223dbdbad0b910eb9866920aadb6583c4d4ac42218d092f3486e31c919483b",
+      "items": [
+       "task_digest:r1",
+       "task_digest:r2",
+       "task_digest:r3",
+       "task_digest:r4",
+       "task_digest:r5",
+       "task_digest:r6",
+       "task_digest:r7",
+       "task_digest:r8",
+       "task_digest:r9",
+       "task_digest:r10",
+       "task_digest:r11",
+       "task_digest:r12",
+       "task_digest:r13",
+       "task_digest:r14",
+       "task_digest:r15",
+       "task_digest:r16",
+       "task_digest:r17",
+       "task_digest:r18",
+       "task_digest:r19",
+       "task_digest:r20",
+       "task_digest:r21",
+       "task_digest:r22",
+       "task_digest:r23",
+       "task_digest:r24",
+       "task_digest:r25",
+       "task_digest:r26",
+       "task_digest:r27",
+       "task_digest:r28",
+       "task_digest:r29",
+       "task_digest:r30",
+       "task_digest:r31"
+      ],
+      "part": 1,
+      "parts": 1,
+      "payload": "{\"checkpoint\":true,\"checkpoint_base\":0,\"checkpoint_set\":\"cp-r\",\"items\":[{\"kind\":\"task_digest\",\"ref\":\"r1\"},{\"kind\":\"task_digest\",\"ref\":\"r2\"},{\"kind\":\"task_digest\",\"ref\":\"r3\"},{\"kind\":\"task_digest\",\"ref\":\"r4\"},{\"kind\":\"task_digest\",\"ref\":\"r5\"},{\"kind\":\"task_digest\",\"ref\":\"r6\"},{\"kind\":\"task_digest\",\"ref\":\"r7\"},{\"kind\":\"task_digest\",\"ref\":\"r8\"},{\"kind\":\"task_digest\",\"ref\":\"r9\"},{\"kind\":\"task_digest\",\"ref\":\"r10\"},{\"kind\":\"task_digest\",\"ref\":\"r11\"},{\"kind\":\"task_digest\",\"ref\":\"r12\"},{\"kind\":\"task_digest\",\"ref\":\"r13\"},{\"kind\":\"task_digest\",\"ref\":\"r14\"},{\"kind\":\"task_digest\",\"ref\":\"r15\"},{\"kind\":\"task_digest\",\"ref\":\"r16\"},{\"kind\":\"task_digest\",\"ref\":\"r17\"},{\"kind\":\"task_digest\",\"ref\":\"r18\"},{\"kind\":\"task_digest\",\"ref\":\"r19\"},{\"kind\":\"task_digest\",\"ref\":\"r20\"},{\"kind\":\"task_digest\",\"ref\":\"r21\"},{\"kind\":\"task_digest\",\"ref\":\"r22\"},{\"kind\":\"task_digest\",\"ref\":\"r23\"},{\"kind\":\"task_digest\",\"ref\":\"r24\"},{\"kind\":\"task_digest\",\"ref\":\"r25\"},{\"kind\":\"task_digest\",\"ref\":\"r26\"},{\"kind\":\"task_digest\",\"ref\":\"r27\"},{\"kind\":\"task_digest\",\"ref\":\"r28\"},{\"kind\":\"task_digest\",\"ref\":\"r29\"},{\"kind\":\"task_digest\",\"ref\":\"r30\"},{\"kind\":\"task_digest\",\"ref\":\"r31\"}],\"part\":1,\"parts\":1,\"reason\":\"vector recovery set\",\"recovery\":true,\"revocation_seq\":31}",
+      "recovery": true,
+      "seq": 31,
+      "signers": [],
+      "trust_root": true
+     },
+     {
+      "digest": "sha256:rev0026",
+      "items": [
+       "task_digest:r26"
+      ],
+      "prev_digest": "sha256:rev0025",
+      "seq": 26,
+      "signers": [
+       "B"
+      ]
+     }
+    ],
+    "state": {
+     "catalog_threshold": 2,
+     "head_digest": "sha256:rev0025",
+     "held_seq": 25,
+     "trusted": [
+      "B",
+      "C"
+     ],
+     "union": [
+      "task_digest:r1",
+      "task_digest:r2",
+      "task_digest:r3",
+      "task_digest:r4",
+      "task_digest:r5",
+      "task_digest:r6",
+      "task_digest:r7",
+      "task_digest:r8",
+      "task_digest:r9",
+      "task_digest:r10",
+      "task_digest:r11",
+      "task_digest:r12",
+      "task_digest:r13",
+      "task_digest:r14",
+      "task_digest:r15",
+      "task_digest:r16",
+      "task_digest:r17",
+      "task_digest:r18",
+      "task_digest:r19",
+      "task_digest:r20",
+      "task_digest:r21",
+      "task_digest:r22",
+      "task_digest:r23",
+      "task_digest:r24",
+      "task_digest:r25"
+     ]
+    }
+   },
+   "name": "N246: recovery part whose head is the old model form (no reason, items as strings): refused"
+  },
+  {
+   "expect": {
+    "head_digest": "sha256:rev0026",
+    "held_seq": 26,
+    "results": [
+     "E_SCHEMA",
+     "accepted"
+    ],
+    "union": [
+     "task_digest:r1",
+     "task_digest:r10",
+     "task_digest:r11",
+     "task_digest:r12",
+     "task_digest:r13",
+     "task_digest:r14",
+     "task_digest:r15",
+     "task_digest:r16",
+     "task_digest:r17",
+     "task_digest:r18",
+     "task_digest:r19",
+     "task_digest:r2",
+     "task_digest:r20",
+     "task_digest:r21",
+     "task_digest:r22",
+     "task_digest:r23",
+     "task_digest:r24",
+     "task_digest:r25",
+     "task_digest:r26",
+     "task_digest:r3",
+     "task_digest:r4",
+     "task_digest:r5",
+     "task_digest:r6",
+     "task_digest:r7",
+     "task_digest:r8",
+     "task_digest:r9"
+    ]
+   },
+   "input": {
+    "envelopes": [
+     {
+      "checkpoint": true,
+      "checkpoint_base": 0,
+      "checkpoint_set": "cp-r",
+      "head_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "items": [
+       "task_digest:r1",
+       "task_digest:r2",
+       "task_digest:r3",
+       "task_digest:r4",
+       "task_digest:r5",
+       "task_digest:r6",
+       "task_digest:r7",
+       "task_digest:r8",
+       "task_digest:r9",
+       "task_digest:r10",
+       "task_digest:r11",
+       "task_digest:r12",
+       "task_digest:r13",
+       "task_digest:r14",
+       "task_digest:r15",
+       "task_digest:r16",
+       "task_digest:r17",
+       "task_digest:r18",
+       "task_digest:r19",
+       "task_digest:r20",
+       "task_digest:r21",
+       "task_digest:r22",
+       "task_digest:r23",
+       "task_digest:r24",
+       "task_digest:r25",
+       "task_digest:r26",
+       "task_digest:r27",
+       "task_digest:r28",
+       "task_digest:r29",
+       "task_digest:r30",
+       "task_digest:r31"
+      ],
+      "part": 1,
+      "parts": 1,
+      "payload": "{\"checkpoint\":true,\"checkpoint_base\":0,\"checkpoint_set\":\"cp-r\",\"items\":[{\"kind\":\"task_digest\",\"ref\":\"r1\"},{\"kind\":\"task_digest\",\"ref\":\"r2\"},{\"kind\":\"task_digest\",\"ref\":\"r3\"},{\"kind\":\"task_digest\",\"ref\":\"r4\"},{\"kind\":\"task_digest\",\"ref\":\"r5\"},{\"kind\":\"task_digest\",\"ref\":\"r6\"},{\"kind\":\"task_digest\",\"ref\":\"r7\"},{\"kind\":\"task_digest\",\"ref\":\"r8\"},{\"kind\":\"task_digest\",\"ref\":\"r9\"},{\"kind\":\"task_digest\",\"ref\":\"r10\"},{\"kind\":\"task_digest\",\"ref\":\"r11\"},{\"kind\":\"task_digest\",\"ref\":\"r12\"},{\"kind\":\"task_digest\",\"ref\":\"r13\"},{\"kind\":\"task_digest\",\"ref\":\"r14\"},{\"kind\":\"task_digest\",\"ref\":\"r15\"},{\"kind\":\"task_digest\",\"ref\":\"r16\"},{\"kind\":\"task_digest\",\"ref\":\"r17\"},{\"kind\":\"task_digest\",\"ref\":\"r18\"},{\"kind\":\"task_digest\",\"ref\":\"r19\"},{\"kind\":\"task_digest\",\"ref\":\"r20\"},{\"kind\":\"task_digest\",\"ref\":\"r21\"},{\"kind\":\"task_digest\",\"ref\":\"r22\"},{\"kind\":\"task_digest\",\"ref\":\"r23\"},{\"kind\":\"task_digest\",\"ref\":\"r24\"},{\"kind\":\"task_digest\",\"ref\":\"r25\"},{\"kind\":\"task_digest\",\"ref\":\"r26\"},{\"kind\":\"task_digest\",\"ref\":\"r27\"},{\"kind\":\"task_digest\",\"ref\":\"r28\"},{\"kind\":\"task_digest\",\"ref\":\"r29\"},{\"kind\":\"task_digest\",\"ref\":\"r30\"},{\"kind\":\"task_digest\",\"ref\":\"r31\"}],\"part\":1,\"parts\":1,\"reason\":\"vector recovery set\",\"recovery\":true,\"revocation_seq\":31}",
+      "recovery": true,
+      "seq": 31,
+      "signers": [],
+      "trust_root": true
+     },
+     {
+      "digest": "sha256:rev0026",
+      "items": [
+       "task_digest:r26"
+      ],
+      "prev_digest": "sha256:rev0025",
+      "seq": 26,
+      "signers": [
+       "B"
+      ]
+     }
+    ],
+    "state": {
+     "catalog_threshold": 2,
+     "head_digest": "sha256:rev0025",
+     "held_seq": 25,
+     "trusted": [
+      "B",
+      "C"
+     ],
+     "union": [
+      "task_digest:r1",
+      "task_digest:r2",
+      "task_digest:r3",
+      "task_digest:r4",
+      "task_digest:r5",
+      "task_digest:r6",
+      "task_digest:r7",
+      "task_digest:r8",
+      "task_digest:r9",
+      "task_digest:r10",
+      "task_digest:r11",
+      "task_digest:r12",
+      "task_digest:r13",
+      "task_digest:r14",
+      "task_digest:r15",
+      "task_digest:r16",
+      "task_digest:r17",
+      "task_digest:r18",
+      "task_digest:r19",
+      "task_digest:r20",
+      "task_digest:r21",
+      "task_digest:r22",
+      "task_digest:r23",
+      "task_digest:r24",
+      "task_digest:r25"
+     ]
+    }
+   },
+   "name": "N34: recovery part whose head_digest isn't its payload digest is refused"
+  },
+  {
+   "expect": {
+    "head_digest": "sha256:rev0026",
+    "held_seq": 26,
+    "results": [
+     "E_SIG_THRESHOLD",
+     "accepted"
+    ],
+    "union": [
+     "task_digest:r1",
+     "task_digest:r10",
+     "task_digest:r11",
+     "task_digest:r12",
+     "task_digest:r13",
+     "task_digest:r14",
+     "task_digest:r15",
+     "task_digest:r16",
+     "task_digest:r17",
+     "task_digest:r18",
+     "task_digest:r19",
+     "task_digest:r2",
+     "task_digest:r20",
+     "task_digest:r21",
+     "task_digest:r22",
+     "task_digest:r23",
+     "task_digest:r24",
+     "task_digest:r25",
+     "task_digest:r26",
+     "task_digest:r3",
+     "task_digest:r4",
+     "task_digest:r5",
+     "task_digest:r6",
+     "task_digest:r7",
+     "task_digest:r8",
+     "task_digest:r9"
+    ]
+   },
+   "input": {
+    "envelopes": [
+     {
+      "checkpoint": true,
+      "checkpoint_base": 0,
+      "checkpoint_set": "cp-r",
+      "head_digest": "sha256:269c675fe609788c92146305150e5287345bf9e0007a93d81ebc369d90554e28",
+      "items": [
+       "task_digest:r1",
+       "task_digest:r2",
+       "task_digest:r3",
+       "task_digest:r4",
+       "task_digest:r5",
+       "task_digest:r6",
+       "task_digest:r7",
+       "task_digest:r8",
+       "task_digest:r9",
+       "task_digest:r10",
+       "task_digest:r11",
+       "task_digest:r12",
+       "task_digest:r13",
+       "task_digest:r14",
+       "task_digest:r15",
+       "task_digest:r16",
+       "task_digest:r17",
+       "task_digest:r18",
+       "task_digest:r19",
+       "task_digest:r20",
+       "task_digest:r21",
+       "task_digest:r22",
+       "task_digest:r23",
+       "task_digest:r24",
+       "task_digest:r25",
+       "task_digest:r26",
+       "task_digest:r27",
+       "task_digest:r28",
+       "task_digest:r29",
+       "task_digest:r30",
+       "task_digest:r31"
+      ],
+      "part": 1,
+      "parts": 1,
+      "payload": "{\"checkpoint\":true,\"checkpoint_base\":0,\"checkpoint_set\":\"cp-r\",\"items\":[{\"kind\":\"task_digest\",\"ref\":\"r1\"},{\"kind\":\"task_digest\",\"ref\":\"r2\"},{\"kind\":\"task_digest\",\"ref\":\"r3\"},{\"kind\":\"task_digest\",\"ref\":\"r4\"},{\"kind\":\"task_digest\",\"ref\":\"r5\"},{\"kind\":\"task_digest\",\"ref\":\"r6\"},{\"kind\":\"task_digest\",\"ref\":\"r7\"},{\"kind\":\"task_digest\",\"ref\":\"r8\"},{\"kind\":\"task_digest\",\"ref\":\"r9\"},{\"kind\":\"task_digest\",\"ref\":\"r10\"},{\"kind\":\"task_digest\",\"ref\":\"r11\"},{\"kind\":\"task_digest\",\"ref\":\"r12\"},{\"kind\":\"task_digest\",\"ref\":\"r13\"},{\"kind\":\"task_digest\",\"ref\":\"r14\"},{\"kind\":\"task_digest\",\"ref\":\"r15\"},{\"kind\":\"task_digest\",\"ref\":\"r16\"},{\"kind\":\"task_digest\",\"ref\":\"r17\"},{\"kind\":\"task_digest\",\"ref\":\"r18\"},{\"kind\":\"task_digest\",\"ref\":\"r19\"},{\"kind\":\"task_digest\",\"ref\":\"r20\"},{\"kind\":\"task_digest\",\"ref\":\"r21\"},{\"kind\":\"task_digest\",\"ref\":\"r22\"},{\"kind\":\"task_digest\",\"ref\":\"r23\"},{\"kind\":\"task_digest\",\"ref\":\"r24\"},{\"kind\":\"task_digest\",\"ref\":\"r25\"},{\"kind\":\"task_digest\",\"ref\":\"r26\"},{\"kind\":\"task_digest\",\"ref\":\"r27\"},{\"kind\":\"task_digest\",\"ref\":\"r28\"},{\"kind\":\"task_digest\",\"ref\":\"r29\"},{\"kind\":\"task_digest\",\"ref\":\"r30\"},{\"kind\":\"task_digest\",\"ref\":\"r31\"}],\"part\":1,\"parts\":1,\"reason\":\"vector recovery set\",\"recovery\":true,\"revocation_seq\":31}",
+      "recovery": true,
+      "seq": 31,
+      "signers": [
+       "B",
+       "C"
+      ],
+      "trust_root": false
+     },
+     {
+      "digest": "sha256:rev0026",
+      "items": [
+       "task_digest:r26"
+      ],
+      "prev_digest": "sha256:rev0025",
+      "seq": 26,
+      "signers": [
+       "B"
+      ]
+     }
+    ],
+    "state": {
+     "catalog_threshold": 2,
+     "head_digest": "sha256:rev0025",
+     "held_seq": 25,
+     "trusted": [
+      "B",
+      "C"
+     ],
+     "union": [
+      "task_digest:r1",
+      "task_digest:r2",
+      "task_digest:r3",
+      "task_digest:r4",
+      "task_digest:r5",
+      "task_digest:r6",
+      "task_digest:r7",
+      "task_digest:r8",
+      "task_digest:r9",
+      "task_digest:r10",
+      "task_digest:r11",
+      "task_digest:r12",
+      "task_digest:r13",
+      "task_digest:r14",
+      "task_digest:r15",
+      "task_digest:r16",
+      "task_digest:r17",
+      "task_digest:r18",
+      "task_digest:r19",
+      "task_digest:r20",
+      "task_digest:r21",
+      "task_digest:r22",
+      "task_digest:r23",
+      "task_digest:r24",
+      "task_digest:r25"
+     ]
+    }
+   },
+   "name": "N37: recovery part signed by the catalog threshold only: refused, state unchanged"
+  },
+  {
+   "expect": {
+    "head_digest": "sha256:rev0026",
+    "held_seq": 26,
+    "results": [
+     "E_SCHEMA",
+     "accepted"
+    ],
+    "union": [
+     "task_digest:r1",
+     "task_digest:r10",
+     "task_digest:r11",
+     "task_digest:r12",
+     "task_digest:r13",
+     "task_digest:r14",
+     "task_digest:r15",
+     "task_digest:r16",
+     "task_digest:r17",
+     "task_digest:r18",
+     "task_digest:r19",
+     "task_digest:r2",
+     "task_digest:r20",
+     "task_digest:r21",
+     "task_digest:r22",
+     "task_digest:r23",
+     "task_digest:r24",
+     "task_digest:r25",
+     "task_digest:r26",
+     "task_digest:r3",
+     "task_digest:r4",
+     "task_digest:r5",
+     "task_digest:r6",
+     "task_digest:r7",
+     "task_digest:r8",
+     "task_digest:r9"
+    ]
+   },
+   "input": {
+    "envelopes": [
+     {
+      "checkpoint": true,
+      "checkpoint_base": 0,
+      "checkpoint_set": "cp-r",
+      "head_digest": "sha256:441d5c2ac83599a74590558f38f9768de853bff2dd6098fcd76acfc1fa8d7040",
+      "items": [
+       "task_digest:r1",
+       "task_digest:r2",
+       "task_digest:r3",
+       "task_digest:r4",
+       "task_digest:r5",
+       "task_digest:r6",
+       "task_digest:r7",
+       "task_digest:r8",
+       "task_digest:r9",
+       "task_digest:r10",
+       "task_digest:r11",
+       "task_digest:r12",
+       "task_digest:r13",
+       "task_digest:r14",
+       "task_digest:r15",
+       "task_digest:r16",
+       "task_digest:r17",
+       "task_digest:r18",
+       "task_digest:r19",
+       "task_digest:r20",
+       "task_digest:r21",
+       "task_digest:r22",
+       "task_digest:r23",
+       "task_digest:r24",
+       "task_digest:r25",
+       "task_digest:r26",
+       "task_digest:r27",
+       "task_digest:r28",
+       "task_digest:r29",
+       "task_digest:r30",
+       "task_digest:r31"
+      ],
+      "part": 1,
+      "parts": 2,
+      "payload": "{\"checkpoint\":true,\"checkpoint_base\":0,\"checkpoint_set\":\"cp-r\",\"items\":[{\"kind\":\"task_digest\",\"ref\":\"r1\"},{\"kind\":\"task_digest\",\"ref\":\"r2\"},{\"kind\":\"task_digest\",\"ref\":\"r3\"},{\"kind\":\"task_digest\",\"ref\":\"r4\"},{\"kind\":\"task_digest\",\"ref\":\"r5\"},{\"kind\":\"task_digest\",\"ref\":\"r6\"},{\"kind\":\"task_digest\",\"ref\":\"r7\"},{\"kind\":\"task_digest\",\"ref\":\"r8\"},{\"kind\":\"task_digest\",\"ref\":\"r9\"},{\"kind\":\"task_digest\",\"ref\":\"r10\"},{\"kind\":\"task_digest\",\"ref\":\"r11\"},{\"kind\":\"task_digest\",\"ref\":\"r12\"},{\"kind\":\"task_digest\",\"ref\":\"r13\"},{\"kind\":\"task_digest\",\"ref\":\"r14\"},{\"kind\":\"task_digest\",\"ref\":\"r15\"},{\"kind\":\"task_digest\",\"ref\":\"r16\"},{\"kind\":\"task_digest\",\"ref\":\"r17\"},{\"kind\":\"task_digest\",\"ref\":\"r18\"},{\"kind\":\"task_digest\",\"ref\":\"r19\"},{\"kind\":\"task_digest\",\"ref\":\"r20\"},{\"kind\":\"task_digest\",\"ref\":\"r21\"},{\"kind\":\"task_digest\",\"ref\":\"r22\"},{\"kind\":\"task_digest\",\"ref\":\"r23\"},{\"kind\":\"task_digest\",\"ref\":\"r24\"},{\"kind\":\"task_digest\",\"ref\":\"r25\"},{\"kind\":\"task_digest\",\"ref\":\"r26\"},{\"kind\":\"task_digest\",\"ref\":\"r27\"},{\"kind\":\"task_digest\",\"ref\":\"r28\"},{\"kind\":\"task_digest\",\"ref\":\"r29\"},{\"kind\":\"task_digest\",\"ref\":\"r30\"},{\"kind\":\"task_digest\",\"ref\":\"r31\"}],\"part\":1,\"parts\":2,\"reason\":\"vector recovery set\",\"recovery\":true,\"revocation_seq\":31}",
+      "recovery": true,
+      "seq": 31,
+      "signers": [],
+      "trust_root": true
+     },
+     {
+      "digest": "sha256:rev0026",
+      "items": [
+       "task_digest:r26"
+      ],
+      "prev_digest": "sha256:rev0025",
+      "seq": 26,
+      "signers": [
+       "B"
+      ]
+     }
+    ],
+    "state": {
+     "catalog_threshold": 2,
+     "head_digest": "sha256:rev0025",
+     "held_seq": 25,
+     "trusted": [
+      "B",
+      "C"
+     ],
+     "union": [
+      "task_digest:r1",
+      "task_digest:r2",
+      "task_digest:r3",
+      "task_digest:r4",
+      "task_digest:r5",
+      "task_digest:r6",
+      "task_digest:r7",
+      "task_digest:r8",
+      "task_digest:r9",
+      "task_digest:r10",
+      "task_digest:r11",
+      "task_digest:r12",
+      "task_digest:r13",
+      "task_digest:r14",
+      "task_digest:r15",
+      "task_digest:r16",
+      "task_digest:r17",
+      "task_digest:r18",
+      "task_digest:r19",
+      "task_digest:r20",
+      "task_digest:r21",
+      "task_digest:r22",
+      "task_digest:r23",
+      "task_digest:r24",
+      "task_digest:r25"
+     ]
+    }
+   },
+   "name": "N37: recovery part in two parts: refused, state unchanged"
+  }
+ ],
+ "set": "revocation_chain",
+ "spec": "change list v2.12 N28: executor keeps the head digest; an ordinary revocation must link to it (E_REVOCATION_FORK); a checkpoint part sets it; Common 5.7, 12"
+}

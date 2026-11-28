@@ -1,0 +1,135 @@
+{
+ "cases": [
+  {
+   "expect": {
+    "steps": [
+     {
+      "activated": false,
+      "client_after": "sha256:02",
+      "received": [
+       "sha256:00",
+       "sha256:01",
+       "sha256:02"
+      ],
+      "request": {
+       "held": 6
+      },
+      "response": [
+       "HEADER",
+       "sha256:00",
+       "sha256:01",
+       "sha256:02"
+      ]
+     },
+     {
+      "activated": false,
+      "client_after": "sha256:03",
+      "received": [
+       "sha256:03"
+      ],
+      "request": {
+       "after": "sha256:02",
+       "held": 6,
+       "pending": 7
+      },
+      "response": [
+       "sha256:03",
+       "sha256:04",
+       "sha256:05"
+      ]
+     },
+     {
+      "activated": false,
+      "client_after": "sha256:06",
+      "received": [
+       "sha256:04",
+       "sha256:05",
+       "sha256:06"
+      ],
+      "request": {
+       "after": "sha256:03",
+       "held": 6,
+       "pending": 7
+      },
+      "response": [
+       "sha256:04",
+       "sha256:05",
+       "sha256:06"
+      ]
+     },
+     {
+      "activated": true,
+      "client_after": "sha256:09",
+      "received": [
+       "sha256:07",
+       "sha256:08",
+       "sha256:09"
+      ],
+      "request": {
+       "after": "sha256:06",
+       "held": 6,
+       "pending": 7
+      },
+      "response": [
+       "sha256:07",
+       "sha256:08",
+       "sha256:09"
+      ]
+     }
+    ]
+   },
+   "input": {
+    "budget": 1000000,
+    "catalog": {
+     "generation": 7,
+     "header_size": 1000,
+     "items": [
+      {
+       "digest": "sha256:00",
+       "size": 300000
+      },
+      {
+       "digest": "sha256:01",
+       "size": 300000
+      },
+      {
+       "digest": "sha256:02",
+       "size": 300000
+      },
+      {
+       "digest": "sha256:03",
+       "size": 300000
+      },
+      {
+       "digest": "sha256:04",
+       "size": 300000
+      },
+      {
+       "digest": "sha256:05",
+       "size": 300000
+      },
+      {
+       "digest": "sha256:06",
+       "size": 300000
+      },
+      {
+       "digest": "sha256:07",
+       "size": 300000
+      },
+      {
+       "digest": "sha256:08",
+       "size": 300000
+      },
+      {
+       "digest": "sha256:09",
+       "size": 300000
+      }
+     ]
+    }
+   },
+   "name": "10 x 300 KB items, 1 MB budget, drop mid second response"
+  }
+ ],
+ "set": "catalog_delivery",
+ "spec": "LLD Common v0.9 10.1 (R141) with header-first order (proposal V1)"
+}
