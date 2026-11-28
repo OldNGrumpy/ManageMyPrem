@@ -1,13 +1,10 @@
 # Contract test vectors (LLD Common v0.9 14)
 
-**Date:** 2026-11-16. Two separate implementations of the contract's state rules, written from the text of
-[[LLD-Common-v0.9]] and [[LLD-Server-v0.6]]:
+**Date:** 2026-11-16. Two separate implementations of the contract's state rules, written from the text of [[LLD-Common-v0.9]] and [[LLD-Server-v0.6]]:
 - `python/ref.py` (reference semantics) + `python/gen.py` → `testvectors/*.json` (input + expected output per case);
-- `go/rules.go` (a second implementation, Go 1.24, standard library only) + `go/vectors_test.go`, which loads every
-  vector and must agree.
+- `go/rules.go` (a second implementation, Go 1.24, standard library only) + `go/vectors_test.go`, which loads every vector and must agree.
 
-Run: `cd python && python3 gen.py` (and `python3 schemagen.py ../testvectors`, `python3 slice12gen.py ../testvectors` for their sets) then `cd ../go && go test -count=1 ./...` (all pass). `go/rules.go` checks the 8 state-rule sets `risk`, `urlprefix`, `revocation`, `logbatch`, `inventory`, `catalog_delivery`, `fleet_reference` and `lifecycle_enrollment`: 8 tests, 85 cases. The library `mmp-common` runs all **28 sets, 1472 cases** (counted from the files, 27 Nov 2026); the other 20 sets are checked by their Python generator and `mmp-common` only, not by `go/rules.go`. A changed
-expectation makes the Go test fail (checked by mutating three vectors).
+Run: `cd python && python3 gen.py` (and `python3 schemagen.py ../testvectors`, `python3 slice12gen.py ../testvectors` for their sets) then `cd ../go && go test -count=1 ./...` (all pass). `go/rules.go` checks the 8 state-rule sets `risk`, `urlprefix`, `revocation`, `logbatch`, `inventory`, `catalog_delivery`, `fleet_reference` and `lifecycle_enrollment`: 8 tests, 85 cases. The library `mmp-common` runs all **28 sets, 1472 cases** (counted from the files, 27 Nov 2026); the other 20 sets are checked by their Python generator and `mmp-common` only, not by `go/rules.go`. A changed expectation makes the Go test fail (checked by mutating three vectors).
 
 | Set | Rules | Cases |
 |---|---|---|
@@ -42,29 +39,15 @@ expectation makes the Go test fail (checked by mutating three vectors).
 | **Total** | 28 sets | **1472** |
 
 ### Signed-envelope sets (added 16 Nov, decision digest E4)
-`python/sigvec.py` writes `canon.json` and `envelope.json`. It is independent of the Go code: its own strict parser, JCS,
-signing input and verifier, standard library plus `cryptography`. Every case has its expected outcome written by hand, and
-the generator stops unless its own verifier agrees. Keys are fixed test keys derived from public seeds (never use them for
-anything else); ES256 signatures are deterministic (RFC 6979), so regenerating gives identical files.
-Run: `cd python && python3 sigvec.py ../testvectors` (never pipe it into `head`).
+`python/sigvec.py` writes `canon.json` and `envelope.json`. It is independent of the Go code: its own strict parser, JCS, signing input and verifier, standard library plus `cryptography`. Every case has its expected outcome written by hand, and the generator stops unless its own verifier agrees. Keys are fixed test keys derived from public seeds (never use them for anything else); ES256 signatures are deterministic (RFC 6979), so regenerating gives identical files. Run: `cd python && python3 sigvec.py ../testvectors` (never pipe it into `head`).
 
-What the envelope cases pin down: ES256 only as 64-byte r‖s (DER isn't counted); type and installation_id are inside the
-signature (cross-type and cross-installation replays fail); an unknown key, a second signature by the same key, an entry
-whose `alg` differs from the key's registered one and a WebAuthn entry don't count and don't refuse; 9 entries refuse, 8
-don't; payload base64url must be unpadded, URL alphabet, zero trailing bits; outer members exact and case-sensitive (the
-outer JSON may be pretty-printed, only the payload must be canonical); a case variant of a payload member is an unknown
-member (`E_SCHEMA`), not an alias; a payload over the type's size limit is `E_TOO_LARGE`.
+What the envelope cases pin down: ES256 only as 64-byte r‖s (DER isn't counted); type and installation_id are inside the signature (cross-type and cross-installation replays fail); an unknown key, a second signature by the same key, an entry whose `alg` differs from the key's registered one and a WebAuthn entry don't count and don't refuse; 9 entries refuse, 8 don't; payload base64url must be unpadded, URL alphabet, zero trailing bits; outer members exact and case-sensitive (the outer JSON may be pretty-printed, only the payload must be canonical); a case variant of a payload member is an unknown member (`E_SCHEMA`), not an alias; a payload over the type's size limit is `E_TOO_LARGE`.
 
-**These vectors are now consumed by the shared library `mmp-common/` (Go module `mmp/common`)**, which implements every set
-above and is what the client and server will import. `go/rules.go` stays as the second implementation of the state rules
-but is superseded for product use by `mmp-common`.
+**These vectors are now consumed by the shared library `mmp-common/` (Go module `mmp/common`)**, which implements every set above and is what the client and server will import. `go/rules.go` stays as the second implementation of the state rules but is superseded for product use by `mmp-common`.
 
-`logbatch.json` was regenerated on 16 Nov from the unchanged `gen.py`: the copy here was from an earlier run in which the
-"duplicate" and "conflict" cases had only seq 101 stored and so showed seqs 1–100 as gaps. Same rules, same results;
-cleaner state.
+`logbatch.json` was regenerated on 16 Nov from the unchanged `gen.py`: the copy here was from an earlier run in which the "duplicate" and "conflict" cases had only seq 101 stored and so showed seqs 1–100 as gaps. Same rules, same results; cleaner state.
 
-Not yet covered: `authz/` with phases (R126), reboot proof (R143),
-per-type payload schemas: see the section below (18 Nov).
+Not yet covered: `authz/` with phases (R126), reboot proof (R143), per-type payload schemas: see the section below (18 Nov).
 
 ## Checkpoint sets and delivery: N7, N8 (17 Nov)
 `checkpoint_delivery` follows [[Change list for v2.10]] N7 and N8 (approved 17 Nov), ahead of the documents. A checkpoint is a **set** of parts, identified by `checkpoint_set` + `part` (ordinary revocations by `seq`; two sets may end at the same seq). Part 1 has `checkpoint_base` 0, part k the `seq` of part k−1; the union of the parts is every item up to the last part's `seq`; every part needs the catalog threshold or the trust root, counted from signers trusted **now**. The executor accepts a part when `checkpoint_base` ≤ held < `seq` (held ≥ seq: `E_VERSION_ROLLBACK`; held < base: `E_REVOCATION_GAP`). The server (`ref.server_revocation_delivery`) uses the **newest** set by creation: if held is below its last part, it sends the parts from the one with base ≤ held < seq onwards, then the ordinary revocations above the set's last seq; otherwise the ordinary revocations above held; at most `max` per response (0 = no limit). Each case gives the device state (held, trusted signers, threshold, union), the server's sets (in creation order, newest last) and ordinary revocations with their signers, and `max`; the expectation lists every round (held before, envelopes sent as `set:X/part:k` or `rev:N`, result per envelope) until nothing is sent, then final held and union, and `stalled: true` when a round made no progress although the server still had something to send (rounds capped at 20).
@@ -103,8 +86,7 @@ The `revocation` and `lifecycle_enrollment` sets already follow [[Change list fo
 [[Change list for v2.13]] N31–N33 (approved 18 Nov, from [[Low Level Design Review 7]]). Check order is in `mmp-common/revocation/source.go`.
 - **N31 anchored baseline** (`baseline_unanchored`): a baseline counts only if it equals the `checkpoint_anchor` of a POLICY in the verified chain (set ID, every part digest, last seq, head digest; the trust root signed it), or meets the C2 checkpoint rule under the **current** policy, or is in this signer's journal with the same digests. The reviewer's case is a vector: a set forged with retired keys under an old policy, empty source, empty journal → refused. An anchor counts wherever it sits in the chain (it is a trust-root commitment), so no version window applies.
 - **N32 recovery set**: a draft with `recovery: true` (signed by the trust root at import) may span source gaps nobody could fill (the chain restarts after a gap); it must be one part based on 0, above every seq a device reported (`recovery_shape`, `recovery_seq`), and hold every known item (`prefix_missing`). Items without a surviving revocation are returned as `declared`, the gaps as `gaps`, for the review. On the executor it is an ordinary part: a device holding 25 installs it at 31 and the next revocation links to its digest (`revocation_chain`). The other half of N32, retrieving missing envelopes from signers' journals, is a server/`mmp-sign` procedure, not a vector.
-- **N33 truncation**: `journal_rolled_back` when the journal is shorter than, or ends elsewhere than, the head copy in the OS key store (unless `restore_confirmed`); `journal_missing` when the presented history holds an object signed with this signer's key (`me`, from `journal_start` on) that the journal lacks — the reviewer's "delete the final complete entries" case.
-Mutation check: dropping the anchor check or any one of its three routes, allowing gaps without a recovery draft, ignoring the reported seq or allowing a recovery set to drop items, not comparing the key store head or ignoring the restore confirmation, and switching off `journal_missing` or its start each make the Go tests fail.
+- **N33 truncation**: `journal_rolled_back` when the journal is shorter than, or ends elsewhere than, the head copy in the OS key store (unless `restore_confirmed`); `journal_missing` when the presented history holds an object signed with this signer's key (`me`, from `journal_start` on) that the journal lacks — the reviewer's "delete the final complete entries" case. Mutation check: dropping the anchor check or any one of its three routes, allowing gaps without a recovery draft, ignoring the reported seq or allowing a recovery set to drop items, not comparing the key store head or ignoring the restore confirmation, and switching off `journal_missing` or its start each make the Go tests fail.
 
 ## Recovery head and recovered baselines: N34, N35 (18 Nov)
 [[Change list for v2.14]] (approved 18 Nov). **N34:** a recovery part's `head_digest` can't be its own object digest (that digest covers `head_digest`). It is `sha256:` + SHA-256 of the **JCS payload without `head_digest`** (`ref.recovery_head`, `revocation.RecoveryHead`; the Go side uses `canon.Marshal`, so these vectors are the first in this set with real JCS digests and they agree across both implementations). The executor refuses a recovery part with any other value (`E_SCHEMA`); `VerifySource` refuses such a draft (`draft_head`). **N35:** a baseline that came back only from devices (`policy_version` null; `0` in Go) skips the record and signature check under the recorded policy and counts only if its POLICY anchor or the current signers vouch for it; the journal route needs the recorded policy and doesn't count. Mutation check: dropping the head check in `Install` or `VerifySource`, allowing the journal route for a recovered baseline, accepting a recovered baseline unanchored, or hashing the wrong seq each make the Go tests fail.
@@ -116,29 +98,15 @@ Mutation check: dropping the anchor check or any one of its three routes, allowi
 [[Change list for v2.15]] N39 (approved 18 Nov) corrects N34/N38's member list, which came from the state-vector model (fixed members, `items` as `"kind:ref"` strings, no `reason`). The contract: `head_digest` = `sha256:` + SHA-256 of `MMP-RECOVERY-HEAD-v1`, a zero byte, and the **JCS form of the signed payload with only `head_digest` removed**. `ref.recovery_head_payload` and `revocation.RecoveryHeadPayload` (strict parse, then `canon.Canonical`) agree on all 8 cases of `recovery_head`. **Published example** (case 1): payload `{"checkpoint":true,"checkpoint_base":0,"checkpoint_set":"0193f0a2-7c1e-7d40-9a51-3c2b8e6f0a11","items":[{"kind":"task_digest","ref":"sha256:aaaa…(64 a)"},{"kind":"task_id","ref":"t-backup-legacy"}],"part":1,"parts":1,"reason":"server recovery 2026-11-18: revocation 25 lost, X declared from incident record","recovery":true,"revocation_seq":31}` → `sha256:436a0ff91f877c12abc8bc9c202ccd13789ceb5b29fb11b02d63882837c33688`. The earlier model-level example (`sha256:51d27cc9…`) and `RecoveryHead` itself were removed with N246 (below). Mutation check: not removing `head_digest` or dropping the domain prefix make the Go test fail.
 
 ## One recovery head for all three paths: N246 (23 Nov)
-Decided 23 Nov (backlog N246 of `the slice-8 build notes`). N39 moved the contract to the head over the **signed
-payload** (`recovery_head_payload`, `RecoveryHeadPayload`), but only the `recovery_head` set tested that function, in
-isolation. `revocation_chain` (the executor) and `checkpoint_source` (`VerifySource`) still built their recovery parts
-from the state-vector model and hashed them with the model form, which has fixed members, items as `"kind:ref"`
-strings and no `reason`. The Python reference and Go used that same model form, so they agreed with each other and the
-vectors passed. A real signed payload always carries `reason`, so a recovery set that the executor and the import
-accepted would have been refused by `mmp-sign` (`draft_head`), or the other way round.
+Decided 23 Nov (backlog N246 of `the slice-8 build notes`). N39 moved the contract to the head over the **signed payload** (`recovery_head_payload`, `RecoveryHeadPayload`), but only the `recovery_head` set tested that function, in isolation. `revocation_chain` (the executor) and `checkpoint_source` (`VerifySource`) still built their recovery parts from the state-vector model and hashed them with the model form, which has fixed members, items as `"kind:ref"` strings and no `reason`. The Python reference and Go used that same model form, so they agreed with each other and the vectors passed. A real signed payload always carries `reason`, so a recovery set that the executor and the import accepted would have been refused by `mmp-sign` (`draft_head`), or the other way round.
 
 The fix:
 - The model form is gone: `ref.recovery_head` and `revocation.RecoveryHead` are deleted.
-- Every recovery part in the vectors now carries its signed `payload`, built from the model with items as
-  `{kind, ref}` and a `reason`. `head_digest` is `recovery_head_payload` over that payload.
-- `ref.recovery_head_ok` and Go's `headOK` are the one check used by `apply_revocations` / `State.Install`, by the
-  baseline and draft checks of `verify_checkpoint_source` / `VerifySource`, and by the server's import (which runs
-  `State.Install` on the envelope). A part without a payload never matches.
+- Every recovery part in the vectors now carries its signed `payload`, built from the model with items as `{kind, ref}` and a `reason`. `head_digest` is `recovery_head_payload` over that payload.
+- `ref.recovery_head_ok` and Go's `headOK` are the one check used by `apply_revocations` / `State.Install`, by the baseline and draft checks of `verify_checkpoint_source` / `VerifySource`, and by the server's import (which runs `State.Install` on the envelope). A part without a payload never matches.
 - New cases:
-  - `revocation_chain` and `checkpoint_source`: an old model-form head is refused on the executor, as a draft and as
-    a baseline, and a head over another `reason` is refused.
-  - New set **`recovery_agreement`** (6 cases): one signed recovery part, through the executor's install
-    (`TestRecoveryAgreementInstall`, a real trust-root-signed envelope), the server's import
-    (`TestRecoveryAgreementImport`, MariaDB; a part that verifies is then refused as "not imported yet") and
-    `VerifySource` (`TestRecoveryAgreement`). All three must give the same answer. The generator also asserts that the
-    reference's own two paths agree.
+  - `revocation_chain` and `checkpoint_source`: an old model-form head is refused on the executor, as a draft and as a baseline, and a head over another `reason` is refused.
+  - New set **`recovery_agreement`** (6 cases): one signed recovery part, through the executor's install (`TestRecoveryAgreementInstall`, a real trust-root-signed envelope), the server's import (`TestRecoveryAgreementImport`, MariaDB; a part that verifies is then refused as "not imported yet") and `VerifySource` (`TestRecoveryAgreement`). All three must give the same answer. The generator also asserts that the reference's own two paths agree.
 
 Mutation check:
 - Go: each of these makes the Go tests fail:
@@ -157,187 +125,45 @@ Mutation check:
 
 
 ## Per-type payload schemas (18 Nov)
-Approved 18 Nov. `python/schemas.py` is a reference validator written from the text of [[LLD-Common-v0.18]] 4.3
-and 5.1–5.14 (plus [[LLD-Client-v0.24]] 8.11 and 9 for `service.status` and the CONFIG_ITEM bodies), independently of
-`mmp-common/schema`. `python/schemagen.py` writes **only** `testvectors/schema.json` (598 cases), `testvectors/log_level.json` (20 cases), `testvectors/wua_select.json` (9 cases), `testvectors/wua_endpoint.json` (26 cases) and `testvectors/wua_outcome.json` (12 cases); it doesn't import or run
-`gen.py`. Every case carries a hand-written expectation (`ok` or the failing JSON pointer) and the generator stops unless
-`schemas.py` agrees. Run: `cd python && python3 schemagen.py ../testvectors`.
+Approved 18 Nov. `python/schemas.py` is a reference validator written from the text of [[LLD-Common-v0.18]] 4.3 and 5.1–5.14 (plus [[LLD-Client-v0.24]] 8.11 and 9 for `service.status` and the CONFIG_ITEM bodies), independently of `mmp-common/schema`. `python/schemagen.py` writes **only** `testvectors/schema.json` (598 cases), `testvectors/log_level.json` (20 cases), `testvectors/wua_select.json` (9 cases), `testvectors/wua_endpoint.json` (26 cases) and `testvectors/wua_outcome.json` (12 cases); it doesn't import or run `gen.py`. Every case carries a hand-written expectation (`ok` or the failing JSON pointer) and the generator stops unless `schemas.py` agrees. Run: `cd python && python3 schemagen.py ../testvectors`.
 
-Each case is `{type, payload}` → `{code, path}`: `code` is `""` or `E_SCHEMA`, `path` the RFC 6901 pointer of the **first**
-failing member. "First" is pinned so that both implementations report the same path: an object's members are visited in
-JCS order (UTF-16) over the union of present and declared names (unknown → fail, required but absent → fail, present but
-forbidden by a conditional rule → fail, else its value, depth first), then the object's cross-member rules in their listed
-order; arrays: type, length, items in order, then uniqueness (the later duplicate); maps: type, size, each key in JCS order.
-The strict parse and the canonical check stay with `canon`/`envelope` (`E_NONCANONICAL`).
+Each case is `{type, payload}` → `{code, path}`: `code` is `""` or `E_SCHEMA`, `path` the RFC 6901 pointer of the **first** failing member. "First" is pinned so that both implementations report the same path: an object's members are visited in JCS order (UTF-16) over the union of present and declared names (unknown → fail, required but absent → fail, present but forbidden by a conditional rule → fail, else its value, depth first), then the object's cross-member rules in their listed order; arrays: type, length, items in order, then uniqueness (the later duplicate); maps: type, size, each key in JCS order. The strict parse and the canonical check stay with `canon`/`envelope` (`E_NONCANONICAL`).
 
-**Covered:** all 17 envelope types of Common 4.3 — POLICY (with `approval_rules` 6.4, `downgrade_ack` only `true`,
-`checkpoint_anchor`), BASELINE (class baselines, windows, collector limits), DEVICE_RECORD, TASK (kinds, parameter specs
-per type with defaults that must fit, artifact spec with the three identity types, winget `publishers`/`hash_only` and
-`exe_switches` rules, sandbox, `client_target`), CONFIG_ITEM (`log_filters`, `egress_rules`), CATALOG header, REVOCATION
-(ordinary vs checkpoint members, `recovery` only on a checkpoint and only part 1 of 1 based on 0, `head_digest` only on
-parts, `prev_digest` only on ordinary revocations and `null` exactly at seq 1, `checkpoint_base` per part), JOB
-(authorization modes), APPROVAL (job or batch subject, 86,400 s cap, `outside_window` only on `approve`),
-STANDING_APPROVAL (90 days, classes or ids), SETTINGS, CANCEL, RESULT (`started_boot` from `started` on, `refusal_code`,
-`output_error`), INVENTORY (`base_seq` only on deltas and below `seq`, `repos`), LOGBATCH, STATUS (`queued_jobs` count/ids/
-truncated, `held`, warning codes), HEALTH; and the built-in results `health.collect`, `service.status` (missing service is
-`unknown`, 1–50 entries), `system.reboot`, `winget.upgrade`. Every type has at least one valid payload and its important
-invalid ones: required members missing, wrong types (including `true` for an integer and `"3"` for a number), out-of-range
-values, patterns, enums, array limits, and each conditional rule broken both ways.
+**Covered:** all 17 envelope types of Common 4.3 — POLICY (with `approval_rules` 6.4, `downgrade_ack` only `true`, `checkpoint_anchor`), BASELINE (class baselines, windows, collector limits), DEVICE_RECORD, TASK (kinds, parameter specs per type with defaults that must fit, artifact spec with the three identity types, winget `publishers`/`hash_only` and `exe_switches` rules, sandbox, `client_target`), CONFIG_ITEM (`log_filters`, `egress_rules`), CATALOG header, REVOCATION (ordinary vs checkpoint members, `recovery` only on a checkpoint and only part 1 of 1 based on 0, `head_digest` only on parts, `prev_digest` only on ordinary revocations and `null` exactly at seq 1, `checkpoint_base` per part), JOB (authorization modes), APPROVAL (job or batch subject, 86,400 s cap, `outside_window` only on `approve`), STANDING_APPROVAL (90 days, classes or ids), SETTINGS, CANCEL, RESULT (`started_boot` from `started` on, `refusal_code`, `output_error`), INVENTORY (`base_seq` only on deltas and below `seq`, `repos`), LOGBATCH, STATUS (`queued_jobs` count/ids/ truncated, `held`, warning codes), HEALTH; and the built-in results `health.collect`, `service.status` (missing service is `unknown`, 1–50 entries), `system.reboot`, `winget.upgrade`. Every type has at least one valid payload and its important invalid ones: required members missing, wrong types (including `true` for an integer and `"3"` for a number), out-of-range values, patterns, enums, array limits, and each conditional rule broken both ways.
 
-**Not covered (left to their own checks):** the `wua.scan`/`wua.install` result schemas (now covered, 19 Nov, below); key
-IDs against their public keys (now `semantic`, 19 Nov); the recovery head's value (`revocation.RecoveryHeadPayload`); RE2 validity of
-patterns (now `semantic`); URL-prefix semantics beyond `https://` and ASCII (`artifact.MatchPrefix`); private CIDRs (now `semantic`); host normalization;
-"read-only scripts must be unprivileged" and the raw output caps of RESULT (both now `semantic`); every check that needs another object (baseline vs settings,
-task specs vs job params, policy downgrade).
+**Not covered (left to their own checks):** the `wua.scan`/`wua.install` result schemas (now covered, 19 Nov, below); key IDs against their public keys (now `semantic`, 19 Nov); the recovery head's value (`revocation.RecoveryHeadPayload`); RE2 validity of patterns (now `semantic`); URL-prefix semantics beyond `https://` and ASCII (`artifact.MatchPrefix`); private CIDRs (now `semantic`); host normalization; "read-only scripts must be unprivileged" and the raw output caps of RESULT (both now `semantic`); every check that needs another object (baseline vs settings, task specs vs job params, policy downgrade).
 
-**Mutation check (Go):** 20 mutations of `mmp-common/schema`, each caught by the vectors: dropping the required-member,
-forbidden-member or unknown-member check (55, 22, 14 failing cases), reversing the member order (8), skipping cross-member
-rules (38), dropping array uniqueness (4), versions from 0 instead of 1 (6), no upper bound on `timeout_s` (1),
-`prev_digest` optional on ordinary revocations (1), `head_digest` allowed on them (1), the recovery-part shape (2), the
-`prev_digest`-null-at-seq-1 rule (2), the `started_boot` condition (3), the parameter default check (4), the alg-to-key
-binding (3), `exe_switches` optional (1), the publishers/`hash_only` choice (2), the `queued_jobs.truncated` rule (2), the
-`checkpoint_base` rule (2), the approval 86,400 s cap (1).
+**Mutation check (Go):** 20 mutations of `mmp-common/schema`, each caught by the vectors: dropping the required-member, forbidden-member or unknown-member check (55, 22, 14 failing cases), reversing the member order (8), skipping cross-member rules (38), dropping array uniqueness (4), versions from 0 instead of 1 (6), no upper bound on `timeout_s` (1), `prev_digest` optional on ordinary revocations (1), `head_digest` allowed on them (1), the recovery-part shape (2), the `prev_digest`-null-at-seq-1 rule (2), the `started_boot` condition (3), the parameter default check (4), the alg-to-key binding (3), `exe_switches` optional (1), the publishers/`hash_only` choice (2), the `queued_jobs.truncated` rule (2), the `checkpoint_base` rule (2), the approval 86,400 s cap (1).
 
-**Decided N68–N70 (18 Nov), in code:** LOGBATCH entry `level` ∈ {debug, info, warning, error, critical}, `fields`
-string → string, ≤ 32 members, each value ≤ 1024 UTF-8 bytes, new batch counter `dropped` (required, like every counter);
-HEALTH and `health.collect`: `load` `{x100_1m, x100_5m, x100_15m}` or `cpu_percent` 0–100, exactly one (the sample carries
-no OS; both → `/cpu_percent`, neither → `/load`), `memory {total_bytes, available_bytes}` with available ≤ total, `disks`
-≤ 64 of `{mount, total_bytes, free_bytes}` with free ≤ total; STATUS `catalog_missing` (≥ 0) and `key_storage`
-(`tpm`/`software`), both required. 33 cases added; 16 further mutations of these rules (level enum, field byte cap and
-bytes-vs-characters, 32-member cap, value type, map size check, `dropped` optional, the load/`cpu_percent` rule both ways,
-`cpu_percent` bound, memory and disk comparisons, the 64-disk cap, a load member optional, `catalog_missing` optional,
-`key_storage` enum) are each caught.
+**Decided N68–N70 (18 Nov), in code:** LOGBATCH entry `level` ∈ {debug, info, warning, error, critical}, `fields` string → string, ≤ 32 members, each value ≤ 1024 UTF-8 bytes, new batch counter `dropped` (required, like every counter); HEALTH and `health.collect`: `load` `{x100_1m, x100_5m, x100_15m}` or `cpu_percent` 0–100, exactly one (the sample carries no OS; both → `/cpu_percent`, neither → `/load`), `memory {total_bytes, available_bytes}` with available ≤ total, `disks` ≤ 64 of `{mount, total_bytes, free_bytes}` with free ≤ total; STATUS `catalog_missing` (≥ 0) and `key_storage` (`tpm`/`software`), both required. 33 cases added; 16 further mutations of these rules (level enum, field byte cap and bytes-vs-characters, 32-member cap, value type, map size check, `dropped` optional, the load/`cpu_percent` rule both ways, `cpu_percent` bound, memory and disk comparisons, the 64-disk cap, a load member optional, `catalog_missing` optional, `key_storage` enum) are each caught.
 
-**N71–N73 (approved 18 Nov), in code:** `schema.LogLevel` / `schemas.log_level` map journald 0–2 critical,
-3 error, 4 warning, 5–6 info, 7 debug and Windows 1 critical, 2 error, 3 warning, 0 and 4 info, 5 debug; LOGBATCH `fields`
-names match `^[A-Za-z_][A-Za-z0-9_.-]{0,63}$`; STATUS `isolation_reasons` (N74 replaced the single `isolation_reason`: an array of 1–5 distinct
-codes) is present exactly when `warnings` holds `W_ISOLATION_UNAVAILABLE`, codes from `selinux_label`, `run_separation`, `root_profile`, `hardlinks`, `egress_owner_check`
-(Client 2.1.2, 6.4, 7.2; `owner_check_failed` is the egress 403 reason, not the warning's). 35 cases added (15 `schema`,
-20 `log_level`), N74 net +4 `schema` cases; 13 mutations of these rules and 6 of N74 are each caught.
+**N71–N73 (approved 18 Nov), in code:** `schema.LogLevel` / `schemas.log_level` map journald 0–2 critical, 3 error, 4 warning, 5–6 info, 7 debug and Windows 1 critical, 2 error, 3 warning, 0 and 4 info, 5 debug; LOGBATCH `fields` names match `^[A-Za-z_][A-Za-z0-9_.-]{0,63}$`; STATUS `isolation_reasons` (N74 replaced the single `isolation_reason`: an array of 1–5 distinct codes) is present exactly when `warnings` holds `W_ISOLATION_UNAVAILABLE`, codes from `selinux_label`, `run_separation`, `root_profile`, `hardlinks`, `egress_owner_check` (Client 2.1.2, 6.4, 7.2; `owner_check_failed` is the egress 403 reason, not the warning's). 35 cases added (15 `schema`, 20 `log_level`), N74 net +4 `schema` cases; 13 mutations of these rules and 6 of N74 are each caught.
 
-**N77 (approved 19 Nov), in code:** `TASK.output` is `{format}` only; `schema` is an unknown member (refused
-at `/output/schema`) for either format, replacing N58. That `data` is a JSON object for a `json`-format task can't be
-checked here: a RESULT names only its `task_digest`, not the task's format, so it stays with the executor and the server
-(`RESULT.structured` is already checked to be an object). Net +2 `schema` cases; 3 mutations re-admitting `schema` are caught.
+**N77 (approved 19 Nov), in code:** `TASK.output` is `{format}` only; `schema` is an unknown member (refused at `/output/schema`) for either format, replacing N58. That `data` is a JSON object for a `json`-format task can't be checked here: a RESULT names only its `task_digest`, not the task's format, so it stays with the executor and the server (`RESULT.structured` is already checked to be an object). Net +2 `schema` cases; 3 mutations re-admitting `schema` are caught.
 
-**N89–N91 (approved 19 Nov), in code:** RESULT `termination` ∈ {`timeout`, `killed`}, optional and only with
-state `failed` (Common v0.20 5.4.3 gives both as `failed`; a cancel never reaches a started job, 5.12, and `interrupted` is
-an executor restart); `structured_error` ∈ {`too_large`, `invalid_json`, `not_object`}, only with `failed` and without
-`structured`; `structured` absent for `queued`, `refused`, `expired`, `cancelled`. Beyond "an object", the script layout
-(no wrapper) and the empty result file aren't visible in a RESULT; built-ins stay `Structured(action, v)`.
-STATUS `isolation_reasons`: one code per Client v0.26 6.4 row, 15 in all, limit 15 — Linux `cgroup_v2`, `selinux_label`,
-`filter_baseline` (baseline unit can't reach egress), `ip_filter_deny`, `ip_filter_allow`, `unprivileged_write`,
-`run_separation`, `root_profile`, `hardlinks`, `unix_socket`, `egress_owner_check`; Windows `firewall_executor` (rules
-missing or the executor reached the server), `firewall_mmp_ro`, `s4u_logon`, `run_separation` (shared), `pipe_owner`.
-35 cases added; 11 mutations of these rules are each caught.
-**N94 (19 Nov), in code:** `structured_error` also takes `schema` (a built-in's own result failed its schema; the executor
-sends `failed` without `structured`); same rules. 6 cases added, 3 mutations caught. N92 (`reboot_required` in a script's
-result object) and N93 (`system.reboot` names) need no schema change: a script's `structured` is only checked to be an
-object, and `system.reboot` already uses `post_reboot_services` (Common 5.14).
-**N98 (19 Nov), in code:** RESULT `reboot_required` (boolean) is required with `finished` and forbidden otherwise; with
-`exit_code` 3010 or 1641 in the same RESULT it must be `true` (a script's `false` can't override the exit code). 14 cases
-added; 5 mutations caught.
+**N89–N91 (approved 19 Nov), in code:** RESULT `termination` ∈ {`timeout`, `killed`}, optional and only with state `failed` (Common v0.20 5.4.3 gives both as `failed`; a cancel never reaches a started job, 5.12, and `interrupted` is an executor restart); `structured_error` ∈ {`too_large`, `invalid_json`, `not_object`}, only with `failed` and without `structured`; `structured` absent for `queued`, `refused`, `expired`, `cancelled`. Beyond "an object", the script layout (no wrapper) and the empty result file aren't visible in a RESULT; built-ins stay `Structured(action, v)`. STATUS `isolation_reasons`: one code per Client v0.26 6.4 row, 15 in all, limit 15 — Linux `cgroup_v2`, `selinux_label`, `filter_baseline` (baseline unit can't reach egress), `ip_filter_deny`, `ip_filter_allow`, `unprivileged_write`, `run_separation`, `root_profile`, `hardlinks`, `unix_socket`, `egress_owner_check`; Windows `firewall_executor` (rules missing or the executor reached the server), `firewall_mmp_ro`, `s4u_logon`, `run_separation` (shared), `pipe_owner`. 35 cases added; 11 mutations of these rules are each caught. **N94 (19 Nov), in code:** `structured_error` also takes `schema` (a built-in's own result failed its schema; the executor sends `failed` without `structured`); same rules. 6 cases added, 3 mutations caught. N92 (`reboot_required` in a script's result object) and N93 (`system.reboot` names) need no schema change: a script's `structured` is only checked to be an object, and `system.reboot` already uses `post_reboot_services` (Common 5.14). **N98 (19 Nov), in code:** RESULT `reboot_required` (boolean) is required with `finished` and forbidden otherwise; with `exit_code` 3010 or 1641 in the same RESULT it must be `true` (a script's `false` can't override the exit code). 14 cases added; 5 mutations caught.
 
-**Spec gaps:** where the text is silent, ambiguous or contradictory the implementations take the conservative reading
-and say so in a comment (`Nxx`); the list is [[Change list for v2.18]] N48–N70, status Proposed. Two points worth knowing:
-the Client 9.1 example `mmp-*.service` contradicts its own rule "a single trailing `*`" (N59, implemented: one `*`
-anywhere), and HEALTH's `load` couldn't carry a load average because floats are banned (N69, now decided).
+**Spec gaps:** where the text is silent, ambiguous or contradictory the implementations take the conservative reading and say so in a comment (`Nxx`); the list is [[Change list for v2.18]] N48–N70, status Proposed. Two points worth knowing: the Client 9.1 example `mmp-*.service` contradicts its own rule "a single trailing `*`" (N59, implemented: one `*` anywhere), and HEALTH's `load` couldn't carry a load average because floats are banned (N69, now decided).
 
 ## WebAuthn and Merkle (19 Nov)
-Asked for 19 Nov: the approval PoC's WebAuthn verification and Merkle batch roots moved into `mmp-common`
-(`webauthn`, `merkle`, `envelope.Opened.VerifyWebAuthn`). `python/wavec.py` is a fourth independent generator, written
-from the text of [[LLD-Common-v0.20]] 3, 4.2, 4.4, 5.9 and 6 (and Server 7.3–7.5), not from the Go code or the PoC: its own
-strict JSON reader, signing input, assertion verifier, strict DER reader and Merkle tree. It writes **only**
-`webauthn.json` and `merkle.json`, imports no other generator, writes every expectation by hand (outcome per case, the
-multi-entry tables, the counter warnings, the recorded table) and stops if its own verifier disagrees. Keys are fixed
-test keys from public seeds: P-256 and P-384 by scalar, Ed25519 by seed, RSA 2048 and 1024 from a seeded prime search;
-ES256 is RFC 6979, so a rerun writes identical files (checked on a Windows workstation and in the cloud copy).
-Run: `cd python && python3 wavec.py ../testvectors` (needs `../../PoC-Approvals` for the recorded cases).
+Asked for 19 Nov: the approval PoC's WebAuthn verification and Merkle batch roots moved into `mmp-common` (`webauthn`, `merkle`, `envelope.Opened.VerifyWebAuthn`). `python/wavec.py` is a fourth independent generator, written from the text of [[LLD-Common-v0.20]] 3, 4.2, 4.4, 5.9 and 6 (and Server 7.3–7.5), not from the Go code or the PoC: its own strict JSON reader, signing input, assertion verifier, strict DER reader and Merkle tree. It writes **only** `webauthn.json` and `merkle.json`, imports no other generator, writes every expectation by hand (outcome per case, the multi-entry tables, the counter warnings, the recorded table) and stops if its own verifier disagrees. Keys are fixed test keys from public seeds: P-256 and P-384 by scalar, Ed25519 by seed, RSA 2048 and 1024 from a seeded prime search; ES256 is RFC 6979, so a rerun writes identical files (checked on a Windows workstation and in the cloud copy). Run: `cd python && python3 wavec.py ../testvectors` (needs `../../PoC-Approvals` for the recorded cases).
 
-**`webauthn` (111 cases).** Each case is a whole envelope plus the approver set, rule set and stored counters; the
-expectation is the envelope code, one result per WebAuthn entry (`code`, and for a valid one `user_id`, `origin`,
-`sign_count`, `counter_regression`) and the distinct valid keys. Covered: valid ES256 (client and browser origin,
-`crossOrigin: false`), EdDSA, RS256, batch and request subjects, unknown client data members, `user_handle`, ED with
-extension data, a synced passkey in simple mode, high-S ES256; refused: raw r‖s, non-minimal DER, trailing byte, EdDSA
-with S + L, a 1024-bit RSA key, a P-384 key or an EC key under the wrong COSE alg, an unsupported alg, a signature by
-another key type; signatures over the raw client data, over SHA-256 of the concatenation, over the object digest, after
-changing the counter or reformatting the client data; unknown key, key ID not from the credential ID, role not granted,
-`user_id` of another approver, another approver's key ID, two entries or a non-WebAuthn entry in an APPROVAL, a `sig`
-member, a missing `signature`, padded base64; challenge of another object, padded, hex, `sha256:` form; `type`
-`webauthn.create`, missing, or only as `Type`; duplicate member, float, array, trailing bytes; origins: foreign, case
-variant, trailing slash, explicit port, missing, browser in hardened mode, per kind (a batch rule set without browser);
-`crossOrigin` true, `"false"`, `null`; rpIdHash of another domain or of the origin, UP or UV missing, AT set, ED without
-data, data without ED, 36 bytes, BS without BE; `require_device_bound` with BE, BE + BS, or a key not registered
-device-bound; counter increase, equal, lower, zero after non-zero (all accepted, the last three with the warning),
-zero/zero, 2^32 − 1; STANDING_APPROVAL with two approvers, an entry without the role, the same key twice, a browser entry
-in hardened mode, a non-WebAuthn entry; DEVICE_RECORD valid, without the role, signed for another object; a WebAuthn
-entry in a JOB (ignored). **Recorded (22 cases):** the seven real approvals from `PoC-Approvals` (YubiKey EdDSA through
-libfido2 on Linux, through the Windows WebAuthn API and in the browser with Chrome's extra client data member; Windows
-Hello ES256; the 1Password passkey with BE = BS = 1 and counter 0) under the PoC's POLICY v8 approvers (rp_id
-`localhost`), each with browser and client allowed, with the PoC's hardened rules (browser ones `E_APPROVAL_ORIGIN`) and
-with `require_device_bound` (1Password `E_APPROVAL_NOT_DEVICE_BOUND`), plus counter 14 arriving after 52 (accepted, warning).
-`device_bound` isn't in the PoC's policy; the generator sets it (documented in `wavec.py`).
+**`webauthn` (111 cases).** Each case is a whole envelope plus the approver set, rule set and stored counters; the expectation is the envelope code, one result per WebAuthn entry (`code`, and for a valid one `user_id`, `origin`, `sign_count`, `counter_regression`) and the distinct valid keys. Covered: valid ES256 (client and browser origin, `crossOrigin: false`), EdDSA, RS256, batch and request subjects, unknown client data members, `user_handle`, ED with extension data, a synced passkey in simple mode, high-S ES256; refused: raw r‖s, non-minimal DER, trailing byte, EdDSA with S + L, a 1024-bit RSA key, a P-384 key or an EC key under the wrong COSE alg, an unsupported alg, a signature by another key type; signatures over the raw client data, over SHA-256 of the concatenation, over the object digest, after changing the counter or reformatting the client data; unknown key, key ID not from the credential ID, role not granted, `user_id` of another approver, another approver's key ID, two entries or a non-WebAuthn entry in an APPROVAL, a `sig` member, a missing `signature`, padded base64; challenge of another object, padded, hex, `sha256:` form; `type` `webauthn.create`, missing, or only as `Type`; duplicate member, float, array, trailing bytes; origins: foreign, case variant, trailing slash, explicit port, missing, browser in hardened mode, per kind (a batch rule set without browser); `crossOrigin` true, `"false"`, `null`; rpIdHash of another domain or of the origin, UP or UV missing, AT set, ED without data, data without ED, 36 bytes, BS without BE; `require_device_bound` with BE, BE + BS, or a key not registered device-bound; counter increase, equal, lower, zero after non-zero (all accepted, the last three with the warning), zero/zero, 2^32 − 1; STANDING_APPROVAL with two approvers, an entry without the role, the same key twice, a browser entry in hardened mode, a non-WebAuthn entry; DEVICE_RECORD valid, without the role, signed for another object; a WebAuthn entry in a JOB (ignored). **Recorded (22 cases):** the seven real approvals from `PoC-Approvals` (YubiKey EdDSA through libfido2 on Linux, through the Windows WebAuthn API and in the browser with Chrome's extra client data member; Windows Hello ES256; the 1Password passkey with BE = BS = 1 and counter 0) under the PoC's POLICY v8 approvers (rp_id `localhost`), each with browser and client allowed, with the PoC's hardened rules (browser ones `E_APPROVAL_ORIGIN`) and with `require_device_bound` (1Password `E_APPROVAL_NOT_DEVICE_BOUND`), plus counter 14 arriving after 52 (accepted, warning). `device_bound` isn't in the PoC's policy; the generator sets it (documented in `wavec.py`).
 
-**`merkle` (73 cases).** `build`: 1–17 leaves given in reverse order (root, leaf order, every proof), an order where
-job_id and digest order differ, empty, duplicate job_id, duplicate digest, a repeated job, uppercase or unhyphenated job
-IDs, uppercase or unprefixed digests, and the three real PoC batches (the rebuilt root equals the `batch_root` the
-approvers signed, and the proofs equal the PoC's). `verify`: valid proofs at the edges (1 leaf, promoted leaves, 16, 17),
-wrong sibling, wrong position (same and other subtree), reversed, truncated and extended proofs, a promoted leaf without
-its sibling, another job's digest, a count that differs from the signed one (F5: index 0 has the same path shape for 3
-and 4 leaves; one case pins that the path alone accepts 4, so only the signed count binds it), a root that differs from
-the subject, the Bitcoin-style duplicated root, an inner node presented as a job digest (second preimage), index = count
-and negative, count 0 and 10,001, a 10,000-leaf count with a short proof, malformed digests; and the nine real PoC proofs.
-The 10,001-job build and the 14-element maximum proof are a Go test (`TestLimits`), not a vector.
+**`merkle` (73 cases).** `build`: 1–17 leaves given in reverse order (root, leaf order, every proof), an order where job_id and digest order differ, empty, duplicate job_id, duplicate digest, a repeated job, uppercase or unhyphenated job IDs, uppercase or unprefixed digests, and the three real PoC batches (the rebuilt root equals the `batch_root` the approvers signed, and the proofs equal the PoC's). `verify`: valid proofs at the edges (1 leaf, promoted leaves, 16, 17), wrong sibling, wrong position (same and other subtree), reversed, truncated and extended proofs, a promoted leaf without its sibling, another job's digest, a count that differs from the signed one (F5: index 0 has the same path shape for 3 and 4 leaves; one case pins that the path alone accepts 4, so only the signed count binds it), a root that differs from the subject, the Bitcoin-style duplicated root, an inner node presented as a job digest (second preimage), index = count and negative, count 0 and 10,001, a 10,000-leaf count with a short proof, malformed digests; and the nine real PoC proofs. The 10,001-job build and the 14-element maximum proof are a Go test (`TestLimits`), not a vector.
 
-**Not covered, with reason:** AAGUIDs (assertions don't carry them; `allowed_aaguids` is a registration check on the
-server, 6.6); attestation (server only); approval expiry, distinct approvers and revoked approver keys (`authz`, 8.1);
-recorded RS256 and Apple/Google passkey assertions (none were recorded; Common 15 still lists RS256 as open), so RS256 is
-covered only with a generated key.
+**Not covered, with reason:** AAGUIDs (assertions don't carry them; `allowed_aaguids` is a registration check on the server, 6.6); attestation (server only); approval expiry, distinct approvers and revoked approver keys (`authz`, 8.1); recorded RS256 and Apple/Google passkey assertions (none were recorded; Common 15 still lists RS256 as open), so RS256 is covered only with a generated key.
 
-**Mutation check (Go), 40 mutations, each caught** (failing cases in brackets): client data `type` not checked (3),
-challenge not checked (5), origin not checked (8), origins not per kind (3), non-boolean `crossOrigin` accepted (2),
-rpIdHash not checked (2), UP (1), UV (1), AT (1), ED/length (2), BS without BE (1), the approver's `device_bound` (1), BE
-under `require_device_bound` (2), client data signed unhashed (30), no curve check (1), RSA minimum 1024 (1), raw r‖s also
-accepted (1), equal counter not a regression (1), a regression refused instead of warned (3), key ID not bound to the
-credential ID (1), role not checked (3), `sig` member allowed (1), `user_handle` not decoded (1); envelope wiring: APPROVAL
-entry count (2), `user_id` match (1), challenge = hash of the payload instead of the object digest (42); `merkle`: leaf not
-hashed (32, including the second-preimage case), node without its `0x01` prefix (29), odd node duplicated (13), leaves by
-digest (17) or in input order (17), count not bound to the subject (1), root not compared (1), extra proof elements (2),
-sibling side ignored (26), index below count (1), the 10,000 cap in `Verify` (1), duplicate digests (1), duplicate job IDs
-(2), job_id form (2).
+**Mutation check (Go), 40 mutations, each caught** (failing cases in brackets): client data `type` not checked (3), challenge not checked (5), origin not checked (8), origins not per kind (3), non-boolean `crossOrigin` accepted (2), rpIdHash not checked (2), UP (1), UV (1), AT (1), ED/length (2), BS without BE (1), the approver's `device_bound` (1), BE under `require_device_bound` (2), client data signed unhashed (30), no curve check (1), RSA minimum 1024 (1), raw r‖s also accepted (1), equal counter not a regression (1), a regression refused instead of warned (3), key ID not bound to the credential ID (1), role not checked (3), `sig` member allowed (1), `user_handle` not decoded (1); envelope wiring: APPROVAL entry count (2), `user_id` match (1), challenge = hash of the payload instead of the object digest (42); `merkle`: leaf not hashed (32, including the second-preimage case), node without its `0x01` prefix (29), odd node duplicated (13), leaves by digest (17) or in input order (17), count not bound to the subject (1), root not compared (1), extra proof elements (2), sibling side ignored (26), index below count (1), the 10,000 cap in `Verify` (1), duplicate digests (1), duplicate job IDs (2), job_id form (2).
 
-**PoC compared with the spec:** running the PoC's `wa.Verify` (with its `authz` glue) and `merkle.Verify` over these
-vectors gives 18 differences, listed in `mmp-common/README.md`; the library follows the spec. The PoC's tree math, leaf
-order and counter rule agree.
+**PoC compared with the spec:** running the PoC's `wa.Verify` (with its `authz` glue) and `merkle.Verify` over these vectors gives 18 differences, listed in `mmp-common/README.md`; the library follows the spec. The PoC's tree math, leaf order and counter rule agree.
 
 **Spec gaps:** [[Change list for v2.20]] N79–N88, status Proposed.
 
-**Sign-in separated from approval: N97 (19 Nov, approved; [[Low Level Design Review 13]] #1).** `webauthn`
-grows by 32 cases (143). `LoginChallenge` (7): the published form SHA-256(`MMP-LOGIN-v1` ‖ 0x00 ‖ nonce ‖ host), the host
-compared lowercase, nonces of 31 and 33 bytes, an empty host, a non-ASCII host and one with a space refused. `VerifyLogin`
-(16): valid by mmp-approve, by the browser, by the browser in hardened mode (D15), EdDSA, a host configured in upper case,
-a synced key under `require_device_bound` (an approval rule, not applied to sign-in), a counter regression (warning);
-refused: another host, another nonce, the raw nonce (the old D15 form), the hash without the label, a 16-byte nonce, an
-unknown key, a foreign origin, UV missing, `webauthn.create`. **The attack** (server-chosen nonce = an APPROVAL's object
-digest): mmp-approve's sign-in over LoginChallenge(digest, host) is a valid sign-in and `E_APPROVAL_INVALID` as that
-APPROVAL; an ordinary approval assertion presented as a sign-in is refused; an assertion over the **raw** digest is
-refused as a sign-in but **accepted as the APPROVAL** (`attack_raw_digest_as_approval_accepted`): it is a valid approval
-signature, and no verifier can tell. What closes the attack is the client rule of N97: `mmp-approve` builds the sign-in
-challenge itself and never signs server-supplied bytes as a challenge, so a sign-in can't produce that assertion.
-**Hardened, two users:** both users' sign-ins over the request and approve digests are valid sign-ins, and as the
-request and approve APPROVALs both are `E_APPROVAL_INVALID`, so no request + approval pair can be assembled. Mutation
-check, 9 more, each caught: no label (13), no zero byte (12), host not lowercased (2), nonce length (3), host characters
-(2), empty host (1), sign-in only from `mmp-approve:` (2), sign-in over the raw nonce (12), the device-bound rule applied to
-sign-in (1). Login verification sits in the library rather than only in the server because `mmp-approve` and the
-server must build the same challenge; the server calls `VerifyLogin`, `mmp-approve` calls `LoginChallenge`.
+**Sign-in separated from approval: N97 (19 Nov, approved; [[Low Level Design Review 13]] #1).** `webauthn` grows by 32 cases (143). `LoginChallenge` (7): the published form SHA-256(`MMP-LOGIN-v1` ‖ 0x00 ‖ nonce ‖ host), the host compared lowercase, nonces of 31 and 33 bytes, an empty host, a non-ASCII host and one with a space refused. `VerifyLogin` (16): valid by mmp-approve, by the browser, by the browser in hardened mode (D15), EdDSA, a host configured in upper case, a synced key under `require_device_bound` (an approval rule, not applied to sign-in), a counter regression (warning); refused: another host, another nonce, the raw nonce (the old D15 form), the hash without the label, a 16-byte nonce, an unknown key, a foreign origin, UV missing, `webauthn.create`. **The attack** (server-chosen nonce = an APPROVAL's object digest): mmp-approve's sign-in over LoginChallenge(digest, host) is a valid sign-in and `E_APPROVAL_INVALID` as that APPROVAL; an ordinary approval assertion presented as a sign-in is refused; an assertion over the **raw** digest is refused as a sign-in but **accepted as the APPROVAL** (`attack_raw_digest_as_approval_accepted`): it is a valid approval signature, and no verifier can tell. What closes the attack is the client rule of N97: `mmp-approve` builds the sign-in challenge itself and never signs server-supplied bytes as a challenge, so a sign-in can't produce that assertion. **Hardened, two users:** both users' sign-ins over the request and approve digests are valid sign-ins, and as the request and approve APPROVALs both are `E_APPROVAL_INVALID`, so no request + approval pair can be assembled. Mutation check, 9 more, each caught: no label (13), no zero byte (12), host not lowercased (2), nonce length (3), host characters (2), empty host (1), sign-in only from `mmp-approve:` (2), sign-in over the raw nonce (12), the device-bound rule applied to sign-in (1). Login verification sits in the library rather than only in the server because `mmp-approve` and the server must build the same challenge; the server calls `VerifyLogin`, `mmp-approve` calls `LoginChallenge`.
 
 ## Semantic checks after the schema (19 Nov)
-Approved 19 Nov. The six checks of [[LLD-Common-v0.23]] 4.5 step 6 (R203, N78), run on a payload that already
-passed the schema: `ref.semantic_check` (Python reference, in `ref.py`) and `mmp-common/semantic` (Go). `python/semgen.py`
-writes **only** `testvectors/semantic.json` (230 cases, hand-written expectations; every payload is checked against
-`schemas.validate` first, and the generator stops unless `ref.py` agrees). Run: `cd python && python3 semgen.py ../testvectors`.
-A case is `{type, payload[, fill]} → {code, path}`; `fill` maps a JSON pointer to `[text, n]` and sets that member to
-`text` repeated `n` times before the checks, so the 768 KiB output cases stay small on disk.
+Approved 19 Nov. The six checks of [[LLD-Common-v0.23]] 4.5 step 6 (R203, N78), run on a payload that already passed the schema: `ref.semantic_check` (Python reference, in `ref.py`) and `mmp-common/semantic` (Go). `python/semgen.py` writes **only** `testvectors/semantic.json` (230 cases, hand-written expectations; every payload is checked against `schemas.validate` first, and the generator stops unless `ref.py` agrees). Run: `cd python && python3 semgen.py ../testvectors`. A case is `{type, payload[, fill]} → {code, path}`; `fill` maps a JSON pointer to `[text, n]` and sets that member to `text` repeated `n` times before the checks, so the 768 KiB output cases stay small on disk.
 
 | Check | Code | Where |
 |---|---|---|
@@ -348,133 +174,43 @@ A case is `{type, payload[, fill]} → {code, path}`; `fill` maps a JSON pointer
 | A `read-only` script runs `unprivileged` (7.1) | `E_TASK_INVALID` | `TASK.run_as` |
 | stdout + stderr ≤ 768 KiB raw; structured ≤ 256 KiB (JCS bytes) | `E_TOO_LARGE` | `RESULT` `stdout`/`stderr` (the larger; `stderr` on a tie), `structured` |
 
-Order as for the schema: members in JCS order (so `approvers` before `catalog_signers` before `roots` before
-`server_job_keys`; `params` before `run_as`; `stderr`/`stdout` before `structured`), the first failure wins.
+Order as for the schema: members in JCS order (so `approvers` before `catalog_signers` before `roots` before `server_job_keys`; `params` before `run_as`; `stderr`/`stdout` before `structured`), the first failure wins.
 
-**RE2 in Python:** no RE2 binding is used. `ref.re2_valid` is a whitelist parser written to agree with Go
-`regexp/syntax.Parse(s, Perl)` (Go 1.24, Unicode 15.0.0 category and script names): escapes (octal, `\x`, `\x{}`, no
-backreferences, `\C`, `\Z`, `\G`, non-ASCII escapes refused), classes (POSIX names, `\p{…}`, ranges), groups and flags
-(`imsU`, named captures `(?P<n>…)`/`(?<n>…)`; lookaround, comments, `x` refused), repetition (stacked operators and a
-missing argument refused, counts ≤ 1000, nested counts via Go's `repeatIsValid`). Not modelled: Go's size and nesting-depth
-limits. Cross-checked beyond the 128 RE2 vectors by a differential run against Go `regexp.Compile` over 60,000 random
-patterns from a hostile alphabet: 0 disagreements (not committed; rerun when Go is upgraded).
+**RE2 in Python:** no RE2 binding is used. `ref.re2_valid` is a whitelist parser written to agree with Go `regexp/syntax.Parse(s, Perl)` (Go 1.24, Unicode 15.0.0 category and script names): escapes (octal, `\x`, `\x{}`, no backreferences, `\C`, `\Z`, `\G`, non-ASCII escapes refused), classes (POSIX names, `\p{…}`, ranges), groups and flags (`imsU`, named captures `(?P<n>…)`/`(?<n>…)`; lookaround, comments, `x` refused), repetition (stacked operators and a missing argument refused, counts ≤ 1000, nested counts via Go's `repeatIsValid`). Not modelled: Go's size and nesting-depth limits. Cross-checked beyond the 128 RE2 vectors by a differential run against Go `regexp.Compile` over 60,000 random patterns from a hostile alphabet: 0 disagreements (not committed; rerun when Go is upgraded).
 
-**Mutation check:** 48 mutations of the Go package and 25 of `ref.py` are each caught (in Go: each key/ID check, the curve
-check, es256 treated as ed25519, approvers, roots, RE2 always valid, item patterns, redact, member order, CGNAT accepted,
-host bits, wider prefixes, prefix leading zeros, zones, the read-only rule dropped and applied to built-ins, the cap
-boundary, U+FFFD accounting, the reported stream, the structured cap, structured before output; in Python the same rules
-plus the RE2 parser's backreference, stacked-repeat, lookaround and repeat-nesting rules). One vector was added for the
-lookaround mutation (`((?=a)`, where a balanced paren count would otherwise hide it).
+**Mutation check:** 48 mutations of the Go package and 25 of `ref.py` are each caught (in Go: each key/ID check, the curve check, es256 treated as ed25519, approvers, roots, RE2 always valid, item patterns, redact, member order, CGNAT accepted, host bits, wider prefixes, prefix leading zeros, zones, the read-only rule dropped and applied to built-ins, the cap boundary, U+FFFD accounting, the reported stream, the structured cap, structured before output; in Python the same rules plus the RE2 parser's backreference, stacked-repeat, lookaround and repeat-nesting rules). One vector was added for the lookaround mutation (`((?=a)`, where a balanced paren count would otherwise hide it).
 
-**Decided under [[Change list for v2.23]] N101–N105 (19 Nov), in code:** N101 the codes above (only
-`E_TASK_INVALID` was in the documents); N102 "private" = 10/8, 172.16/12, 192.168/16, fc00::/7 (CGNAT refused), canonical
-CIDRs only; N103 head and tail kept, the marker line counted inside 768 KiB, the U+FFFD lower bound, `structured` measured in
-JCS; N104 patterns checked as written, `STANDING_APPROVAL.param_constraints.pattern` added (8 cases: valid, lookahead,
-backreference and an unclosed group in the second task's second constraint, JCS order of constraints and tasks, a pattern
-valid only once anchored; 4 Go and 2 Python mutations caught), `redact.replace` not checked (Go's template expansion never
-fails); N105 known limits: the Python RE2 parser doesn't model Go's size and nesting-depth limits (Go is authoritative),
-Ed25519 keys aren't checked as curve points, rerun the 60,000-pattern comparison when Go is upgraded.
+**Decided under [[Change list for v2.23]] N101–N105 (19 Nov), in code:** N101 the codes above (only `E_TASK_INVALID` was in the documents); N102 "private" = 10/8, 172.16/12, 192.168/16, fc00::/7 (CGNAT refused), canonical CIDRs only; N103 head and tail kept, the marker line counted inside 768 KiB, the U+FFFD lower bound, `structured` measured in JCS; N104 patterns checked as written, `STANDING_APPROVAL.param_constraints.pattern` added (8 cases: valid, lookahead, backreference and an unclosed group in the second task's second constraint, JCS order of constraints and tasks, a pattern valid only once anchored; 4 Go and 2 Python mutations caught), `redact.replace` not checked (Go's template expansion never fails); N105 known limits: the Python RE2 parser doesn't model Go's size and nesting-depth limits (Go is authoritative), Ed25519 keys aren't checked as curve points, rerun the 60,000-pattern comparison when Go is upgraded.
 
-**N108 ([[Change list for v2.24]], 19 Nov), in code:** the executor measures `structured` the way the server does, with
-`semantic.StructuredSize` (Go) / `ref.structured_size` (Python): the JCS byte length. The cases "structured exactly 256 KiB in
-JCS" (accepted), "one byte over" and "counted with JCS escapes" (`E_TOO_LARGE`) already pin it; 3 Go and 2 Python mutations
-of the size function are caught. Note: after the strict parse (integers only, no exponents) the JCS form is never longer
-than the file itself, so for script results the extra measurement can't fire; it matters for built-in results.
+**N108 ([[Change list for v2.24]], 19 Nov), in code:** the executor measures `structured` the way the server does, with `semantic.StructuredSize` (Go) / `ref.structured_size` (Python): the JCS byte length. The cases "structured exactly 256 KiB in JCS" (accepted), "one byte over" and "counted with JCS escapes" (`E_TOO_LARGE`) already pin it; 3 Go and 2 Python mutations of the size function are caught. Note: after the strict parse (integers only, no exponents) the JCS form is never longer than the file itself, so for script results the extra measurement can't fire; it matters for built-in results.
 
-**N110 ([[Change list for v2.24]], 19 Nov), in code:** a `string` parameter's `default` must match its `pattern`, and
-each item of a `string_list` default its `items.pattern`, with the executor's matcher `semantic.MatchParam(pattern, value)`:
-the whole value against `^(?:pattern)$` (an alternation is anchored as a whole; `$` is the end of the text), and only a
-pattern valid as written. `E_SCHEMA` at `/params/<name>/default` or `/default/<i>`; per parameter after its pattern
-checks (the default depends on them), parameters in JCS order, before the read-only rule. 16 cases (match, no match,
-`[0-9]+` vs `12a`, `a|b` vs `ab`, `x$` and `x$\n` against `x` plus a newline, list item 2, no pattern, empty list, ordering).
-Python mirror `ref.match_param`: Python has no RE2, so a valid pattern is translated from a documented subset (literals,
-escaped punctuation, `\d \w \s` with RE2's ASCII meaning, classes, groups, `|`, counted and lazy repeats, `^ $` as text
-start/end) to Python `re` with `re.ASCII` and `fullmatch`; anything else raises `Unsupported` (Go handles every pattern).
-Differential run against `MatchParam` over 30,000 subset patterns and values: 0 disagreements (not committed). 9 Go and
-4 Python mutations caught (unanchored, `^p$` without the group, `(?m)`, string or list defaults skipped, list index, default
-before pattern validity, `MatchParam` accepting a pattern valid only once anchored, Python's `$`).
+**N110 ([[Change list for v2.24]], 19 Nov), in code:** a `string` parameter's `default` must match its `pattern`, and each item of a `string_list` default its `items.pattern`, with the executor's matcher `semantic.MatchParam(pattern, value)`: the whole value against `^(?:pattern)$` (an alternation is anchored as a whole; `$` is the end of the text), and only a pattern valid as written. `E_SCHEMA` at `/params/<name>/default` or `/default/<i>`; per parameter after its pattern checks (the default depends on them), parameters in JCS order, before the read-only rule. 16 cases (match, no match, `[0-9]+` vs `12a`, `a|b` vs `ab`, `x$` and `x$\n` against `x` plus a newline, list item 2, no pattern, empty list, ordering). Python mirror `ref.match_param`: Python has no RE2, so a valid pattern is translated from a documented subset (literals, escaped punctuation, `\d \w \s` with RE2's ASCII meaning, classes, groups, `|`, counted and lazy repeats, `^ $` as text start/end) to Python `re` with `re.ASCII` and `fullmatch`; anything else raises `Unsupported` (Go handles every pattern). Differential run against `MatchParam` over 30,000 subset patterns and values: 0 disagreements (not committed). 9 Go and 4 Python mutations caught (unanchored, `^p$` without the group, `(?m)`, string or list defaults skipped, list index, default before pattern validity, `MatchParam` accepting a pattern valid only once anchored, Python's `$`).
 
-**N112 ([[Change list for v2.25]], 19 Nov), in code:** `structured` may be at most 15 containers deep (one level inside
-the payload, whose limit is 16). Executor side: new `semantic.CheckStructured(v) error` (depth first, `ErrStructuredDepth`,
-then the JCS size, `ErrStructuredSize`; `StructuredSize` is unchanged), mirror `ref.check_structured`. Server side: the RESULT
-check refuses a `structured` deeper than 15 with `E_NONCANONICAL` at `/structured` (the code the strict parse gives a too-deep
-payload; output caps are still checked first). From payload bytes this path is unreachable, since a payload 17 deep fails the
-strict parse (`E_NONCANONICAL`, no path) before the schema; it is reached only by an in-memory value such as the executor's
-parsed `result.json`. Two new vector directives: `nest` (wrap a member in n arrays in memory) and `via: validate` (payload bytes
-through `semantic.Validate`). 7 cases: 15 deep as bytes and in memory (accepted), 16 in memory (refused), depth before size,
-output before depth, a payload 16 deep through `Validate` (accepted) and 17 deep (refused by the parse; the generic depth
-16/17 cases are in `canon`). 6 Go and 5 Python mutations caught.
+**N112 ([[Change list for v2.25]], 19 Nov), in code:** `structured` may be at most 15 containers deep (one level inside the payload, whose limit is 16). Executor side: new `semantic.CheckStructured(v) error` (depth first, `ErrStructuredDepth`, then the JCS size, `ErrStructuredSize`; `StructuredSize` is unchanged), mirror `ref.check_structured`. Server side: the RESULT check refuses a `structured` deeper than 15 with `E_NONCANONICAL` at `/structured` (the code the strict parse gives a too-deep payload; output caps are still checked first). From payload bytes this path is unreachable, since a payload 17 deep fails the strict parse (`E_NONCANONICAL`, no path) before the schema; it is reached only by an in-memory value such as the executor's parsed `result.json`. Two new vector directives: `nest` (wrap a member in n arrays in memory) and `via: validate` (payload bytes through `semantic.Validate`). 7 cases: 15 deep as bytes and in memory (accepted), 16 in memory (refused), depth before size, output before depth, a payload 16 deep through `Validate` (accepted) and 17 deep (refused by the parse; the generic depth 16/17 cases are in `canon`). 6 Go and 5 Python mutations caught.
 
 ## `wua.scan` and `wua.install` result schemas (19 Nov)
-Approved round by 19 Nov: the member types Common 5.14 left open, taken from what WUA actually returned in
-`PoC-WinUpdate` (33 reports, Result1–Result9-WSUS, 126 scanned updates, 10 install results, 552 history rows).
-`schemas.py` (`WUA_SCAN`, `WUA_INSTALL`, with the other built-in results) and `mmp-common/schema/wua.go`;
-`schema.Structured("wua.scan"|"wua.install", v)`. 59 cases in `schema` (pseudo-types `structured/wua.scan`,
-`structured/wua.install`): valid results built from real PoC output (Server 2016 via Windows Update, Windows 10 via WSUS
-with Swedish titles, the Intune deferral that hid the cumulative update, a failed Windows 11 download `0x80246007`, an
-update staged by Intune, an orchestrator race, the installer busy on Server 2019), and one invalid case per rule. The
-worst case within the caps (100 updates, 200-character titles and six 64-character categories of 4-byte code points,
-maximal numbers) is 249,964 JCS bytes, inside the 256 KiB `structured` cap; the generator and `TestWUAScanWorstCase`
-assert it without storing it. Mutation check: 25 Go and 7 Python mutations, each caught (three needed a vector added:
-`reboot: "can_request"`, `feature_deferral_days` 366, `wua.install` without `source_used`).
+Approved round by 19 Nov: the member types Common 5.14 left open, taken from what WUA actually returned in `PoC-WinUpdate` (33 reports, Result1–Result9-WSUS, 126 scanned updates, 10 install results, 552 history rows). `schemas.py` (`WUA_SCAN`, `WUA_INSTALL`, with the other built-in results) and `mmp-common/schema/wua.go`; `schema.Structured("wua.scan"|"wua.install", v)`. 59 cases in `schema` (pseudo-types `structured/wua.scan`, `structured/wua.install`): valid results built from real PoC output (Server 2016 via Windows Update, Windows 10 via WSUS with Swedish titles, the Intune deferral that hid the cumulative update, a failed Windows 11 download `0x80246007`, an update staged by Intune, an orchestrator race, the installer busy on Server 2019), and one invalid case per rule. The worst case within the caps (100 updates, 200-character titles and six 64-character categories of 4-byte code points, maximal numbers) is 249,964 JCS bytes, inside the 256 KiB `structured` cap; the generator and `TestWUAScanWorstCase` assert it without storing it. Mutation check: 25 Go and 7 Python mutations, each caught (three needed a vector added: `reboot: "can_request"`, `feature_deferral_days` 366, `wua.install` without `source_used`).
 
 **Decided (19 Nov), in code:** N113–N126 approved, N121 and N126 with changes:
-- **N121:** both results carry a required boolean `truncated`; the list stays capped at 100. The executor keeps the 100 most
-  severe (`wua.SelectUpdates` / `ref.select_updates`, set `wua_select`, 9 cases: PoC order, every severity, `kb` in byte order,
-  null `kb` last, `update_id` ties, 100 kept whole, 101 and 150 cut). `truncated: true` only with exactly 100 updates. Worst case
-  with `truncated` 249,981 JCS bytes.
-- **N126:** `wua.scan` gets an optional `reason` (`timeout`, `update_server_unavailable`) with an empty `updates`. Option (a): a
-  failed scan is a `failed` RESULT whose `structured` is the scan with its `reason`; the RESULT schema already allows `structured`
-  on `failed` (only `structured_error` excludes it), so nothing there changes, and a scan that didn't run never looks `finished`.
-- **N125:** no `mmp-common` function sees both the RESULT and the action (`semantic.Check` gets the payload,
-  `schema.Structured` only `structured`), so the `reboot_required` comparison stays a server ingest rule.
-- 24 cases added (`schema` +15, `wua_select` 9); 13 Go and 4 Python mutations caught (one needed a vector: null severity
-  ranked with `Low`).
+- **N121:** both results carry a required boolean `truncated`; the list stays capped at 100. The executor keeps the 100 most severe (`wua.SelectUpdates` / `ref.select_updates`, set `wua_select`, 9 cases: PoC order, every severity, `kb` in byte order, null `kb` last, `update_id` ties, 100 kept whole, 101 and 150 cut). `truncated: true` only with exactly 100 updates. Worst case with `truncated` 249,981 JCS bytes.
+- **N126:** `wua.scan` gets an optional `reason` (`timeout`, `update_server_unavailable`) with an empty `updates`. Option (a): a failed scan is a `failed` RESULT whose `structured` is the scan with its `reason`; the RESULT schema already allows `structured` on `failed` (only `structured_error` excludes it), so nothing there changes, and a scan that didn't run never looks `finished`.
+- **N125:** no `mmp-common` function sees both the RESULT and the action (`semantic.Check` gets the payload, `schema.Structured` only `structured`), so the `reboot_required` comparison stays a server ingest rule.
+- 24 cases added (`schema` +15, `wua_select` 9); 13 Go and 4 Python mutations caught (one needed a vector: null severity ranked with `Low`).
 
 **[[Change list for v2.27]] N127, N129 (19 Nov), in code:**
-- **N127:** `wua.install` gets an optional top-level `reason` (`timeout`, `update_server_unavailable`) for an install that failed
-  before any update was selected. As for the failed scan: `updates` empty (else `/updates`), `truncated` false (the existing
-  rule: `true` needs 100 updates), and `reboot_required` false, since nothing was installed (else `/reboot_required`).
-- **N129:** `schema.BuiltinResult(action, result)` / `schemas.builtin_result`, on the whole RESULT after its schema and
-  `Structured`. (a) R224: in a `finished` `wua.install` RESULT, `RESULT.reboot_required` must equal the structured one, else
-  `E_SCHEMA` at `/reboot_required` (the copy is what's wrong). (b) A `wua.*` `reason` only in a `failed` RESULT, and a `failed`
-  `wua.*` RESULT with `structured` must carry one, else `E_SCHEMA` at `/structured/reason` ("no updates" with a reason is
-  already `Structured`'s rule). (a) before (b), in JCS order. Other actions pass. Vectors as type `builtin/<action>` (the
-  payload is a full RESULT that passes the RESULT schema and `Structured` first): a `finished` scan with `reason: "timeout"`
-  and no updates is refused. So per-update install failures make a `finished` RESULT, not a `failed` one.
+- **N127:** `wua.install` gets an optional top-level `reason` (`timeout`, `update_server_unavailable`) for an install that failed before any update was selected. As for the failed scan: `updates` empty (else `/updates`), `truncated` false (the existing rule: `true` needs 100 updates), and `reboot_required` false, since nothing was installed (else `/reboot_required`).
+- **N129:** `schema.BuiltinResult(action, result)` / `schemas.builtin_result`, on the whole RESULT after its schema and `Structured`. (a) R224: in a `finished` `wua.install` RESULT, `RESULT.reboot_required` must equal the structured one, else `E_SCHEMA` at `/reboot_required` (the copy is what's wrong). (b) A `wua.*` `reason` only in a `failed` RESULT, and a `failed` `wua.*` RESULT with `structured` must carry one, else `E_SCHEMA` at `/structured/reason` ("no updates" with a reason is already `Structured`'s rule). (a) before (b), in JCS order. Other actions pass. Vectors as type `builtin/<action>` (the payload is a full RESULT that passes the RESULT schema and `Structured` first): a `finished` scan with `reason: "timeout"` and no updates is refused. So per-update install failures make a `finished` RESULT, not a `failed` one.
 - 21 cases; 9 Go and 4 Python mutations caught (one needed a vector: a `failed` `winget.upgrade` with `structured`).
 
 **[[Change list for v2.28]] N130, N131 (19 Nov), in code:**
-- **N130:** `wua.install` `counts {failed, installed, not_applicable, staged_by_os}`, each 0–10,000, over all selected updates.
-  Rows per result never exceed their count (`/counts/<kind>`), equal it without `truncated`, and `truncated` needs more than 100
-  selected (`/truncated`). With a result-level `reason` every count is 0 (follows from the empty rows and `truncated` false).
-  `wua.InstallOutcome` / `ref.install_outcome` (set `wua_outcome`): `ok` when `counts.failed` = 0 and at least one update was
-  selected, else `failed`, so the health gate and the stop rule share it; a truncated install with a failure beyond the shown
-  rows is `failed`.
-- **N131:** `source_endpoint` required in `wua.scan` and `wua.install`: the normalized WSUS URL with `source_used: "wsus"`,
-  `null` otherwise (`/source_endpoint`; N133 below allows `null` with `wsus` too). `wua.NormalizeEndpoint` / `ref.normalize_endpoint` (set `wua_endpoint`, from the
-  PoC Result9 value `http://WSUS01.Example.Test:8530` → `http://wsus01.example.test:8530`): spaces trimmed, http/https, scheme and host
-  lower-cased, port 1–65535 kept as written (a default port isn't removed), path case kept, trailing `/` removed, no
-  userinfo/query/fragment, ≤ 512 characters.
+- **N130:** `wua.install` `counts {failed, installed, not_applicable, staged_by_os}`, each 0–10,000, over all selected updates. Rows per result never exceed their count (`/counts/<kind>`), equal it without `truncated`, and `truncated` needs more than 100 selected (`/truncated`). With a result-level `reason` every count is 0 (follows from the empty rows and `truncated` false). `wua.InstallOutcome` / `ref.install_outcome` (set `wua_outcome`): `ok` when `counts.failed` = 0 and at least one update was selected, else `failed`, so the health gate and the stop rule share it; a truncated install with a failure beyond the shown rows is `failed`.
+- **N131:** `source_endpoint` required in `wua.scan` and `wua.install`: the normalized WSUS URL with `source_used: "wsus"`, `null` otherwise (`/source_endpoint`; N133 below allows `null` with `wsus` too). `wua.NormalizeEndpoint` / `ref.normalize_endpoint` (set `wua_endpoint`, from the PoC Result9 value `http://WSUS01.Example.Test:8530` → `http://wsus01.example.test:8530`): spaces trimmed, http/https, scheme and host lower-cased, port 1–65535 kept as written (a default port isn't removed), path case kept, trailing `/` removed, no userinfo/query/fragment, ≤ 512 characters.
 - Worst case with a 512-character endpoint: `wua.scan` 250,510 JCS bytes, `wua.install` 63,395.
-- 61 cases (`schema` +27, `wua_endpoint` 26, `wua_outcome` 8); 15 Go and 6 Python mutations caught (two needed vectors). Not
-  observable, by design: the normalizer's explicit userinfo and query checks (the host and path checks refuse those characters
-  too) and `InstallOutcome`'s reason check (the schema already forces zero counts with a reason).
+- 61 cases (`schema` +27, `wua_endpoint` 26, `wua_outcome` 8); 15 Go and 6 Python mutations caught (two needed vectors). Not observable, by design: the normalizer's explicit userinfo and query checks (the host and path checks refuse those characters too) and `InstallOutcome`'s reason check (the schema already forces zero counts with a reason).
 
-**[[Change list for v2.29]] N132, N133 (19 Nov), in code:** N132: `counts.staged_by_os > 0` means `reboot_required: true`
-in `wua.install` (replaces the row rule, which the counts imply); the only staged update beyond 100 shown rows with both flags
-`false` is refused at `/reboot_required`. N133: with `source_used: "wsus"` the endpoint is a normalized URL or `null` (the
-executor couldn't read `WUServer`, or `wua.NormalizeEndpoint` returned `ErrEndpoint`; it never substitutes a later value); any
-other source still needs `null`. Two former refusals (`wsus` with `null`) are now accepted; 4 cases added net; 4 Go and 3 Python
-mutations caught. `wua.InstallOutcome` didn't depend on the row rule.
+**[[Change list for v2.29]] N132, N133 (19 Nov), in code:** N132: `counts.staged_by_os > 0` means `reboot_required: true` in `wua.install` (replaces the row rule, which the counts imply); the only staged update beyond 100 shown rows with both flags `false` is refused at `/reboot_required`. N133: with `source_used: "wsus"` the endpoint is a normalized URL or `null` (the executor couldn't read `WUServer`, or `wua.NormalizeEndpoint` returned `ErrEndpoint`; it never substitutes a later value); any other source still needs `null`. Two former refusals (`wsus` with `null`) are now accepted; 4 cases added net; 4 Go and 3 Python mutations caught. `wua.InstallOutcome` didn't depend on the row rule.
 
-**[[Change list for v2.31]] N138, N139 (19 Nov), in code:** `source_used` in `wua.scan` and `wua.install` may be `null`:
-the executor couldn't establish the source for the whole run (the helper was killed before reporting its selection, or the
-source kind changed during the run). Allowed in any state, with or without a `reason`; it always comes with a `null`
-`source_endpoint` (a URL needs `wsus`: `E_SCHEMA` at `/source_endpoint`). `wsus` with a `null` endpoint stays valid (R230).
-`wua.InstallOutcome`, `SelectUpdates` and `NormalizeEndpoint` don't read `source_used`. 17 cases (a `finished` scan with updates,
-failed runs with `timeout` and with `update_server_unavailable`, results with installs, URLs with a `null` source refused);
-4 Go and 1 Python mutations caught, including restoring the dropped "only with `timeout`" rule.
+**[[Change list for v2.31]] N138, N139 (19 Nov), in code:** `source_used` in `wua.scan` and `wua.install` may be `null`: the executor couldn't establish the source for the whole run (the helper was killed before reporting its selection, or the source kind changed during the run). Allowed in any state, with or without a `reason`; it always comes with a `null` `source_endpoint` (a URL needs `wsus`: `E_SCHEMA` at `/source_endpoint`). `wsus` with a `null` endpoint stays valid (R230). `wua.InstallOutcome`, `SelectUpdates` and `NormalizeEndpoint` don't read `source_used`. 17 cases (a `finished` scan with updates, failed runs with `timeout` and with `update_server_unavailable`, results with installs, URLs with a `null` source refused); 4 Go and 1 Python mutations caught, including restoring the dropped "only with `timeout`" rule.
 
 **The choices as approved (were Proposed as [[Change list for v2.26]] N113–N126):**
 
@@ -495,27 +231,10 @@ failed runs with `timeout` and with `update_server_unavailable`, results with in
 | N125 | `RESULT.reboot_required` against `wua.install`'s: a server ingest rule (no library hook) | – |
 | N126 | optional `reason` in `wua.scan`, only with no updates, carried by a `failed` RESULT | Client 8.5: `timeout`, `update_server_unavailable` |
 
-**[[Change list for v2.33]] N145 (20 Nov), in code:** `STATUS.intake_rejected`, optional, 1–100 entries
-`{digest, code, at}` (`digest` a hash, `code` `E_[A-Z_]+`, `at` a time), no other member (so never a `job_id`), and no
-two entries with the same `digest` (cross-member rule, the later entry's `/digest`). 14 cases added (`schema` 559).
-Mutation check: 8 Go mutations of `schema/records.go` (empty list allowed, no 100 limit, repeats allowed, any code,
-negative `at`, member renamed, any digest, `job_id` allowed) and 5 Python mutations of `schemas.py` (empty, limit,
-repeats, code, `at`) are each caught.
+**[[Change list for v2.33]] N145 (20 Nov), in code:** `STATUS.intake_rejected`, optional, 1–100 entries `{digest, code, at}` (`digest` a hash, `code` `E_[A-Z_]+`, `at` a time), no other member (so never a `job_id`), and no two entries with the same `digest` (cross-member rule, the later entry's `/digest`). 14 cases added (`schema` 559). Mutation check: 8 Go mutations of `schema/records.go` (empty list allowed, no 100 limit, repeats allowed, any code, negative `at`, member renamed, any digest, `job_id` allowed) and 5 Python mutations of `schemas.py` (empty, limit, repeats, code, `at`) are each caught.
 
-**[[Change list for v2.33]] N196 (22 Nov), in code:** `wua.InstallOutcome` / `ref.install_outcome` gain a third
-outcome, `nothing_to_do`: nothing selected (every count 0) and no result-level `reason`. A `reason` (before selection,
-N127) or any failed update stays `failed`. What the rollout gate does with it depends on the job's parameters (LLD
-Server 9.2): `all_security` passes; an explicit `kbs` list passes only once an INVENTORY after the job shows the KBs.
-- `wua_outcome` 8 → 12 cases: "nothing selected" is now `nothing_to_do` (with `reboot_required` false and true), the
-  lab WIN11-HOST shape (WSUS, no updates, no reason), a reason with nothing selected (`failed`), one failed update alone.
-- Mutations: 6 Go (the reason check, `nothing_to_do` → `ok` or `failed`, the zero-sum branch removed, `failed > 1`,
-  `sum == 1`) and 4 Python, all caught. The reason check is observable now (before N196 a reason forced zero counts,
-  which were `failed` anyway).
+**[[Change list for v2.33]] N196 (22 Nov), in code:** `wua.InstallOutcome` / `ref.install_outcome` gain a third outcome, `nothing_to_do`: nothing selected (every count 0) and no result-level `reason`. A `reason` (before selection, N127) or any failed update stays `failed`. What the rollout gate does with it depends on the job's parameters (LLD Server 9.2): `all_security` passes; an explicit `kbs` list passes only once an INVENTORY after the job shows the KBs.
+- `wua_outcome` 8 → 12 cases: "nothing selected" is now `nothing_to_do` (with `reboot_required` false and true), the lab WIN11-HOST shape (WSUS, no updates, no reason), a reason with nothing selected (`failed`), one failed update alone.
+- Mutations: 6 Go (the reason check, `nothing_to_do` → `ok` or `failed`, the zero-sum branch removed, `failed > 1`, `sum == 1`) and 4 Python, all caught. The reason check is observable now (before N196 a reason forced zero counts, which were `failed` anyway).
 
-**Slice 6b, N224 (approved 23 Nov).** `structured/system.reboot` gains an optional `reason`
-(`not_rebooted`, `refused_by_os`); with a reason, `boot_after` and `post_reboot_services` are forbidden, without one
-they are required. `BuiltinResult` applies the wua.* reason rule to system.reboot too: a reason only in a failed
-RESULT, and a failed system.reboot RESULT with structured carries one. 14 new `schema` cases (8 structured, 6
-`builtin/system.reboot`). Mutation check: making `boot_after` optional (3 failures), `post_reboot_services` required
-(7), adding a third reason to the enum (2), or dropping system.reboot from `BuiltinResult` (3) each make the
-`mmp-common` schema test fail.
+**Slice 6b, N224 (approved 23 Nov).** `structured/system.reboot` gains an optional `reason` (`not_rebooted`, `refused_by_os`); with a reason, `boot_after` and `post_reboot_services` are forbidden, without one they are required. `BuiltinResult` applies the wua.* reason rule to system.reboot too: a reason only in a failed RESULT, and a failed system.reboot RESULT with structured carries one. 14 new `schema` cases (8 structured, 6 `builtin/system.reboot`). Mutation check: making `boot_after` optional (3 failures), `post_reboot_services` required (7), adding a third reason to the enum (2), or dropping system.reboot from `BuiltinResult` (3) each make the `mmp-common` schema test fail.

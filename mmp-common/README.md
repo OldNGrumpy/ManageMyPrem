@@ -1,8 +1,6 @@
 # mmp-common — shared contract library (Go module `mmp/common`)
 
-**Date:** 2026-11-16 (decision digest E4, project review P7). The code that client (agent, executor) and server
-import for everything both sides must agree on. Written from [[LLD-Common-v0.9]] and [[LLD-Server-v0.6]] plus the decided
-items in [[Change list for the next versions]] (C2, V1, V2, V5, V6) and [[Change list for v2.10]] (N7, N8). Go 1.24, standard library only.
+**Date:** 2026-11-16 (decision digest E4, project review P7). The code that client (agent, executor) and server import for everything both sides must agree on. Written from [[LLD-Common-v0.9]] and [[LLD-Server-v0.6]] plus the decided items in [[Change list for the next versions]] (C2, V1, V2, V5, V6) and [[Change list for v2.10]] (N7, N8). Go 1.24, standard library only.
 
 | Package | What | Spec |
 |---|---|---|
@@ -22,8 +20,7 @@ items in [[Change list for the next versions]] (C2, V1, V2, V5, V6) and [[Change
 | `catalog` | Resumable catalog delivery, header first (V1) | Common 10.1 |
 | `fleet` | Fleet reference revision for repo freshness, anti-poisoning | Server 9.7 |
 
-Not in this increment: authorization phases (R126; approval expiry, distinct approvers and revoked approver keys are
-`authz`'s, which passes `webauthn` the policy's current approvers), reboot proof (R143).
+Not in this increment: authorization phases (R126; approval expiry, distinct approvers and revoked approver keys are `authz`'s, which passes `webauthn` the policy's current approvers), reboot proof (R143).
 
 ## Added for slice 1 (20 Nov 2026)
 | Package | What | Spec |
@@ -54,54 +51,25 @@ Not in this increment: authorization phases (R126; approval expiry, distinct app
 | `cborenc` | Minimal CBOR encoder (COSE keys, attestation objects) | RFC 8949 |
 | `testauthn` | TEST ONLY: software WebAuthn authenticator (ES256, EdDSA, RS256; native and browser client data; `none`/`packed` registrations). Never in a release build | Common 6 |
 
-Also: `refusal` has every code of Common 12 (`All`, `Known`, `WellFormed`); `ids.NewUUIDv7`; `canon` accepts
-`json.RawMessage` members (any strictly parsed value, given its JCS bytes) so API and IPC bodies carry envelopes.
+Also: `refusal` has every code of Common 12 (`All`, `Known`, `WellFormed`); `ids.NewUUIDv7`; `canon` accepts `json.RawMessage` members (any strictly parsed value, given its JCS bytes) so API and IPC bodies carry envelopes.
 
 ## Tests
-`go test ./...` loads every set in `../ContractVectors/testvectors` (or `$MMP_VECTORS`): 27 sets, 1453 cases, all pass (counted 26 Nov 2026)
-(19 Nov: `webauthn` 143 cases, `merkle` 73 cases from `ContractVectors/python/wavec.py`; 40 mutations of `webauthn`,
-the `envelope` wiring and `merkle`, and 9 of the N97 sign-in rules, are each caught, listed in `ContractVectors/README.md`).
-`checkpoint_delivery` (17 cases) runs end to end: `Delivery` on the server side, `Install` with signer counting on
-the device, round after round, compared per round with the vectors.
-The `canon` and `envelope` sets come from `ContractVectors/python/sigvec.py`, an independent Python implementation with
-real signatures; the state-rule sets from `ContractVectors/python/gen.py`. Mutation check: dropping the alg-binding check
-or sorting keys by code point instead of UTF-16 makes the tests fail. So does starting delivery at the newest part, always at part 1, or
-resending ordinary revocations the checkpoint set already covers.
-`schema` (598 cases), `log_level` (20 cases, N71), `wua_select` (9 cases, N121), `wua_endpoint` (26 cases, N131) and `wua_outcome` (12 cases, N130) comes from `ContractVectors/python/schemagen.py` with its own reference validator `schemas.py`; 20 mutations
-of `schema` (dropping the required, forbidden or unknown-member check, reversing the member order, skipping cross-member
-rules, uniqueness, a lower or upper bound, the `prev_digest`/`head_digest`/`started_boot`/`exe_switches` conditions, the
-recovery-part shape, the `checkpoint_base` rule, the publishers/`hash_only` choice, the parameter default check, the
-alg-to-key binding, the 86,400 s approval cap, the `queued_jobs.truncated` rule) each make the tests fail; so do 16 mutations of the N68–N70 decisions (LOGBATCH `level`/`fields`/`dropped`, HEALTH `load`/`cpu_percent`/`memory`/`disks`, STATUS `catalog_missing`/`key_storage`), 13 of N71–N73 (field-name pattern, reason presence and set, the level mapping) 6 of N74 (`isolation_reasons`: empty, duplicates, reason set, presence both ways, old single shape) 3 of N77 (`output.schema` accepted again in any form) and 11 of N89–N91 (`termination` and `structured_error` states and values, `structured` by state, the reason set and its limit) 3 of N94 (`structured_error: schema`) and 5 of N98 (`reboot_required` by state, type, exit 3010/1641).
-`semantic` (230 cases) comes from `ContractVectors/python/semgen.py` with the reference `ref.semantic_check`; 48 mutations of
-`semantic` (each key and ID check, the curve check, RE2 always valid, item patterns, redact, member order, CGNAT, host bits,
-wider prefixes, prefix leading zeros, zones, the read-only rule in both directions, the cap boundary, U+FFFD accounting,
-the reported stream, the structured cap and check order, four of the N104 standing-approval patterns three of `StructuredSize`, N108, nine of the N110 default check and `MatchParam`, six of the N112 depth rule) each make the tests fail.
-`envelope` now knows `HEALTH` (Common 4.3, R164; 256 KiB, 13): it was missing from the supported types and limits.
-The `wua.scan`/`wua.install` schemas (19 Nov) add 59 cases; 25 Go mutations of `schema/wua.go` and 7 of `schemas.py` are each caught, and `TestWUAScanWorstCase` pins the worst case within the caps at 249,981 JCS bytes (with `truncated`, N121). N121/N126 (`truncated`, the scan `reason`, `wua.SelectUpdates`) add 24 cases; 13 Go and 4 Python mutations of them are caught. N127/N129 (`wua.install` `reason`, `schema.BuiltinResult`) add 21 cases; 9 Go and 4 Python mutations caught. N130/N131 (`counts`, `source_endpoint`, `wua.NormalizeEndpoint`, `wua.InstallOutcome`) add 61 cases; 15 Go and 6 Python mutations caught, 3 more not observable (redundant inner checks); worst case now 250,510 JCS bytes. N132/N133 (staged judged by `counts`, `wsus` endpoint may be `null`) add 4 cases net; 4 Go and 3 Python mutations caught. N138/N139 (`source_used` nullable in any state, endpoint then `null`) add 17 cases; 4 Go and 1 Python mutations caught.
+`go test ./...` loads every set in `../ContractVectors/testvectors` (or `$MMP_VECTORS`): 27 sets, 1453 cases, all pass (counted 26 Nov 2026) (19 Nov: `webauthn` 143 cases, `merkle` 73 cases from `ContractVectors/python/wavec.py`; 40 mutations of `webauthn`, the `envelope` wiring and `merkle`, and 9 of the N97 sign-in rules, are each caught, listed in `ContractVectors/README.md`). `checkpoint_delivery` (17 cases) runs end to end: `Delivery` on the server side, `Install` with signer counting on the device, round after round, compared per round with the vectors. The `canon` and `envelope` sets come from `ContractVectors/python/sigvec.py`, an independent Python implementation with real signatures; the state-rule sets from `ContractVectors/python/gen.py`. Mutation check: dropping the alg-binding check or sorting keys by code point instead of UTF-16 makes the tests fail. So does starting delivery at the newest part, always at part 1, or resending ordinary revocations the checkpoint set already covers. `schema` (598 cases), `log_level` (20 cases, N71), `wua_select` (9 cases, N121), `wua_endpoint` (26 cases, N131) and `wua_outcome` (12 cases, N130) comes from `ContractVectors/python/schemagen.py` with its own reference validator `schemas.py`; 20 mutations of `schema` (dropping the required, forbidden or unknown-member check, reversing the member order, skipping cross-member rules, uniqueness, a lower or upper bound, the `prev_digest`/`head_digest`/`started_boot`/`exe_switches` conditions, the recovery-part shape, the `checkpoint_base` rule, the publishers/`hash_only` choice, the parameter default check, the alg-to-key binding, the 86,400 s approval cap, the `queued_jobs.truncated` rule) each make the tests fail; so do 16 mutations of the N68–N70 decisions (LOGBATCH `level`/`fields`/`dropped`, HEALTH `load`/`cpu_percent`/`memory`/`disks`, STATUS `catalog_missing`/`key_storage`), 13 of N71–N73 (field-name pattern, reason presence and set, the level mapping) 6 of N74 (`isolation_reasons`: empty, duplicates, reason set, presence both ways, old single shape) 3 of N77 (`output.schema` accepted again in any form) and 11 of N89–N91 (`termination` and `structured_error` states and values, `structured` by state, the reason set and its limit) 3 of N94 (`structured_error: schema`) and 5 of N98 (`reboot_required` by state, type, exit 3010/1641). `semantic` (230 cases) comes from `ContractVectors/python/semgen.py` with the reference `ref.semantic_check`; 48 mutations of `semantic` (each key and ID check, the curve check, RE2 always valid, item patterns, redact, member order, CGNAT, host bits, wider prefixes, prefix leading zeros, zones, the read-only rule in both directions, the cap boundary, U+FFFD accounting, the reported stream, the structured cap and check order, four of the N104 standing-approval patterns three of `StructuredSize`, N108, nine of the N110 default check and `MatchParam`, six of the N112 depth rule) each make the tests fail. `envelope` now knows `HEALTH` (Common 4.3, R164; 256 KiB, 13): it was missing from the supported types and limits. The `wua.scan`/`wua.install` schemas (19 Nov) add 59 cases; 25 Go mutations of `schema/wua.go` and 7 of `schemas.py` are each caught, and `TestWUAScanWorstCase` pins the worst case within the caps at 249,981 JCS bytes (with `truncated`, N121). N121/N126 (`truncated`, the scan `reason`, `wua.SelectUpdates`) add 24 cases; 13 Go and 4 Python mutations of them are caught. N127/N129 (`wua.install` `reason`, `schema.BuiltinResult`) add 21 cases; 9 Go and 4 Python mutations caught. N130/N131 (`counts`, `source_endpoint`, `wua.NormalizeEndpoint`, `wua.InstallOutcome`) add 61 cases; 15 Go and 6 Python mutations caught, 3 more not observable (redundant inner checks); worst case now 250,510 JCS bytes. N132/N133 (staged judged by `counts`, `wsus` endpoint may be `null`) add 4 cases net; 4 Go and 3 Python mutations caught. N138/N139 (`source_used` nullable in any state, endpoint then `null`) add 17 cases; 4 Go and 1 Python mutations caught.
 
 ## Decisions the library makes where the spec is silent (change list C7)
 - **L1** A signed payload that fails the strict parse (duplicate member, float, invalid UTF-8) is `E_NONCANONICAL`.
 - **L2** Depth 16 counts objects and arrays; 16 nested pass, 17 refuse.
-- **L3** The outer envelope has exactly `type, ver, installation_id, payload, sigs`, all required, case-sensitive; the
-  outer JSON doesn't need to be canonical.
-- **L4** Signature entries for unknown keys, with an alg other than the key's registered one, or WebAuthn entries (handled
-  by a separate verifier) are ignored, never a refusal by themselves.
+- **L3** The outer envelope has exactly `type, ver, installation_id, payload, sigs`, all required, case-sensitive; the outer JSON doesn't need to be canonical.
+- **L4** Signature entries for unknown keys, with an alg other than the key's registered one, or WebAuthn entries (handled by a separate verifier) are ignored, never a refusal by themselves.
 
 ## Fixed compared with the PoC code
-**WebAuthn and Merkle (19 Nov),** found by running the PoC's `wa.Verify` and `merkle.Verify` over the new vectors
-(18 cases differ; the library follows the spec):
-- client data decoded with `encoding/json`: case-insensitive names, so `{"type":"webauthn.create","Type":"webauthn.get",…}`
-  and `{"Type":"webauthn.get",…}` were accepted; a `null` `crossOrigin` was accepted, a string one refused as invalid
-  instead of `E_APPROVAL_ORIGIN`;
+**WebAuthn and Merkle (19 Nov),** found by running the PoC's `wa.Verify` and `merkle.Verify` over the new vectors (18 cases differ; the library follows the spec):
+- client data decoded with `encoding/json`: case-insensitive names, so `{"type":"webauthn.create","Type":"webauthn.get",…}` and `{"Type":"webauthn.get",…}` were accepted; a `null` `crossOrigin` was accepted, a string one refused as invalid instead of `E_APPROVAL_ORIGIN`;
 - no `require_device_bound` at all (BE, BS, the approver's `device_bound`): the recorded 1Password approvals pass there;
 - no BS-without-BE check, no ED-flag/length check (bytes after the 37-byte header were accepted);
 - ES256 didn't check the curve (a P-384 key registered as −7 verified), RS256 accepted 1024-bit keys;
-- no check that an approver's `key_id` is `wa:` of its `credential_id`; a `sig` member on a WebAuthn entry and an invalid
-  `user_handle` were ignored;
-- Merkle digests parsed with `hex.DecodeString`, so uppercase hex was accepted; `merkle.Build` didn't refuse duplicate
-  job IDs or digests and didn't sort (callers did).
+- no check that an approver's `key_id` is `wa:` of its `credential_id`; a `sig` member on a WebAuthn entry and an invalid `user_handle` were ignored;
+- Merkle digests parsed with `hex.DecodeString`, so uppercase hex was accepted; `merkle.Build` didn't refuse duplicate job IDs or digests and didn't sort (callers did).
 
 
-`PoC-Approvals/internal/canon` decoded with `encoding/json`'s `DisallowUnknownFields`, which matches member names
-case-insensitively: `{"device_id":"A","Device_id":"B"}` was accepted and one value silently won. It also refused any
-U+FFFD, even a legitimate one. This library has its own parser and an exact member check (`canon/canon_test.go`).
+`PoC-Approvals/internal/canon` decoded with `encoding/json`'s `DisallowUnknownFields`, which matches member names case-insensitively: `{"device_id":"A","Device_id":"B"}` was accepted and one value silently won. It also refused any U+FFFD, even a legitimate one. This library has its own parser and an exact member check (`canon/canon_test.go`).

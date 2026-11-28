@@ -1,8 +1,6 @@
 # mmp-admin commands
 
-The server-side admin CLI (LLD Server 2.1), run as root on the server. Every command takes `--config` (default
-`/etc/mmp/server.json`). Commands that change something are audited with the actor `admin:$USER`. The
-source comment of `mmp-server/cmd/mmp-admin/main.go` has the full flag lists.
+The server-side admin CLI (LLD Server 2.1), run as root on the server. Every command takes `--config` (default `/etc/mmp/server.json`). Commands that change something are audited with the actor `admin:$USER`. The source comment of `mmp-server/cmd/mmp-admin/main.go` has the full flag lists.
 
 | Command | What it does | Since |
 |---|---|---|
@@ -38,10 +36,7 @@ source comment of `mmp-server/cmd/mmp-admin/main.go` has the full flag lists.
 | `logs query …` / `logs gaps --device ID\|HOST` | Collected log entries / missing log batches | 10 |
 | `restore [--note TEXT]`, `recovery status\|reconcile\|finish` | Recovery after a database restore | 10 |
 
-Admin API (`/admin/v1`, a signed-in session): `GET standing-approvals[?state=]`, `GET standing-approvals/{id}`,
-`GET schedules` and `GET schedules/{id or name}` return the same views as JSON (N298). `POST /admin/v1/jobs/{id}/cancel` and
-`POST /admin/v1/batches/{id}/cancel` cancel with a step-up (N301).
+Admin API (`/admin/v1`, a signed-in session): `GET standing-approvals[?state=]`, `GET standing-approvals/{id}`, `GET schedules` and `GET schedules/{id or name}` return the same views as JSON (N298). `POST /admin/v1/jobs/{id}/cancel` and `POST /admin/v1/batches/{id}/cancel` cancel with a step-up (N301).
 
-The web GUI (slice 11a) runs on the same listener as the admin API (`https://SERVER:9443/`) and
-covers these views and most actions in the browser; signing stays in `mmp-sign` and `mmp-approve`.
+The web GUI (slice 11a) runs on the same listener as the admin API (`https://SERVER:9443/`) and covers these views and most actions in the browser; signing stays in `mmp-sign` and `mmp-approve`.
 

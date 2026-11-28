@@ -1,8 +1,6 @@
 # Dependencies
 
-Third-party Go modules, all AGPL-3.0-compatible (HLD R170, File directives). `mmp-common` uses the standard
-library only. `mmp-sign` (in `mmp-server`) links only the `x/crypto`, `x/term`, `x/sys`, key store and (slice 12) piv-go and scard modules
-below, no database driver.
+Third-party Go modules, all AGPL-3.0-compatible (HLD R170, File directives). `mmp-common` uses the standard library only. `mmp-sign` (in `mmp-server`) links only the `x/crypto`, `x/term`, `x/sys`, key store and (slice 12) piv-go and scard modules below, no database driver.
 
 | Module | Version | License | Used by | For |
 |---|---|---|---|---|
@@ -30,33 +28,16 @@ below, no database driver.
 | `github.com/go-jose/go-jose/v4` | v4.1.9 | Apache-2.0 | `mmp-server` (via go-oidc) | JWS/JWK |
 | `golang.org/x/oauth2` | v0.35.0 | BSD-3-Clause | `mmp-server` (`internal/oidc`) | Authorization code with PKCE (S256), client credentials for the group sync. v0.35.0 is the newest for Go 1.24. `golang.org` isn't reachable from the CI container: the module zip is built from the `golang/oauth2` GitHub tag; the same method reproduces v0.38.0's h1 hash in `grafana/grafana`'s and `google/go-github`'s `go.sum` |
 
-**Browser library (vendored, slice 11a):** htmx 2.0.4 (`htmx.org` on npm, 0BSD), `mmp-server/internal/gui/static/htmx.min.js`
-with its license next to it (sha256 `e209dda5…b447`). It runs under the GUI's CSP with `allowEval` and the injected
-indicator styles off (LLD Server 12.2).
+**Browser library (vendored, slice 11a):** htmx 2.0.4 (`htmx.org` on npm, 0BSD), `mmp-server/internal/gui/static/htmx.min.js` with its license next to it (sha256 `e209dda5…b447`). It runs under the GUI's CSP with `allowEval` and the injected indicator styles off (LLD Server 12.2).
 
-**Module source (slice 12, N350):** the CI container can't reach proxy.golang.org; the module zips were fetched on
-the admin workstation from proxy.golang.org into a GOPROXY directory and every h1 hash was compared with `sum.golang.org`'s
-lookup (all 22 modules); `go mod verify` passes.
+**Module source (slice 12, N350):** the CI container can't reach proxy.golang.org; the module zips were fetched on the admin workstation from proxy.golang.org into a GOPROXY directory and every h1 hash was compared with `sum.golang.org`'s lookup (all 22 modules); `go mod verify` passes.
 
-**C library (Linux `mmp-sign` with YubiKey only, tag `pcsc`):** libpcsclite (pcsc-lite, BSD-3-Clause), through cgo;
-`libpcsclite-dev` at build time and `pcscd` at run time. Not built in CI (no libpcsclite-dev there).
+**C library (Linux `mmp-sign` with YubiKey only, tag `pcsc`):** libpcsclite (pcsc-lite, BSD-3-Clause), through cgo; `libpcsclite-dev` at build time and `pcscd` at run time. Not built in CI (no libpcsclite-dev there).
 
-**C library (Linux `mmp-approve` only, tag `fido2`):** libfido2 1.x (Yubico, BSD-2-Clause), linked dynamically
-through cgo; `libfido2-dev` at build time, `libfido2-1` at run time (the slice-2b build notes). It pulls libcbor (MIT),
-OpenSSL 3 (Apache-2.0) and libudev (LGPL-2.1+) from the distribution.
+**C library (Linux `mmp-approve` only, tag `fido2`):** libfido2 1.x (Yubico, BSD-2-Clause), linked dynamically through cgo; `libfido2-dev` at build time, `libfido2-1` at run time (the slice-2b build notes). It pulls libcbor (MIT), OpenSSL 3 (Apache-2.0) and libudev (LGPL-2.1+) from the distribution.
 
-LLD Client 1.1 names `modernc.org/sqlite` (BSD-3-Clause). Slice 1 uses `github.com/ncruces/go-sqlite3` instead: also
-pure Go and with a compatible license, and fetchable in the CI container, where `modernc.org` and GitLab aren't
-reachable. Both are `database/sql` drivers, so switching back is a change of one import and the DSN in
-`executor/store`.
+LLD Client 1.1 names `modernc.org/sqlite` (BSD-3-Clause). Slice 1 uses `github.com/ncruces/go-sqlite3` instead: also pure Go and with a compatible license, and fetchable in the CI container, where `modernc.org` and GitLab aren't reachable. Both are `database/sql` drivers, so switching back is a change of one import and the DSN in `executor/store`.
 
-LLD Client 1.1 also names `github.com/Microsoft/go-winio` (named pipes) and `github.com/google/certtostore` (CNG TLS
-key). Slice 3a uses neither: the one byte-mode pipe is overlapped I/O on `x/sys/windows` (`internal/winpipe`), and the
-agent's TLS key is still a file (backlog N173, kept open in slice 5). Neither module is reachable from the CI container either.
+LLD Client 1.1 also names `github.com/Microsoft/go-winio` (named pipes) and `github.com/google/certtostore` (CNG TLS key). Slice 3a uses neither: the one byte-mode pipe is overlapped I/O on `x/sys/windows` (`internal/winpipe`), and the agent's TLS key is still a file (backlog N173, kept open in slice 5). Neither module is reachable from the CI container either.
 
-**Packaging tools (slice 7, `packaging/build.sh`; build host only, nothing is linked into MMP):** dpkg-deb (dpkg,
-GPL-2.0+), debsigs (GPL-2.0+), rpmbuild and rpmsign (rpm, GPL-2.0+), msitools `wixl` and `msibuild` (LGPL-2.1+) and
-osslsigncode (GPL-3.0+), all from the Ubuntu archive. Their output (the packages) carries only MMP's own files, so
-their licenses don't reach it. WiX (MS-RL; v6 binaries under the Open Source Maintenance Fee terms) isn't needed: wixl
-builds the MSI. nfpm (MIT) was the first choice, but Go modules outside the CI container's module cache can't be
-fetched here (backlog N238).
+**Packaging tools (slice 7, `packaging/build.sh`; build host only, nothing is linked into MMP):** dpkg-deb (dpkg, GPL-2.0+), debsigs (GPL-2.0+), rpmbuild and rpmsign (rpm, GPL-2.0+), msitools `wixl` and `msibuild` (LGPL-2.1+) and osslsigncode (GPL-3.0+), all from the Ubuntu archive. Their output (the packages) carries only MMP's own files, so their licenses don't reach it. WiX (MS-RL; v6 binaries under the Open Source Maintenance Fee terms) isn't needed: wixl builds the MSI. nfpm (MIT) was the first choice, but Go modules outside the CI container's module cache can't be fetched here (backlog N238).
