@@ -4,15 +4,6 @@
 #
 # Git pre-push hook (N367): runs scripts/privacy-check.sh on every commit the push sends, and refuses the push on a
 # hit or without the pattern file. Install: scripts/install-hooks.sh (or copy to .git/hooks/pre-push).
-z=0000000000000000000000000000000000000000
-ranges=""
-while read -r lref lsha rref rsha; do
-  [ "$lsha" = "$z" ] && continue          # deleting a remote ref sends nothing
-  if [ "$rsha" = "$z" ]; then
-    ranges="$ranges $lsha"                # a new branch: everything reachable from it
-  else
-    ranges="$ranges $rsha..$lsha"
-  fi
-done
-[ -z "$ranges" ] && exit 0
-exec sh "$(git rev-parse --show-toplevel)/scripts/privacy-check.sh" --push $ranges
+# Git passes the remote's name and URL as arguments and one "LREF LSHA RREF RSHA" line per ref on stdin;
+# privacy-check.sh --pre-push reads them and fails closed (exit 2) when it can't list what the push sends.
+exec sh "$(git rev-parse --show-toplevel)/scripts/privacy-check.sh" --pre-push "$1"
