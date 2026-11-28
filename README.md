@@ -1,8 +1,37 @@
 # ManageMyPrem
 
-Security-focused, role-based remote management of Linux and Windows machines.
+ManageMyPrem (MMP) manages Linux and Windows machines remotely: it runs scripts and built-in tasks, installs
+Windows updates and Linux packages in staged rollouts, reboots within maintenance windows, and collects inventory,
+health and logs. It is built for environments where the management server itself must not be able to take over
+the machines it manages.
 
-**Status: alpha (0.15.0-alpha.1), for testing only.** See `docs/release-notes-0.15.0-alpha.1.md` and
+- **Nothing runs unless it is signed.** Tasks and the trust policy are signed offline with keys that never touch
+  the server: a key file, or a hardware key (YubiKey PIV or an OpenPGP card). Each client checks every signature
+  against the trust root it was installed with. The server proposes; the client enforces.
+- **People approve changes.** Jobs that change a machine need an approval made with a FIDO2 security key, in the
+  web GUI or with `mmp-approve`. Standing approvals and schedules cover routine work, within limits you sign.
+- **Clients pull, never listen.** The agent polls the server over mutual TLS. A separate executor runs the work in a
+  sandbox, under maintenance windows, quotas and egress rules.
+- **Roles and audit.** Role-based access with local or OIDC sign-in (Entra ID, Keycloak), and a hash-chained audit
+  log.
+
+## Prerequisites
+
+- **Server:** Debian 13 with MariaDB, a DNS name the clients can reach, and inbound TCP 8444 (enrollment), 8445
+  (agents) and 9443 (admin API and web GUI). A TPM 2.0 is optional; with one, the server's keys are sealed to it.
+- **Clients:** Ubuntu 24.04, RHEL 9, Windows Server 2019/2022/2025 or Windows 11 (with a TPM), able to reach the
+  server outbound.
+- **Signer:** a workstation (Windows or Linux) for `mmp-sign`, with the trust root key as a passphrase-protected key
+  file, a YubiKey with firmware 5.7 or newer (PIV, Ed25519) or an OpenPGP card that does Ed25519 on the card. Two
+  hardware keys are recommended, so losing one doesn't lock you out.
+- **Approvers:** a FIDO2 security key (or Windows Hello) each, and a current browser.
+- **Optional:** an OIDC provider for sign-in.
+
+`INSTALL.md` walks through a first installation.
+
+## Status
+
+**Alpha (0.15.0-alpha.1), for testing only.** See `docs/release-notes-0.15.0-alpha.1.md` and
 `INSTALL.md`. Vulnerabilities: `SECURITY.md`.
 
 The design documents are kept outside this repository for now.
