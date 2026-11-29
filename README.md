@@ -21,7 +21,7 @@ Website: [myprem.eu/managemyprem](https://myprem.eu/managemyprem/)
 
 ## Status
 
-**Alpha (0.15.0-alpha.1), for testing only.** See `docs/release-notes-0.15.0-alpha.1.md` and `INSTALL.md`. Vulnerabilities: `SECURITY.md`.
+**Alpha (0.15.0-alpha.2), for testing only.** See `docs/release-notes-0.15.0-alpha.2.md` and `INSTALL.md`. Vulnerabilities: `SECURITY.md`.
 
 The design documents are kept outside this repository for now.
 

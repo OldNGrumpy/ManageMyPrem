@@ -1,6 +1,6 @@
-# Installing ManageMyPrem 0.15.0-alpha.1
+# Installing ManageMyPrem 0.15.0-alpha.2
 
-**Alpha, for testing only. Not for production.** The release notes (`docs/release-notes-0.15.0-alpha.1.md`) list what works and the known gaps.
+**Alpha, for testing only. Not for production.** The release notes (`docs/release-notes-0.15.0-alpha.2.md`) list what works and the known gaps.
 
 An installation has four parts:
 
@@ -27,7 +27,7 @@ Commands below run as root on the server unless they say otherwise. `SERVER` is 
 
 ```sh
 apt install mariadb-server
-tar xzf mmp-server-0.15.0-alpha.1-linux-amd64.tar.gz -C /usr/local/bin mmp-server mmp-admin
+tar xzf mmp-server-0.15.0-alpha.2-linux-amd64.tar.gz -C /usr/local/bin mmp-server mmp-admin
 mkdir -p /etc/mmp /var/lib/mmp/artifacts && chmod 700 /etc/mmp
 ```
 
@@ -188,7 +188,7 @@ mmp-admin enroll token create --config /etc/mmp/server.json --class NAME --expir
 **Ubuntu and RHEL:**
 
 ```sh
-mmp-client-setup --trust trust.json --token TOKEN --ca-fingerprint sha256:<pin> --package mmp-client_0.15.0-alpha.1_amd64.deb
+mmp-client-setup --trust trust.json --token TOKEN --ca-fingerprint sha256:<pin> --package mmp-client_0.15.0-alpha.2_amd64.deb
 ```
 
 Use the `.rpm` on RHEL. The agent enrolls at its first start.
@@ -196,7 +196,7 @@ Use the `.rpm` on RHEL. The agent enrolls at its first start.
 **Windows** (elevated). `MMPKEEPSTATE=1` on uninstall keeps the identity.
 
 ```bat
-msiexec /i mmp-client-0.15.0-alpha.1-x64.msi TRUSTFILE=C:\path\trust.json ENROLLTOKEN=TOKEN CAFINGERPRINT=sha256:<pin> /qn
+msiexec /i mmp-client-0.15.0-alpha.2-x64.msi TRUSTFILE=C:\path\trust.json ENROLLTOKEN=TOKEN CAFINGERPRINT=sha256:<pin> /qn
 ```
 
 Then, on the server:
