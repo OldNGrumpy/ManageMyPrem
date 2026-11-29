@@ -15,8 +15,11 @@
 </dl>
 <div class="act">
 {{if .OutsideWindow}}<div class="warnbox"><strong>Check this:</strong> the request may start outside the maintenance windows.</div>{{end}}
-<div class="btnrow"><a class="button big" href="/approvals/{{.ID}}">Review and approve</a>{{if eq .Kind "job"}}<a class="chip" href="/jobs/{{.ID}}">See the job</a>{{end}}{{if eq .Kind "batch"}}<a class="chip" href="/jobs?batch={{.ID}}">See the {{.Jobs}} jobs</a>{{end}}{{if eq .Kind "standing_approval"}}<a class="chip" href="/standing/{{.ID}}">See the standing approval</a>{{end}}</div>
+<div class="btnrow"><a class="button big" href="/approvals/{{.ID}}">Review and approve</a>{{if eq .Kind "job"}}<a class="chip" href="/jobs/{{.ID}}">See the job</a>{{end}}{{if eq .Kind "batch"}}<a class="chip" href="/batches/{{.ID}}">See the batch and its {{.Jobs}} jobs</a>{{end}}{{if eq .Kind "standing_approval"}}<a class="chip" href="/standing/{{.ID}}">See the standing approval</a>{{end}}</div>
 <div class="sub">Or on your workstation: <span class="mono">mmp-approve approve {{short .ID}}</span> <button type="button" class="copy" data-copy="mmp-approve approve {{.ID}}">Copy command</button></div>
+{{if or (eq .Kind "job") (eq .Kind "batch")}}<details class="cancel"><summary>Cancel this request instead</summary>
+{{if $.Data.NoCancel}}<p class="muted">{{$.Data.NoCancel}}</p>{{else}}<form method="post" action="/{{if eq .Kind "job"}}jobs{{else}}batches{{end}}/{{.ID}}/cancel" class="filters" data-confirm="{{if eq .Kind "job"}}Cancel this job?{{else}}Cancel every job of this batch?{{end}}"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="back" value="approvals">
+<label>Reason (audited) <input type="text" name="reason" maxlength="200"></label><button class="danger" type="submit">{{if eq .Kind "job"}}Cancel the job{{else}}Cancel all {{.Jobs}} jobs{{end}}</button></form>{{end}}</details>{{end}}
 </div>
 </div>
 </article>

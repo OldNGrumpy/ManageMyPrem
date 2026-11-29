@@ -197,7 +197,7 @@ func TestBrowser(t *testing.T) {
 	os.MkdirAll(shots, 0o755)
 	conf := map[string]any{"base": base, "user": "ada", "credential_id": base64.StdEncoding.EncodeToString(a.CredentialID),
 		"private_key": base64.StdEncoding.EncodeToString(a.PKCS8), "rp_id": "localhost", "approve_job": pending, "device": hosts["WIN11-HOST"], "job_device": hosts["ubuntu-host"],
-		"task": f.Tasks["lab.uptime"], "standing": sa.StandingID, "shots": shots}
+		"task": f.Tasks["lab.uptime"], "batch_task": f.Tasks["lab.wua.scan"], "standing": sa.StandingID, "shots": shots}
 	cb, _ := json.Marshal(conf)
 	confPath := filepath.Join(dir, "conf.json")
 	os.WriteFile(confPath, cb, 0o600)

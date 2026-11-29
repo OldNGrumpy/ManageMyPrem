@@ -183,3 +183,5 @@ dl.kvs { display: flex; flex-wrap: wrap; gap: 10px 34px; margin: 0 0 12px; paddi
 dl.kvs dt { color: var(--muted); font-size: 12.5px; }
 dl.kvs dd { margin: 0; }
 table td.mono { overflow-wrap: anywhere; }
+details.cancel summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
+details.cancel form.filters { margin-top: 8px; }

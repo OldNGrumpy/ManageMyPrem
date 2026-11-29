@@ -442,7 +442,8 @@ func (s *Server) job(w http.ResponseWriter, r *http.Request) {
 	cb, _ := n.actor(cancelBy.String)
 	s.render(w, r, "job", j.Title, "jobs", map[string]any{"Job": j, "Results": results, "Params": ps, "Steps": steps, "Approvals": apprs,
 		"CancelBy": cb, "CancelByRaw": cancelBy.String, "Deliveries": deliveries, "Cancellable": !terminal && j.State != "cancel_pending",
-		"CanCancel": s.Signer != nil, "Batch": batchID.String, "Window": winText, "Tech": tech, "Outside": outside})
+		"CanCancel": s.Signer != nil, "Batch": batchID.String, "Window": winText, "Tech": tech, "Outside": outside,
+		"NoCancel": s.noCancel(r, j.State)})
 }
 
 func (s *Server) jobNew(w http.ResponseWriter, r *http.Request) {
@@ -595,7 +596,7 @@ func (s *Server) recentApprovals(ctx context.Context) []decided {
 			d.ID, d.KindText, d.Where, d.Href = x.job, "Job", n.host(x.dev), "/jobs/"+x.job
 			d.Title = name + " on " + d.Where
 		} else if x.batch != "" {
-			d.ID, d.KindText, d.Where, d.Href = x.batch, fmt.Sprintf("Batch of %d jobs", x.count), fmt.Sprintf("%d devices", x.count), "/jobs?batch="+x.batch
+			d.ID, d.KindText, d.Where, d.Href = x.batch, fmt.Sprintf("Batch of %d jobs", x.count), fmt.Sprintf("%d devices", x.count), "/batches/"+x.batch
 			d.Title = name + " on " + d.Where
 		} else {
 			continue
@@ -614,7 +615,101 @@ func (s *Server) approvalList(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, http.StatusInternalServerError, err)
 		return
 	}
-	s.render(w, r, "approvals", "Approvals", "approvals", map[string]any{"Cards": cards, "Recent": s.recentApprovals(r.Context())})
+	s.render(w, r, "approvals", "Approvals", "approvals", map[string]any{"Cards": cards, "Recent": s.recentApprovals(r.Context()),
+		"NoCancel": s.noCancel(r, "")})
+}
+
+// noCancel says why this user can't cancel a job or batch in this state here ("" = they can). N382: the page says
+// it instead of leaving the button out without a word.
+func (s *Server) noCancel(r *http.Request, state string) string {
+	switch {
+	case state == "cancel_pending":
+		return "A cancel has been sent and is waiting for the device."
+	case state != "" && (jobs.Terminal(state)):
+		return "It has ended; there is nothing left to cancel."
+	case !s.can(r.Context(), session(r), "run"):
+		return "Cancelling needs the run permission, which your roles don't give you."
+	case s.Signer == nil:
+		return "This server process has no job key (config keys.job), so it can't cancel here. Use mmp-admin job cancel or batch cancel."
+	}
+	return ""
+}
+
+// batch is the page of a batch (N382): what it is, its jobs, and the cancel of the whole batch.
+func (s *Server) batch(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	id := r.PathValue("id")
+	var taskDigest, state, by, paramsHash string
+	var root, label sql.NullString
+	var count int
+	var outside bool
+	var created float64
+	if err := s.DB.QueryRowContext(ctx, `SELECT task_digest, params_hash, count, root, state, requested_by, outside_window, UNIX_TIMESTAMP(created_at), label
+		FROM batches WHERE batch_id = ?`, id).Scan(&taskDigest, &paramsHash, &count, &root, &state, &by, &outside, &created, &label); err != nil {
+		s.fail(w, r, http.StatusNotFound, errors.New("no such batch"))
+		return
+	}
+	js := s.jobRows(ctx, "WHERE j.batch_id = ?", []any{id}, 1000)
+	n := s.names(ctx)
+	byName, _ := n.actor(by)
+	t := s.taskName(ctx, taskDigest)
+	title := fmt.Sprintf("%s on %d devices", t.Name, count)
+	partOf, partHref, partSub, open := "", "", "", 0
+	byState := map[string]int{}
+	var order []string
+	for i, j := range js {
+		if i == 0 && j.Origin == "rollout" {
+			partOf, partHref, partSub = j.PartOf, j.PartOfHref, j.PartOfSub
+		}
+		if !jobs.Terminal(j.State) && j.State != "cancel_pending" {
+			open++
+		}
+		if byState[j.State] == 0 {
+			order = append(order, j.State)
+		}
+		byState[j.State]++
+	}
+	if partOf != "" {
+		title = strings.TrimPrefix(partOf, "Rollout: ") + ", " + partSub + ": " + title
+	}
+	type cnt struct {
+		State string
+		N     int
+	}
+	var counts []cnt
+	for _, st := range order {
+		counts = append(counts, cnt{st, byState[st]})
+	}
+	var apprs []struct {
+		User string
+		At   int64
+	}
+	if rows, err := s.DB.QueryContext(ctx, "SELECT user_id, created_at FROM approvals WHERE subject = ? ORDER BY created_at", root.String); err == nil {
+		for rows.Next() {
+			var a struct {
+				User string
+				At   int64
+			}
+			rows.Scan(&a.User, &a.At)
+			if u := n.user(a.User); u != "" {
+				a.User = u
+			}
+			apprs = append(apprs, a)
+		}
+		rows.Close()
+	}
+	no := s.noCancel(r, "")
+	if open == 0 {
+		no = "Every job of this batch has ended or is already being cancelled; there is nothing left to cancel."
+	}
+	heading := title
+	if label.String != "" {
+		heading = label.String
+	}
+	s.render(w, r, "batch", heading, "jobs", map[string]any{"ID": id, "Title": title, "Label": label.String, "By": byName, "ByRaw": by, "State": state,
+		"Task": t, "Count": count, "Created": int64(created), "Jobs": js, "Counts": counts, "Open": open, "NoCancel": no, "Outside": outside,
+		"PartOf": partOf, "PartOfHref": partHref, "PartOfSub": partSub, "Approvals": apprs,
+		"Tech": []techRow{{"Batch ID", id}, {"Merkle root", root.String}, {"Task digest", taskDigest}, {"Parameters hash", paramsHash}}})
 }
 
 // requestLabel is the unsigned label of a job or batch request and who wrote it ("" when it has none).

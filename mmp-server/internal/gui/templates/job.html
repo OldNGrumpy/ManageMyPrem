@@ -18,12 +18,14 @@
 {{else}}<p class="muted">No result yet.</p>{{end}}
 {{if .Data.Window}}<div class="note">Maintenance window: {{.Data.Window}}</div>{{end}}
 {{if eq $j.State "awaiting_approval"}}{{if .Can.approve}}<p><a class="button" href="/approvals/{{if .Data.Batch}}{{.Data.Batch}}{{else}}{{$j.ID}}{{end}}">Review the approval request</a></p>{{end}}{{end}}
-{{if and .Data.Cancellable .Can.run}}{{if .Data.CanCancel}}<h2>Cancel</h2>
+<h2>Cancel</h2>
+{{if .Data.NoCancel}}<p class="muted">{{.Data.NoCancel}}</p>{{else}}
 <form method="post" action="/jobs/{{$j.ID}}/cancel" class="filters" data-confirm="Cancel this job?"><input type="hidden" name="csrf" value="{{.CSRF}}">
 <label>Reason (audited) <input type="text" name="reason" maxlength="200"></label><button class="danger" type="submit">Cancel job</button></form>
 {{if .Data.Batch}}<form method="post" action="/batches/{{.Data.Batch}}/cancel" class="filters" data-confirm="Cancel every job of this batch?"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="job" value="{{$j.ID}}">
-<label>Reason for the whole batch (audited) <input type="text" name="reason" maxlength="200"></label><button class="danger" type="submit">Cancel the whole batch</button></form>{{end}}
-<p class="muted">Cancelling asks you to confirm it's you if your sign-in is older than 5 minutes.</p>{{end}}{{end}}
+<label>Reason for the whole batch (audited) <input type="text" name="reason" maxlength="200"></label><button class="danger" type="submit">Cancel the whole batch</button></form>
+<p class="muted"><a href="/batches/{{.Data.Batch}}">The batch and its jobs</a></p>{{end}}
+<p class="muted">Cancelling asks you to confirm it's you if your sign-in is older than 5 minutes.</p>{{end}}
 <details class="tech"><summary>Technical details (IDs and digests)</summary>
 <dl class="facts">{{range .Data.Tech}}<dt>{{.K}}</dt><dd><span class="mono">{{.V}}</span> <button type="button" class="copy" data-copy="{{.V}}" aria-label="Copy {{.K}}">Copy</button></dd>{{end}}
 <dt>Deliveries</dt><dd>{{.Data.Deliveries}}</dd><dt>Mode</dt><dd>{{$j.Mode}}</dd></dl></details>

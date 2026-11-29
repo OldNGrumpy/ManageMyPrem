@@ -12,6 +12,12 @@ Decided on 29 Nov 2026 from a mockup. This note says what the GUI does since the
 - **Approvals:** one card per request with What, Where, When and Why, and a list of recent approvals. The review page is unchanged in substance: it shows the verified review text.
 - **Times** are written by the server as `<time>` elements in UTC. `static/mmp.js` rewrites them to the browser's time zone; hovering or focusing one shows the UTC value with the word UTC in front. Without script the page shows UTC. A time field of a form is local time; the script sends its UTC value in `<name>_utc`. Schedules keep showing "When" and "Next" in the schedule's own time zone.
 
+## Cancel where the request is, and the batch page (N382)
+
+- A pending job or batch request can be cancelled on its card on the Approvals page ("Cancel this request instead") and on its review page, with an audited reason. Both use the existing `POST /jobs/{id}/cancel` and `POST /batches/{id}/cancel` (step-up, resumable) and go back to the Approvals page.
+- A batch has a page, `GET /batches/{id}`: its label or generated name, task, requester, approvals, its jobs with their states, and the cancel of the whole batch. Creating a batch on the New job form lands there; "Part of" on a job, the approval card and search link to it.
+- Where a page doesn't offer the cancel it says why: no `run` permission, no job key in this server process, a cancel already sent, or nothing left to cancel.
+
 ## The job label
 
 `jobs.label` and `batches.label` (migration 0019): optional text of at most 120 characters, one line, set on the New job form (`jobs.Request.Label`, checked by `jobs.CleanLabel`).
@@ -26,7 +32,7 @@ Decided on 29 Nov 2026 from a mockup. This note says what the GUI does since the
 - `internal/gui/names.go`: times, short IDs, state phrases, refusal texts, name lookups.
 - `internal/gui/pages_names.go`: the job, approval, rollout, schedule, standing approval, alert, audit, catalog and search pages.
 - `internal/gui/templates/base.html`: the frame and the shared `pill`, `id` and `jobtable` templates.
-- Tests: `TestFlows` (label, search), `TestCleanLabel`, and `TestBrowser` (local times, UTC on hover, ID chips, the label preview, search), which also takes the screenshots.
+- Tests: `TestFlows` (label, search), `TestCleanLabel`, `TestCancelWhereTheRequestIs` (N382), and `TestBrowser` (local times, UTC on hover, ID chips, the label preview, search), which also takes the screenshots.
 
 ## Not done
 

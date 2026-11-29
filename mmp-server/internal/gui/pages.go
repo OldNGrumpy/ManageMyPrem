@@ -331,7 +331,7 @@ func (s *Server) jobCreate(w http.ResponseWriter, r *http.Request) {
 			s.fail(w, r, http.StatusBadRequest, err)
 			return
 		}
-		done(w, r, "/approvals/"+b.ID, fmt.Sprintf("batch of %d jobs created, waiting for approval", b.Count))
+		done(w, r, "/batches/"+b.ID, fmt.Sprintf("batch of %d jobs created, waiting for approval", b.Count)) // N382: its own page
 		return
 	}
 	rq.DeviceID = devs[0]
@@ -349,8 +349,12 @@ func (s *Server) jobCancel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := r.PathValue("id")
+	back := "/jobs/" + id
+	if r.PostFormValue("back") == "approvals" { // N382: cancelled from the approval request
+		back = "/approvals"
+	}
 	// N301: a cancel is a step-up action in the GUI (a sign-in within 5 minutes); the cancel itself is audited.
-	if !s.stepUp(w, r, "/jobs/"+id) {
+	if !s.stepUp(w, r, back) {
 		return
 	}
 	c := &jobs.Canceller{DB: s.DB, Signer: s.Signer, InstallationID: s.InstallationID, Now: s.Now}
@@ -367,20 +371,26 @@ func (s *Server) jobCancel(w http.ResponseWriter, r *http.Request) {
 	if o.Note != "" {
 		msg = "unchanged: " + o.Note
 	}
-	done(w, r, "/jobs/"+id, msg)
+	if back == "/approvals" {
+		msg = "job " + msg
+	}
+	done(w, r, back, msg)
 }
 
 // batchCancel cancels every job of a batch (N301; mmp-admin batch cancel, N296): step-up, audited (batch.cancel and
-// one job.state per job). back is the job page it came from.
+// one job.state per job). It goes back to where it came from: the batch page, a job page or the Approvals page.
 func (s *Server) batchCancel(w http.ResponseWriter, r *http.Request) {
 	if s.Signer == nil {
 		s.fail(w, r, http.StatusServiceUnavailable, errors.New("this server process has no job key (config keys.job)"))
 		return
 	}
 	id := r.PathValue("id")
-	back := "/jobs"
+	back := "/batches/" + id // N382: the batch has a page of its own
 	if j := r.PostFormValue("job"); ids.ValidUUIDv7(j) {
 		back = "/jobs/" + j
+	}
+	if r.PostFormValue("back") == "approvals" {
+		back = "/approvals"
 	}
 	if !s.stepUp(w, r, back) {
 		return
@@ -433,7 +443,7 @@ func (s *Server) approvalReview(w http.ResponseWriter, r *http.Request) {
 	}
 	label, labelBy := s.requestLabel(r.Context(), id)
 	s.render(w, r, "review", "Review "+shortID(id), "approvals", map[string]any{"ID": id, "Kind": kind, "Text": v.Render(s.now().Unix()), "Windows": wins,
-		"Label": label, "LabelBy": labelBy,
+		"Label": label, "LabelBy": labelBy, "NoCancel": s.noCancel(r, ""),
 		"Browser": browserAllowed(v, kind, origin), "Origin": origin, "Policy": v.Policy.PolicyVersion, "Mode": v.Policy.Mode,
 		"HasRole": v.HasRole(session(r).UserID, role), "Role": role})
 }

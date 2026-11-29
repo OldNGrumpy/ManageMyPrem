@@ -272,7 +272,7 @@ func (n *names) ref(r string) (string, string) {
 	case db.QueryRowContext(n.ctx, "SELECT purpose FROM standing_approvals WHERE standing_id = ?", r).Scan(&a) == nil:
 		name, href = "standing approval: "+a.String, "/standing/"+r
 	case db.QueryRowContext(n.ctx, "SELECT task_digest, count, label FROM batches WHERE batch_id = ?", r).Scan(&a, &b, &c) == nil:
-		name = "batch: " + n.s.taskName(n.ctx, a.String).Name + " on " + b.String + " devices"
+		name, href = "batch: "+n.s.taskName(n.ctx, a.String).Name+" on "+b.String+" devices", "/batches/"+r
 		if c.String != "" {
 			name = "batch: " + c.String
 		}
@@ -308,7 +308,7 @@ func (n *names) partOf(origin, originRef, createdBy, batch string) (text, href, 
 	if batch != "" {
 		var c int
 		n.s.DB.QueryRowContext(n.ctx, "SELECT count FROM batches WHERE batch_id = ?", batch).Scan(&c)
-		return "Batch of " + strconv.Itoa(c) + " jobs", "/jobs?batch=" + batch, ""
+		return "Batch of " + strconv.Itoa(c) + " jobs", "/batches/" + batch, ""
 	}
 	return "Single job", "", ""
 }

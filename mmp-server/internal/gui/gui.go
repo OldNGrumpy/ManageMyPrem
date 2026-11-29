@@ -438,6 +438,7 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("POST /jobs/new", s.wrap(rbac.Run, s.jobCreate))
 	m.HandleFunc("GET /jobs/{id}", s.wrap(rbac.Run, s.job))
 	m.HandleFunc("POST /jobs/{id}/cancel", s.wrap(rbac.Run, s.jobCancel))
+	m.HandleFunc("GET /batches/{id}", s.wrap(rbac.Run, s.batch))
 	m.HandleFunc("POST /batches/{id}/cancel", s.wrap(rbac.Run, s.batchCancel))
 	m.HandleFunc("GET /rollouts", s.wrap(rbac.Run, s.rolloutList))
 	m.HandleFunc("GET /rollouts/new", s.wrap(rbac.Run, s.rolloutNew))

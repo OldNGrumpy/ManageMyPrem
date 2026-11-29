@@ -139,6 +139,34 @@ with sync_playwright() as p:
     shot(page, "05f-job-labelled")
     page.goto(base + "/jobs")
     assert page.locator("table.jobs a.strong:has-text('Check uptime before the upgrade')").count() == 1
+    # N382: several devices make a batch, which has its own page with its jobs and the cancel; the request can
+    # also be cancelled on the Approvals page.
+    page.goto(base + "/jobs/new")
+    page.select_option("select[name=task]", conf["batch_task"])
+    page.fill("input[name=label]", "Scan both Windows hosts")
+    for host in ("WS2025-HOST", "WIN11-HOST"):
+        page.locator("label.pick", has_text=host).locator("input[name=device]").check()
+    assert page.inner_text("#listed-as") == "Scan both Windows hosts"
+    page.click("form.stack button[type=submit]")
+    page.wait_for_selector(".flash, .error", timeout=10000)
+    assert "/batches/" in page.url and "batch of" in page.inner_text(".flash"), page.inner_text("main")
+    assert page.inner_text("h1") == "Scan both Windows hosts"
+    assert page.locator("form[action$='/cancel'] button.danger").count() == 1
+    shot(page, "05g-batch")
+    batch_url = page.url.split("?")[0]
+    page.goto(base + "/approvals")
+    card = page.locator("article.req", has_text="Scan both Windows hosts")
+    assert card.count() == 1 and "not signed" in card.inner_text()
+    card.locator("details.cancel summary").click()
+    shot(page, "06b-approvals-cancel")
+    page.once("dialog", lambda d: d.accept())
+    card.locator("details.cancel input[name=reason]").fill("browser test")
+    card.locator("details.cancel button.danger").click()
+    page.wait_for_selector(".flash, .error", timeout=10000)
+    assert page.url.startswith(base + "/approvals") and "cancelled" in page.inner_text(".flash"), page.inner_text("main")
+    page.goto(batch_url)
+    assert "nothing left to cancel" in page.inner_text("main")
+
     # Search by name and by label; a whole ID goes straight to its page.
     page.goto(base + "/search?q=uptime")
     assert page.locator("table.hits a:has-text('Check uptime before the upgrade')").count() == 1
