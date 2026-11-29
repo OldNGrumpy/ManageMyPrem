@@ -119,7 +119,7 @@ RestartSec=5
 WantedBy=multi-user.target
 ```
 
-`mmp-worker.service` is the same with `worker` instead of `serve`. Then:
+`mmp-worker.service` is the same with `worker` instead of `serve`. Both run as root without sandboxing in this alpha (a known gap): give the server a host of its own. Then:
 
 ```sh
 systemctl daemon-reload && systemctl enable --now mmp-serve mmp-worker

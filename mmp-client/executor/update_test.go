@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -171,7 +172,9 @@ func TestClientUpdate(t *testing.T) {
 	if err != nil || auth.URL != url || auth.MaxBytes != MaxArtifactBytes || len(auth.AllowedOrigins) != 1 {
 		t.Fatalf("authorize: %+v %v", auth, err)
 	}
-	bad := filepath.Join(r.dir, "agent.bin")
+	r.x.AgentArtifactDir = filepath.Join(r.dir, "agent-artifacts")
+	os.MkdirAll(r.x.AgentArtifactDir, 0o700)
+	bad := filepath.Join(r.x.AgentArtifactDir, j.JobID+".bin")
 	os.WriteFile(bad, []byte("tampered"), 0o600)
 	if p, _ := r.x.ProvideArtifact(&ipc.ProvideArtifactReq{JobID: j.JobID, Path: bad}); p.Accepted || p.Refusal != "E_HASH_MISMATCH" {
 		t.Fatalf("tampered file: %+v", p)
@@ -294,5 +297,93 @@ func TestClientUpdateFailedState(t *testing.T) {
 	case <-sys.installed:
 	case <-time.After(10 * time.Second):
 		t.Fatal("recovery update not started")
+	}
+}
+
+// TestProvideArtifactPath (security review finding #1): provide_artifact reads only <AgentArtifactDir>/<job_id>.bin,
+// and only as a regular file with one link, reached without a symlink; nothing else is opened, so a named pipe or
+// UNC path from the agent never reaches the SYSTEM executor. No directory: refused.
+func TestProvideArtifactPath(t *testing.T) {
+	r := newRig(t)
+	r.approvalPolicy(1)
+	r.keepInstalled("0.6.9", 1)
+	sys := r.withUpdate(StagedFetcher{X: r.x})
+	r.x.Jobs.Staged = r.x.Staged
+	d := r.catalog(1, updateTask("0.7.1", 1))[0]
+	j, resp := r.approved(d)
+	if !resp.Accepted || resp.State != "queued" {
+		t.Fatalf("intake: %+v", resp)
+	}
+	time.Sleep(300 * time.Millisecond)
+	provide := func(path string) *ipc.ProvideArtifactResp {
+		t.Helper()
+		p, err := r.x.ProvideArtifact(&ipc.ProvideArtifactReq{JobID: j.JobID, Path: path})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	dir := filepath.Join(r.dir, "agent-artifacts")
+	os.MkdirAll(dir, 0o700)
+	want := filepath.Join(dir, j.JobID+".bin")
+	os.WriteFile(want, newPkg, 0o600)
+	if p := provide(want); p.Accepted || p.Refusal != "E_ARTIFACT" {
+		t.Fatalf("no AgentArtifactDir: %+v", p)
+	}
+	r.x.AgentArtifactDir = dir
+	elsewhere := filepath.Join(r.dir, "elsewhere.bin")
+	os.WriteFile(elsewhere, newPkg, 0o600)
+	for _, path := range []string{elsewhere, filepath.Join(dir, "other.bin"), filepath.Join(dir, "..", "elsewhere.bin"),
+		`\\.\pipe\x`, `\\attacker\share\x.bin`} {
+		if p := provide(path); p.Accepted || p.Refusal != "E_ARTIFACT" {
+			t.Fatalf("%s: %+v", path, p)
+		}
+	}
+	// The right name, but a symlink, a hard link or a FIFO: refused without reading.
+	os.Remove(want)
+	os.Symlink(elsewhere, want)
+	if p := provide(want); p.Accepted {
+		t.Fatalf("symlink accepted: %+v", p)
+	}
+	os.Remove(want)
+	os.Link(elsewhere, want)
+	if p := provide(want); p.Accepted {
+		t.Fatalf("hard link accepted: %+v", p)
+	}
+	os.Remove(want)
+	if err := syscall.Mkfifo(want, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan *ipc.ProvideArtifactResp, 1)
+	go func() { done <- provide(want) }()
+	select {
+	case p := <-done:
+		if p.Accepted {
+			t.Fatalf("fifo accepted: %+v", p)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("provide_artifact blocked on a FIFO")
+	}
+	// A symlinked artifacts directory: refused.
+	os.Remove(want)
+	real := filepath.Join(r.dir, "real")
+	os.MkdirAll(real, 0o700)
+	os.WriteFile(filepath.Join(real, j.JobID+".bin"), newPkg, 0o600)
+	link := filepath.Join(r.dir, "linked")
+	os.Symlink(real, link)
+	r.x.AgentArtifactDir = link
+	if p := provide(filepath.Join(link, j.JobID+".bin")); p.Accepted {
+		t.Fatalf("symlinked directory accepted: %+v", p)
+	}
+	select {
+	case <-sys.installed:
+		t.Fatal("installed from a refused artifact")
+	default:
+	}
+	// The real thing still works.
+	r.x.AgentArtifactDir = dir
+	os.WriteFile(want, newPkg, 0o600)
+	if p := provide(want); !p.Accepted {
+		t.Fatalf("agent's file refused: %+v", p)
 	}
 }

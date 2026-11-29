@@ -62,12 +62,29 @@ func (x *Executor) AuthorizeArtifact(req *ipc.AuthorizeArtifactReq) (*ipc.Author
 	return &ipc.AuthorizeArtifactResp{URL: want, AllowedOrigins: allowed, MaxBytes: MaxArtifactBytes, ExpiresAt: exp}, nil
 }
 
+// agentArtifactPath is the only file provide_artifact reads for a job: <AgentArtifactDir>/<job_id>.bin, the name the
+// agent downloads to. The path is built here, never taken from the agent: a path from the agent opened as SYSTEM
+// could be a named pipe or a UNC path, whose server would get the executor's token (security review finding #1).
+func (x *Executor) agentArtifactPath(jobID, given string) (string, bool) {
+	if x.AgentArtifactDir == "" {
+		return "", false
+	}
+	want := filepath.Join(x.AgentArtifactDir, jobID+".bin")
+	return want, samePath(filepath.Clean(given), want)
+}
+
 // ProvideArtifact is provide_artifact (4.4 step 4): the agent's file is copied into the executor's staging
-// directory first and only the copy is verified.
+// directory first and only the copy is verified. Only the agent's own download file is read (agentArtifactPath),
+// opened as a regular local file without following links (openAgentArtifact).
 func (x *Executor) ProvideArtifact(req *ipc.ProvideArtifactReq) (*ipc.ProvideArtifactResp, error) {
 	t, _, err := x.artifactJob(req.JobID)
 	if err != nil {
 		return nil, err
+	}
+	src, ok := x.agentArtifactPath(req.JobID, req.Path)
+	if !ok {
+		x.Log.Printf("provide_artifact %s: path %q refused (only %s)", req.JobID, req.Path, src)
+		return &ipc.ProvideArtifactResp{Refusal: "E_ARTIFACT"}, nil
 	}
 	sum, err := artifact.SHA256(t.Artifact)
 	if err != nil {
@@ -82,7 +99,7 @@ func (x *Executor) ProvideArtifact(req *ipc.ProvideArtifactReq) (*ipc.ProvideArt
 		return nil, err
 	}
 	dst := filepath.Join(dir, req.JobID+"."+ext)
-	if err := copyLimited(req.Path, dst+".part", MaxArtifactBytes); err != nil {
+	if err := copyLimited(src, dst+".part", MaxArtifactBytes); err != nil {
 		os.Remove(dst + ".part")
 		x.Log.Printf("provide_artifact %s: %v", req.JobID, err)
 		return &ipc.ProvideArtifactResp{Refusal: "E_ARTIFACT"}, nil
@@ -110,7 +127,7 @@ func (x *Executor) ProvideArtifact(req *ipc.ProvideArtifactReq) (*ipc.ProvideArt
 }
 
 func copyLimited(src, dst string, max int64) error {
-	in, err := os.Open(src)
+	in, err := openAgentArtifact(src)
 	if err != nil {
 		return err
 	}

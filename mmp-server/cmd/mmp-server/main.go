@@ -191,7 +191,7 @@ func main() {
 	logger.Printf("agent API on %s", ln.Addr())
 	// The device CA issues certificates at enrollment and renewal (5.1, 5.2). Without it on this node, enrollment
 	// and renewal are off here.
-	svc := &enroll.Service{DB: d}
+	svc := &enroll.Service{DB: d, InstallationID: cfg.InstallationID}
 	if cfg.TLS.PKIDir != "" {
 		if dca, err := ca.LoadAuthorityCredential(cfg.TLS.PKIDir, "device-ca", cfg.TLS.DeviceCAKeyCredential); err == nil {
 			svc.CA = dca
