@@ -90,30 +90,10 @@ func (s *Server) now() time.Time {
 }
 
 var funcs = template.FuncMap{
-	"ts": func(t int64) string {
-		if t == 0 {
-			return "-"
-		}
-		return time.Unix(t, 0).UTC().Format("2006-01-02 15:04 UTC")
-	},
-	"tsp": func(t *int64) string {
-		if t == nil || *t == 0 {
-			return "-"
-		}
-		return time.Unix(*t, 0).UTC().Format("2006-01-02 15:04 UTC")
-	},
 	"join":  strings.Join,
-	"short": func(s string) string { return shortID(s) },
 	"lower": strings.ToLower,
 	"add":   func(a, b int) int { return a + b },
 	"list":  func(a ...string) []string { return a },
-}
-
-func shortID(s string) string {
-	if len(s) > 13 {
-		return s[:13] + "…"
-	}
-	return s
 }
 
 // Init parses the templates; New calls it.
@@ -156,6 +136,7 @@ type Page struct {
 	Error   string
 	Version string
 	Can     map[string]bool // the user's permissions: approve, run, manage-users, manage-devices
+	Counts  map[string]int  // the sidebar's waiting counts: approvals, enrollment, alerts
 	Data    any
 }
 
@@ -293,6 +274,9 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, page, title, nav
 		s.DB.QueryRowContext(r.Context(), "SELECT display_name FROM users WHERE user_id = ?", se.UserID).Scan(&p.User)
 		for _, a := range []string{rbac.Approve, rbac.Run, rbac.ManageUsers, rbac.ManageDevices} {
 			p.Can[a] = s.can(r.Context(), se, a)
+		}
+		if p.Can[rbac.Run] && r.Header.Get("HX-Request") == "" {
+			p.Counts = s.navCounts(r.Context())
 		}
 	}
 	if page == "error" {
@@ -445,6 +429,7 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /resume/{id}", s.wrap("session", s.resumePage))
 	m.HandleFunc("POST /resume/{id}", s.wrap("session", s.resumeDo))
 	// Read (run, as the admin API)
+	m.HandleFunc("GET /search", s.wrap(rbac.Run, s.search))
 	m.HandleFunc("GET /devices", s.wrap(rbac.Run, s.devices))
 	m.HandleFunc("GET /devices/{id}", s.wrap(rbac.Run, s.device))
 	m.HandleFunc("GET /groups", s.wrap(rbac.Run, s.groups))

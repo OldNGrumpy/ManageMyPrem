@@ -104,6 +104,57 @@ with sync_playwright() as p:
     page.goto(base + "/jobs/new")
     assert bg(page.locator("label.pick").nth(0)) != bg(page.locator("label.pick").nth(1)), "no picker stripes"
 
+    # Names first: times are shown in the browser's time zone, with UTC (marked as UTC) on hover.
+    page.goto(base + "/jobs")
+    t0 = page.locator("table.jobs time.t").first
+    assert t0.get_attribute("data-local") == "1", "times aren't converted to local time"
+    assert "UTC" not in t0.inner_text(), t0.inner_text()
+    t0.hover()
+    tip = t0.evaluate("e => getComputedStyle(e, '::after').content")
+    assert tip.startswith('"UTC'), tip
+    print("time:", t0.inner_text(), "| hover:", tip)
+    shot(page, "05d-jobs-utc-hover")
+    assert "Times are in your browser" in page.inner_text("#tznote")
+    # IDs are short chips with the whole ID behind Copy.
+    chip = page.locator("table.jobs .idchip").first
+    assert len(chip.locator("button.copy").get_attribute("data-copy")) == 36
+    assert "…" in chip.inner_text()
+
+    # A labelled job through the form: the preview follows the label, the list shows it, the label is marked unsigned.
+    page.goto(base + "/jobs/new?device=" + conf["job_device"])
+    page.select_option("select[name=task]", conf["task"])
+    assert page.inner_text("#listed-as").endswith(" on ubuntu-host"), page.inner_text("#listed-as")
+    page.fill("input[name=label]", "Check uptime before the upgrade")
+    assert page.inner_text("#listed-as") == "Check uptime before the upgrade"
+    page.fill("input[name=not_before]", "2031-01-15T02:00")
+    assert page.inner_text("#nb-text").startswith("UTC "), page.inner_text("#nb-text")
+    assert len(page.input_value("input[name=not_before_utc]")) == 17
+    shot(page, "05e-job-new-label")
+    page.fill("input[name=not_before]", "")
+    page.click("form.stack button[type=submit]")
+    page.wait_for_selector(".flash, .error", timeout=10000)
+    assert "job created" in page.inner_text(".flash"), page.inner_text("main")
+    assert page.inner_text("h1") == "Check uptime before the upgrade"
+    assert "not signed" in page.inner_text(".titlebar .unsigned")
+    shot(page, "05f-job-labelled")
+    page.goto(base + "/jobs")
+    assert page.locator("table.jobs a.strong:has-text('Check uptime before the upgrade')").count() == 1
+    # Search by name and by label; a whole ID goes straight to its page.
+    page.goto(base + "/search?q=uptime")
+    assert page.locator("table.hits a:has-text('Check uptime before the upgrade')").count() == 1
+    assert page.locator("table.hits td.kind:has-text('Rollout')").count() == 1
+    shot(page, "21-search")
+    page.goto(base + "/search?q=" + conf["device"])
+    assert page.url == base + "/devices/" + conf["device"], page.url
+    page.goto(base + "/rollouts")
+    page.click("table a.strong")
+    page.wait_for_selector("h2:has-text('Rings')")
+    shot(page, "08b-rollout")
+    page.goto(base + "/schedules")
+    shot(page, "09-schedules")
+    page.goto(base + "/standing")
+    shot(page, "10b-standing-list")
+
     # A job through the form.
     page.goto(base + "/jobs/new?device=" + conf["job_device"])
     page.check("label.pick:has-text('rhel-host') input")
