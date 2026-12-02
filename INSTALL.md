@@ -166,6 +166,8 @@ Every signed object goes through one round: on the server, `mmp-admin export …
 
 3. Do the same for a BASELINE (`mmp-admin export baseline --class NAME=class.json`, signed by a root) and the first TASKs and CATALOG (`export task --manifest …`, `export catalog --add sha256:…`, signed by the catalog signer).
 
+   Later tasks can be written in the web GUI instead (Catalog › New task): it builds one signing request file for `mmp-sign` with the task and the catalog, and takes the signed file back (`docs/gui-builder.md`).
+
 ### 3.2 Approvers
 
 On the server:

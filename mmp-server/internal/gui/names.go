@@ -87,6 +87,8 @@ var states = map[string]stateInfo{
 	// standing approvals, alerts
 	"not_yet_valid": {"Not yet valid", "idle"}, "open": {"Open", "warn"}, "acknowledged": {"Acknowledged", "idle"},
 	"resolved": {"Resolved", "ok"},
+	// the builder's drafts and signing requests
+	"draft": {"Draft", "idle"}, "requested": {"Waiting for signature", "warn"}, "imported": {"Imported", "ok"},
 	// severities and log levels
 	"critical": {"Critical", "bad"}, "high": {"High", "bad"}, "error": {"Error", "bad"}, "warning": {"Warning", "warn"},
 	"info": {"Info", "info"}, "notice": {"Notice", "info"}, "debug": {"Debug", "idle"},

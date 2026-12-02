@@ -44,6 +44,8 @@ var RunTime = []TableGrant{
 	{Table: "auth_challenges", Insert: true, Delete: true, Update: []string{"nonce", "used_at"}},
 	{Table: "batch_proofs", Insert: true},
 	{Table: "batches", Insert: true, Update: []string{"state"}},
+	{Table: "builder_drafts", Insert: true, Update: []string{"add_to_catalog", "base_generation", "catalog_digest", "item_id", "name",
+		"object_digest", "outcome", "payload", "request", "state", "updated_at", "updated_by", "version"}},
 	{Table: "cancels", Insert: true, Update: []string{"last_sent_at"}},
 	{Table: "catalog_active", Insert: true},
 	{Table: "catalog_items", Insert: true, Update: []string{"first_generation"}},

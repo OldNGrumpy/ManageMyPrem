@@ -208,6 +208,23 @@
       listed();
     }
 
+    // The task form (builder): a parameter row shows the limit fields of its kind, and the task ID is suggested
+    // from the name while the ID is still empty.
+    document.querySelectorAll("select[data-param-kind]").forEach(function (sel) {
+      var fs = sel.closest("fieldset.param");
+      if (!fs) return;
+      sel.addEventListener("change", function () { fs.setAttribute("data-kind", sel.value); });
+    });
+    var tid = document.querySelector("input[data-suggest-from]");
+    if (tid && !tid.value) {
+      var src = document.getElementById(tid.getAttribute("data-suggest-from")), touched = false;
+      tid.addEventListener("input", function () { touched = true; });
+      if (src) src.addEventListener("input", function () {
+        if (touched) return;
+        tid.value = src.value.toLowerCase().replace(/[^a-z0-9]+/g, ".").replace(/^\.+|\.+$/g, "").slice(0, 64);
+      });
+    }
+
     document.querySelectorAll("form[data-confirm]").forEach(function (f) {
       f.addEventListener("submit", function (e) {
         if (!window.confirm(f.getAttribute("data-confirm"))) e.preventDefault();

@@ -3,7 +3,8 @@
 #
 # Headless Chromium run of the GUI for TestBrowser (browser_test.go): a CDP virtual authenticator holds the test
 # user's ES256 credential; the script signs in, opens every main page (a screenshot each), approves a job in the
-# browser, creates a job through the form, searches the logs with htmx and signs in with the fake OIDC provider. Any console error or CSP violation fails
+# browser, creates a job through the form, writes a task in the builder up to its signing request, searches the logs with
+# htmx and signs in with the fake OIDC provider. Any console error or CSP violation fails
 # the run. Usage: python3 -I browser.py CONF.json
 import json
 import sys
@@ -194,6 +195,39 @@ with sync_playwright() as p:
     print("job form:", page.url, page.inner_text(".flash, .error"))
     assert "job created" in page.inner_text(".flash")
     shot(page, "05b-job-created")
+
+    # The builder: a task written in the form, the summary, the signing request (ada signed in a moment ago, so no
+    # step-up). The kind select switches the limit fields in place (mmp.js); the task ID is suggested from the name.
+    page.goto(base + "/catalog")
+    page.click("text=New task")
+    page.wait_for_selector("#task-form")
+    page.fill("#name", "List a folder (Windows)")
+    assert page.input_value("#task_id") == "list.a.folder.windows", page.input_value("#task_id")
+    page.fill("#task_id", "lab.win.listdir")
+    page.fill("#body", "$p = $MMP.params.path\nGet-ChildItem -LiteralPath $p | ForEach-Object { $_.Name }\n")
+    page.click("button[name=add_param]")
+    page.wait_for_selector("#p0_name")
+    page.fill("#p0_name", "path")
+    assert page.is_visible("#p0_maxlen") and not page.is_visible("#p0_min")
+    page.select_option("#p0_kind", "number")
+    assert page.is_visible("#p0_min") and not page.is_visible("#p0_maxlen")
+    page.select_option("#p0_kind", "winpath")
+    page.fill("#p0_default", "C:\\")
+    shot(page, "22-task-draft")
+    page.click("button[name=do][value=request]")
+    page.wait_for_url("**/confirm")
+    assert "a Windows path" in page.inner_text("main") and "Get-ChildItem" in page.inner_text("pre")
+    shot(page, "23-task-confirm")
+    page.click("text=Create signing request")
+    page.wait_for_url("**/catalog/requests/**")
+    assert "mmp-sign sign --key KEY lab.win.listdir-1.0.0.mmpreq" in page.inner_text("pre.cmd")
+    with page.expect_download() as dl:
+        page.click("text=Download lab.win.listdir-1.0.0.mmpreq")
+    assert dl.value.suggested_filename == "lab.win.listdir-1.0.0.mmpreq", dl.value.suggested_filename
+    shot(page, "24-signing-request")
+    page.goto(base + "/catalog")
+    assert page.locator("td:has-text('Waiting for signature')").count() == 1
+    shot(page, "11b-catalog-drafts")
 
     # The hostile log text is shown as text, never run.
     page.goto(base + "/logs?text=not+markup")

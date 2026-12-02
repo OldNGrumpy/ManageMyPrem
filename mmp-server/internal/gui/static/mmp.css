@@ -185,3 +185,36 @@ dl.kvs dd { margin: 0; }
 table td.mono { overflow-wrap: anywhere; }
 details.cancel summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
 details.cancel form.filters { margin-top: 8px; }
+
+/* ---- The builder (1 Dec 2026): the task form, the summary and the signing request ---- */
+form.stack.wide { max-width: none; }
+form.stack h2 { margin: 14px 0 0; }
+form.stack .field.narrow { flex: 0 1 200px; max-width: 260px; }
+textarea.code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12.5px; line-height: 1.5; background: var(--pane); white-space: pre; overflow-x: auto; tab-size: 2; min-height: 220px; }
+.oslist { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 4px 18px; }
+.osrow { display: flex; align-items: center; gap: 8px; }
+.osrow label.check { flex: 0 0 110px; }
+.osrow input[type=text] { flex: 1; min-width: 0; }
+fieldset.param { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; margin: 0; display: grid; gap: 8px; }
+.prow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; }
+.prow > .field { flex: 1 1 110px; min-width: 0; }
+.prow > .field.grow { flex: 3 1 300px; }
+.prow > label.check, .prow > button { flex: none; }
+.prow.limits { align-items: flex-start; }
+.prow.limits > .field { flex: 0 1 220px; }
+/* A parameter shows the limit fields of its kind: data-kind is set by the server and, as the kind changes, by
+   mmp.js. Without script the fields follow at the next save. */
+fieldset.param[data-kind] .limits > .field { display: none; }
+fieldset.param[data-kind=text] .limits > .field.k-text, fieldset.param[data-kind=winpath] .limits > .field.k-winpath,
+fieldset.param[data-kind=linuxpath] .limits > .field.k-linuxpath, fieldset.param[data-kind=number] .limits > .field.k-number,
+fieldset.param[data-kind=choice] .limits > .field.k-choice, fieldset.param[data-kind=pattern] .limits > .field.k-pattern { display: flex; }
+label.pick.choice { border: 1px solid var(--line); border-radius: 5px; margin-bottom: 6px; }
+label.pick.choice:has(input:checked) { border-color: #13202A; box-shadow: inset 0 0 0 1px #13202A; }
+.formend { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 6px; }
+ul.checks { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 8px; }
+.aside form { margin-top: 16px; }
+pre.cmd { margin: 0; }
+form.upload { display: grid; gap: 6px; }
+form.upload label.name { font-weight: 600; }
+.outcome .btnrow { margin-top: 10px; }
+.error ul { margin: 6px 0 0; padding-left: 20px; }

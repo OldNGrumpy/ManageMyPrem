@@ -20,7 +20,7 @@
 <header>
   <a class="brand" href="/"><img src="/static/brand/managemyprem-lockup-reversed-352.png" width="176" height="36" alt="ManageMyPrem"></a>
   {{if .UserID}}{{if .Can.run}}<form class="search" method="get" action="/search" role="search"><label class="hide" for="q">Search</label><input id="q" type="search" name="q" placeholder="Find a device, job, rollout or schedule – by name or ID"></form>{{end}}
-  <span class="who">{{.User}} <span class="level" title="Sign-in level of this session: webauthn (security key or phishing-resistant provider) or totp (approve, manage-users and manage-devices are off)">{{.Level}}</span>
+  <span class="who">{{.User}} <span class="level" title="Sign-in level of this session: webauthn (security key or phishing-resistant provider) or totp (approve, manage-users, manage-devices and author are off)">{{.Level}}</span>
     <form method="post" action="/logout" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="quiet" type="submit">Sign out</button></form>
   </span>{{end}}
 </header>
@@ -38,6 +38,7 @@
   {{if .Can.run}}<div class="grp">Set up</div>
   {{if index .Can "manage-devices"}}<a href="/enrollment" class="{{if eq .Nav "enrollment"}}on{{end}}">Enrollment{{with index .Counts "enrollment"}} <span class="cnt">{{.}}</span>{{end}}</a>{{end}}
   <a href="/catalog" class="{{if eq .Nav "catalog"}}on{{end}}">Catalog</a>
+  {{if .Can.author}}<a href="/catalog/requests" class="{{if eq .Nav "requests"}}on{{end}}">Signing requests{{with index .Counts "requests"}} <span class="cnt">{{.}}</span>{{end}}</a>{{end}}
   <a href="/groups" class="{{if eq .Nav "groups"}}on{{end}}">Groups and settings</a>
   <a href="/trust" class="{{if eq .Nav "trust"}}on{{end}}">Trust</a>
   <div class="grp">Follow up</div>
@@ -68,3 +69,8 @@
 <td class="nowrap">{{ts .NotBefore}}</td><td title="{{.CreatedBy}}">{{if .CreatedByHref}}<a href="{{.CreatedByHref}}">{{.CreatedByName}}</a>{{else}}{{.CreatedByName}}{{end}}</td>
 <td class="nowrap">{{template "id" .ID}}</td></tr>
 {{else}}<tr><td colspan="7" class="muted">none</td></tr>{{end}}</tbody></table></div>{{end}}
+{{define "draftrows"}}<div class="scroll"><table><thead><tr><th>Name</th><th>State</th><th>Changed by</th><th>Changed</th><th></th></tr></thead><tbody>
+{{range .}}<tr><td><a class="strong" href="{{.Href}}">{{if .Catalog}}Add to the catalog: {{end}}{{.Title}}</a><div class="sub mono">{{.Item}} {{.Version}}</div></td>
+<td>{{template "pill" .State}}{{if .Outcome}}<div class="sub">{{.Outcome}}</div>{{end}}</td><td>{{.By}}</td><td class="nowrap">{{ts .At}}</td>
+<td class="nowrap"><a href="{{.Href}}">{{if eq .State "draft"}}Continue{{else if eq .State "requested"}}Open the request{{else}}Show{{end}}</a></td></tr>
+{{else}}<tr><td colspan="5" class="muted">none</td></tr>{{end}}</tbody></table></div>{{end}}

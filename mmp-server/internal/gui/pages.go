@@ -589,7 +589,9 @@ func (s *Server) catalogItem(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	mb, _ := json.MarshalIndent(pl, "", "  ")
-	s.render(w, r, "catalogitem", c.ID+" "+c.Version, "catalog", map[string]any{"C": c, "Manifest": string(mb), "Body": body})
+	script := c.Kind == "TASK" && pl["kind"] == "script"
+	s.render(w, r, "catalogitem", c.ID+" "+c.Version, "catalog", map[string]any{"C": c, "Manifest": string(mb), "Body": body,
+		"CanCopy": script, "CanActivate": c.Kind == "TASK" && !c.Active})
 }
 
 type trustRow struct {

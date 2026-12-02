@@ -943,7 +943,11 @@ func (s *Server) catalog(w http.ResponseWriter, r *http.Request) {
 	for i := range out {
 		out[i].Name = s.taskName(r.Context(), out[i].Digest).Name
 	}
-	s.render(w, r, "catalog", "Catalog", "catalog", out)
+	data := map[string]any{"Items": out}
+	if s.canAuthor(r) {
+		data["Drafts"] = s.draftRows(r)
+	}
+	s.render(w, r, "catalog", "Catalog", "catalog", data)
 }
 
 // ---- search

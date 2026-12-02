@@ -13,7 +13,7 @@
 // __Host-mmp_session cookie (Secure, HttpOnly, SameSite=Strict), ended after 15 idle minutes or 8 hours (8.1).
 // Every state-changing request needs the CSRF token (double submit: the __Host-mmp_csrf cookie and the form field
 // or X-CSRF-Token header) and a same-origin Origin header. Step-up (a WebAuthn-level sign-in within 5 minutes) guards
-// user administration and trust exports. Approvals in the browser follow the POLICY: only kinds whose
+// user administration, trust exports and the builder's signing requests and uploads (builder.go). Approvals in the browser follow the POLICY: only kinds whose
 // approval_rules.allowed lists "browser" with this origin (simple mode; hardened mode allows mmp-approve only).
 // The GUI holds no trust root or catalog key: trust objects are exported as drafts for mmp-sign.
 package gui
@@ -135,8 +135,8 @@ type Page struct {
 	Flash   string
 	Error   string
 	Version string
-	Can     map[string]bool // the user's permissions: approve, run, manage-users, manage-devices
-	Counts  map[string]int  // the sidebar's waiting counts: approvals, enrollment, alerts
+	Can     map[string]bool // the user's permissions: approve, run, manage-users, manage-devices, author
+	Counts  map[string]int  // the sidebar's waiting counts: approvals, enrollment, alerts, requests
 	Data    any
 }
 
@@ -272,11 +272,14 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, page, title, nav
 		p.UserID = se.UserID
 		p.Level = se.AuthLevel
 		s.DB.QueryRowContext(r.Context(), "SELECT display_name FROM users WHERE user_id = ?", se.UserID).Scan(&p.User)
-		for _, a := range []string{rbac.Approve, rbac.Run, rbac.ManageUsers, rbac.ManageDevices} {
+		for _, a := range []string{rbac.Approve, rbac.Run, rbac.ManageUsers, rbac.ManageDevices, rbac.Author} {
 			p.Can[a] = s.can(r.Context(), se, a)
 		}
 		if p.Can[rbac.Run] && r.Header.Get("HX-Request") == "" {
 			p.Counts = s.navCounts(r.Context())
+			if p.Can[rbac.Author] {
+				p.Counts["requests"] = s.builder().OpenRequests(r.Context())
+			}
 		}
 	}
 	if page == "error" {
@@ -451,6 +454,19 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /standing/{id}", s.wrap(rbac.Run, s.standing))
 	m.HandleFunc("GET /catalog", s.wrap(rbac.Run, s.catalog))
 	m.HandleFunc("GET /catalog/{digest}", s.wrap(rbac.Run, s.catalogItem))
+	// The builder (author; a request and an upload also need a step-up)
+	m.HandleFunc("POST /catalog/drafts", s.wrap(rbac.Author, s.draftNew))
+	m.HandleFunc("GET /catalog/drafts/{id}", s.wrap(rbac.Author, s.draftEdit))
+	m.HandleFunc("POST /catalog/drafts/{id}", s.wrap(rbac.Author, s.draftSave))
+	m.HandleFunc("POST /catalog/drafts/{id}/discard", s.wrap(rbac.Author, s.draftDiscard))
+	m.HandleFunc("GET /catalog/drafts/{id}/confirm", s.wrap(rbac.Author, s.draftConfirm))
+	m.HandleFunc("POST /catalog/drafts/{id}/request", s.wrap(rbac.Author, s.draftRequest))
+	m.HandleFunc("POST /catalog/activate/{digest}", s.wrap(rbac.Author, s.catalogActivate))
+	m.HandleFunc("GET /catalog/requests", s.wrap(rbac.Author, s.requestList))
+	m.HandleFunc("GET /catalog/requests/{id}", s.wrap(rbac.Author, s.requestPage))
+	m.HandleFunc("GET /catalog/requests/{id}/file", s.wrap(rbac.Author, s.requestFile))
+	m.HandleFunc("POST /catalog/requests/{id}/reopen", s.wrap(rbac.Author, s.requestReopen))
+	m.HandleFunc("POST /catalog/requests/{id}/upload", s.wrap(rbac.Author, s.requestUpload))
 	m.HandleFunc("GET /trust", s.wrap(rbac.Run, s.trust))
 	m.HandleFunc("GET /logs", s.wrap(rbac.Run, s.logs))
 	m.HandleFunc("GET /alerts", s.wrap(rbac.Run, s.alerts))
