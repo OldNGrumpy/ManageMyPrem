@@ -98,6 +98,7 @@ var RunTime = []TableGrant{
 	{Table: "sessions", Insert: true, Delete: true, Update: []string{"last_seen_at"}},
 	{Table: "standing_approvals", Insert: true, Update: []string{"activated_at", "approvers", "envelope", "revoked_at", "revoked_by", "state"}},
 	{Table: "status_reports", Insert: true},
+	{Table: "task_replacement_jobs", Insert: true},
 	{Table: "task_replacements", Insert: true, Update: []string{"applied_at", "state", "summary"}},
 	{Table: "trust_objects", Insert: true},
 	{Table: "users", Insert: true, Delete: true, Update: []string{"last_seen_at", "review_flag", "state"}},

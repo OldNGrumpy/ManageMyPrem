@@ -273,3 +273,98 @@ func TestApplyNeedsKey(t *testing.T) {
 		t.Fatal("Apply without a key")
 	}
 }
+
+// N389 (lab 5 Dec): the schedule's jobs were on the device (delivered/queued), so at the import they went to
+// cancel_pending, not cancelled. The moved schedule must still plan every occurrence again at once with the new
+// version; and when the follow-up runs without the scheduler (the worker's path), the next tick must do it. Never a
+// second job of the same digest for one occurrence and device; an ordinary cancel still ends the occurrence.
+func TestReplanCancelPending(t *testing.T) {
+	for _, withEngine := range []bool{true, false} {
+		t.Run(fmt.Sprintf("engine=%v", withEngine), func(t *testing.T) {
+			f := fixture.New(t, listTask("1.0.0"))
+			r := &rig{t: t, f: f, ctx: context.Background(), gen: 1, cat: []string{f.Tasks["lab.uptime"], f.Tasks["lab.list"]}}
+			ctx, v1 := r.ctx, f.Tasks["lab.list"]
+			eng := &scheduler.Engine{DB: f.DB, Creator: f.Creator, Now: time.Now}
+			ap := &replace.Applier{DB: f.DB, Canceller: &jobs.Canceller{DB: f.DB, Signer: f.JobKey, InstallationID: f.Installation, Now: time.Now}}
+			if withEngine {
+				ap.Engine = eng
+			}
+			at := time.Now().UTC().Add(10 * time.Minute)
+			s, err := scheduler.Put(ctx, f.DB, scheduler.Schedule{Name: "nightly", TaskDigest: v1, RRule: fmt.Sprintf("FREQ=DAILY;BYHOUR=%d;BYMINUTE=%d", at.Hour(), at.Minute()),
+				Rule: settings.Rule{DeviceIDs: []string{f.DeviceID}}}, "user:test")
+			if err != nil {
+				t.Fatal(err)
+			}
+			k, err := eng.Tick(ctx)
+			if err != nil || k < 2 {
+				t.Fatalf("tick: %d %v (want at least 2 occurrences)", k, err)
+			}
+			// On the device: the first delivered, the others queued. One queued job is cancelled by an admin first:
+			// its occurrence is done and must stay done.
+			var ids []string
+			rows, _ := f.DB.Query("SELECT job_id FROM jobs WHERE task_digest = ? ORDER BY not_before", v1)
+			for rows.Next() {
+				var id string
+				rows.Scan(&id)
+				ids = append(ids, id)
+			}
+			rows.Close()
+			f.DB.Exec("UPDATE jobs SET state = 'queued' WHERE task_digest = ?", v1)
+			f.DB.Exec("UPDATE jobs SET state = 'delivered' WHERE job_id = ?", ids[0])
+			if _, err := ap.Canceller.CancelJobs(ctx, []string{ids[len(ids)-1]}, "user:test", "not wanted"); err != nil {
+				t.Fatal(err)
+			}
+			f.DB.Exec("UPDATE jobs SET state = 'cancelled' WHERE job_id = ?", ids[len(ids)-1]) // the device confirmed
+			v2t := listTask("1.0.1")
+			_, v2pre, _ := f.Keys.Task(v2t)
+			p, err := replace.Inspect(ctx, f.DB, v1, v2pre, &v2t)
+			if err != nil {
+				t.Fatal(err)
+			}
+			v2, _ := r.replaceWith(v2t, v1, replace.DefaultMoves(v1, p))
+			o, err := ap.Apply(ctx, "user:test")
+			if err != nil || len(o.Moved) != 1 || o.Cancelled != k-1 {
+				t.Fatalf("apply: %v %+v", err, o)
+			}
+			if n := r.count("SELECT COUNT(*) FROM jobs WHERE task_digest = ? AND state = 'cancel_pending'", v1); n != k-1 {
+				t.Fatalf("%d old jobs cancel_pending, want %d", n, k-1)
+			}
+			want := 0
+			if withEngine {
+				want = k - 1
+				if o.Planned != want || !strings.Contains(o.Sentence(), fmt.Sprintf("(%d job(s) planned again)", want)) {
+					t.Fatalf("planned at the import: %d, want %d: %s", o.Planned, want, o.Sentence())
+				}
+			}
+			live := func() int {
+				return r.count("SELECT COUNT(*) FROM jobs WHERE task_digest = ? AND state IN ('ready', 'delivered', 'queued')", v2)
+			}
+			if live() != want {
+				t.Fatalf("%d live 1.0.1 jobs after the import, want %d", live(), want)
+			}
+			// The worker's tick (the devices haven't confirmed yet): plans what the import didn't, never twice.
+			eng.Tick(ctx)
+			eng.Tick(ctx)
+			if live() != k-1 {
+				t.Fatalf("%d live 1.0.1 jobs after the ticks, want %d (the admin-cancelled occurrence stays done)", live(), k-1)
+			}
+			// The devices confirm the cancels; ticks still add nothing.
+			f.DB.Exec("UPDATE jobs SET state = 'cancelled' WHERE task_digest = ? AND state = 'cancel_pending'", v1)
+			if n, _ := eng.Tick(ctx); n != 0 || live() != k-1 {
+				t.Fatalf("after the confirmations: tick created %d, %d live", n, live())
+			}
+			if n := r.count(`SELECT COUNT(*) FROM (SELECT device_id, SUBSTRING_INDEX(origin_ref, ':', 3) occ, task_digest FROM jobs WHERE origin = 'schedule'
+				AND origin_ref LIKE ? GROUP BY 1, 2, 3 HAVING COUNT(*) > 1) x`, "schedule:"+s.ID+":%"); n != 0 {
+				t.Fatalf("%d occurrences with two jobs of the same digest", n)
+			}
+			// An ordinary cancel of a 1.0.1 job ends its occurrence too.
+			var j string
+			f.DB.QueryRow("SELECT job_id FROM jobs WHERE task_digest = ? AND state IN ('ready', 'queued') LIMIT 1", v2).Scan(&j)
+			ap.Canceller.CancelJobs(ctx, []string{j}, "user:test", "not wanted")
+			f.DB.Exec("UPDATE jobs SET state = 'cancelled' WHERE job_id = ?", j)
+			if n, _ := eng.Tick(ctx); n != 0 {
+				t.Fatalf("an ordinary cancel was planned again (%d)", n)
+			}
+		})
+	}
+}

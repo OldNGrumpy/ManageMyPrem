@@ -626,6 +626,11 @@ func (a *Applier) applyOne(ctx context.Context, tx *sql.Tx, p pendingRow, actor 
 		for _, o := range res {
 			if o.To != o.From {
 				out.Cancelled++
+				// N389: remembered, so that the scheduler plans the occurrence again (also while cancel_pending).
+				if _, err := tx.ExecContext(ctx, `INSERT IGNORE INTO task_replacement_jobs (job_id, generation, old_digest, created_at)
+					VALUES (?, ?, ?, UTC_TIMESTAMP(6))`, o.JobID, p.gen, p.old); err != nil {
+					return nil, nil, err
+				}
 			}
 		}
 		// A batch (or a rollout ring's batch) waiting for its approval with nothing left to approve leaves the inbox.

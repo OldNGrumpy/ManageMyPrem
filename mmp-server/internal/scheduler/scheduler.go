@@ -248,39 +248,41 @@ func (e *Engine) runAndRecord(ctx context.Context, s Schedule, bl *payload.Basel
 	return n
 }
 
-// occurrenceRef is the origin_ref of a schedule's job for one occurrence and device, or "" when the occurrence has a
-// job already. The first job of an occurrence has schedule:<id>:<unix time>. When that job was of a task version a
-// catalog replaced and was cancelled (N385), the occurrence is planned again with the schedule's current version
-// under schedule:<id>:<unix time>:<12 hex digits of the digest> (uq_origin allows one job per origin_ref).
+// occurrenceRef is the origin_ref of a schedule's job for one occurrence and device, or "" when the occurrence has
+// its job. The first job of an occurrence has schedule:<id>:<unix time>. When every job of the occurrence was
+// cancelled by the follow-up of a replaced task version (N385; listed in task_replacement_jobs, N389), also while
+// its device hasn't confirmed the CANCEL yet (cancel_pending: the device refuses the inactive old version anyway),
+// the occurrence is planned again with the schedule's current version under
+// schedule:<id>:<unix time>:<12 hex digits of the digest> (uq_origin allows one job per origin_ref). A job of the
+// schedule's current digest, a job cancelled for another reason, or one that ran ("came too late") ends the
+// occurrence: never a second job of the same digest for one occurrence and device.
 func (e *Engine) occurrenceRef(ctx context.Context, s Schedule, occ int64, dev string) (string, error) {
 	ref := fmt.Sprintf("schedule:%s:%d", s.ID, occ)
-	var digest, state string
-	err := e.DB.QueryRowContext(ctx, "SELECT task_digest, state FROM jobs WHERE origin = 'schedule' AND origin_ref = ? AND device_id = ?", ref, dev).Scan(&digest, &state)
-	if errors.Is(err, sql.ErrNoRows) {
-		return ref, nil
-	}
+	rows, err := e.DB.QueryContext(ctx, `SELECT j.task_digest, j.state, r.job_id IS NOT NULL FROM jobs j LEFT JOIN task_replacement_jobs r ON r.job_id = j.job_id
+		WHERE j.origin = 'schedule' AND j.device_id = ? AND (j.origin_ref = ? OR j.origin_ref LIKE ?)`, dev, ref, ref+":%")
 	if err != nil {
 		return "", err
 	}
-	if state != "cancelled" || digest == s.TaskDigest {
-		return "", nil
+	defer rows.Close()
+	n := 0
+	for rows.Next() {
+		var digest, state string
+		var replaced bool
+		if err := rows.Scan(&digest, &state, &replaced); err != nil {
+			return "", err
+		}
+		n++
+		if digest == s.TaskDigest || !replaced || (state != "cancelled" && state != "cancel_pending") {
+			return "", nil
+		}
 	}
-	var replaced int
-	if err := e.DB.QueryRowContext(ctx, "SELECT COUNT(*) FROM task_replacements WHERE old_digest = ? AND state = 'done'", digest).Scan(&replaced); err != nil {
+	if err := rows.Err(); err != nil {
 		return "", err
 	}
-	if replaced == 0 {
-		return "", nil // cancelled for another reason: the occurrence is done
+	if n == 0 {
+		return ref, nil
 	}
-	ref += ":" + ShortDigest(s.TaskDigest)
-	var n int
-	if err := e.DB.QueryRowContext(ctx, "SELECT COUNT(*) FROM jobs WHERE origin = 'schedule' AND origin_ref = ? AND device_id = ?", ref, dev).Scan(&n); err != nil {
-		return "", err
-	}
-	if n > 0 {
-		return "", nil
-	}
-	return ref, nil
+	return ref + ":" + ShortDigest(s.TaskDigest), nil
 }
 
 // ShortDigest is the first 12 hex digits of a sha256:… digest.
