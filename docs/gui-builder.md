@@ -1,6 +1,6 @@
 # The builder: tasks written in the GUI, signed with mmp-sign
 
-Decided on 1 Dec 2026 from a mockup; steps 1 and 2 of the plan are built (the task form and the signing round, N384), and step 3 (replacing a task version: schedules move, old jobs are cancelled, N385, server 0.15.0-alpha.4).
+Decided on 1 Dec 2026 from a mockup; steps 1 and 2 of the plan are built (the task form and the signing round, N384), and step 3 (replacing a task version: schedules move, old jobs are cancelled, N385, server 0.15.0-alpha.4; N386 and N387 to confirm, N388 backlog).
 
 Before the builder a new task took a manifest file, a script file, a copy to the server and two rounds of `mmp-admin export`, `mmp-sign sign` and `mmp-admin import` (the TASK, then the CATALOG). That route still works. The builder is the same round with a form in front and one file each way.
 
@@ -52,6 +52,8 @@ The import of a CATALOG notes, in its own transaction, every TASK version the pr
 3. A rollout of the old version that hasn't ended is paused (audited, with the reason in its last error) and its jobs that haven't started are cancelled, reboot follow-ups included. The rollout engine counts a cancelled job's device as excluded, not bad, so nothing stops; a paused rollout creates no next ring, and resume is refused while its task is out of the catalog. Abort it and start a rollout of the new version.
 4. After the commit the moved schedules plan at once with the new version (`schedule.replan`, the jobs' own `job.create` rows): standing-mode schedules get ready jobs if the standing approval covers the new version, the others jobs that wait for approval as usual. An occurrence whose job was cancelled this way is planned under `schedule:<id>:<time>:<12 hex digits of the new digest>` (one job per origin_ref). An occurrence whose old job was on the device (cancel_pending) is planned on the first scheduler tick after the device confirmed the cancel; if the job had started ("came too late"), the occurrence is done.
 5. `catalog.replace` records the whole follow-up.
+
+Decided while building, to be confirmed: N386 (a rollout of the replaced version is paused, not aborted) and N387 (a catalog not made by the builder moves no schedule; a catalog-only request moves every schedule that can move; ticks are fixed when the request is built). Backlog: N388 (a schedule left on a version that is out of the catalog still records one problem per occurrence on every tick).
 
 A declined catalog (the task signed, the catalog not) imports no CATALOG, so nothing moves or is cancelled. An out-of-date request's catalog is refused at import: the same. A catalog not made by the builder (`mmp-admin import`) moves no schedule: nobody ticked one. Its schedules keep the old version and raise `schedule_task_inactive`; the old version's jobs are cancelled and its rollouts paused as above.
 
