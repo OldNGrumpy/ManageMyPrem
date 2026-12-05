@@ -14,7 +14,10 @@ import (
 
 	"mmp/common/payload"
 	"mmp/server/internal/builder"
+	"mmp/server/internal/jobs"
 	"mmp/server/internal/rbac"
+	"mmp/server/internal/replace"
+	"mmp/server/internal/scheduler"
 	"mmp/server/internal/signreq"
 )
 
@@ -25,7 +28,13 @@ import (
 // accepted by a device until the catalog signers' signatures verify at import.
 
 func (s *Server) builder() *builder.Service {
-	return &builder.Service{DB: s.DB, InstallationID: s.InstallationID, TrustRoots: s.TrustRoots, Now: s.now}
+	b := &builder.Service{DB: s.DB, InstallationID: s.InstallationID, TrustRoots: s.TrustRoots, Now: s.now}
+	if s.Signer != nil { // the follow-up of a catalog import cancels with the job key and plans schedules again (N385)
+		c := &jobs.Creator{DB: s.DB, Signer: s.Signer, InstallationID: s.InstallationID, Now: s.now}
+		b.Replace = &replace.Applier{DB: s.DB, Canceller: &jobs.Canceller{DB: s.DB, Signer: s.Signer, InstallationID: s.InstallationID, Now: s.now},
+			Engine: &scheduler.Engine{DB: s.DB, Creator: c, Now: s.now, Log: s.Log}, Log: s.Log}
+	}
+	return b
 }
 
 var (
@@ -239,7 +248,18 @@ func (s *Server) draftRequest(w http.ResponseWriter, r *http.Request) {
 	if !s.stepUp(w, r, "/catalog/drafts/"+id+"/confirm") {
 		return
 	}
-	if err := s.builder().Request(r.Context(), id, actor(r)); err != nil {
+	// The summary page's tick boxes (N385): schedules to move to the new version at import. They travel in the form,
+	// so a step-up keeps them (the pending action stores the form's values).
+	var ticked map[string]bool
+	if r.PostFormValue("moves_shown") == "1" {
+		ticked = map[string]bool{}
+		for _, id := range r.PostForm["move"] {
+			if draftID.MatchString(id) {
+				ticked[id] = true
+			}
+		}
+	}
+	if err := s.builder().Request(r.Context(), id, actor(r), ticked); err != nil {
 		s.builderFail(w, r, err)
 		return
 	}

@@ -229,6 +229,20 @@ with sync_playwright() as p:
     assert page.locator("td:has-text('Waiting for signature')").count() == 1
     shot(page, "11b-catalog-drafts")
 
+    # Builder step 3 (N385): a new version of a task two schedules use. The summary page ticks the schedule that can
+    # move and greys out the one whose standing approval lists only the old digest, with the reason.
+    page.goto(base + "/catalog/" + conf["batch_task"])
+    page.click("text=New version from this")
+    page.wait_for_selector("#task-form")
+    page.click("button[name=do][value=request]")
+    page.wait_for_url("**/confirm")
+    box = page.locator("section.replbox")
+    assert "leaves the catalog" in box.inner_text()
+    assert page.is_checked("label.check:has-text('windows-wua-scan ') input[name=move]")
+    assert page.is_disabled("label.check.off:has-text('win11-scan-pinned') input[name=move]")
+    assert "lists only the old version" in box.inner_text(), box.inner_text()
+    shot(page, "23b-task-confirm-replace")
+
     # The hostile log text is shown as text, never run.
     page.goto(base + "/logs?text=not+markup")
     assert page.locator("#results td:has-text('<script>alert')").count() == 1

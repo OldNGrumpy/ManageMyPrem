@@ -1,6 +1,6 @@
 # The builder: tasks written in the GUI, signed with mmp-sign
 
-Decided on 1 Dec 2026 from a mockup; steps 1 and 2 of the plan are built (the task form and the signing round). No N-numbers are assigned yet.
+Decided on 1 Dec 2026 from a mockup; steps 1 and 2 of the plan are built (the task form and the signing round, N384), and step 3 (replacing a task version: schedules move, old jobs are cancelled, N385, server 0.15.0-alpha.4).
 
 Before the builder a new task took a manifest file, a script file, a copy to the server and two rounds of `mmp-admin export`, `mmp-sign sign` and `mmp-admin import` (the TASK, then the CATALOG). That route still works. The builder is the same round with a form in front and one file each way.
 
@@ -27,15 +27,33 @@ A task that was signed without the catalog is imported as "Not active". **Add to
 
 A request's CATALOG draft has the next generation number. If another catalog is imported first, the number is taken and the import would refuse the request's catalog. The request page says so; "Cancel the request and edit the draft" turns it back into a draft, and a new request is built on the newest catalog. If the signed file of an out-of-date request is uploaded anyway, the task is imported and the catalog refused; the task can then be added to the catalog from its page.
 
-## A new version replaces the old one
+## A new version replaces the old one (step 3, N385)
 
-With the box ticked, the request's catalog takes the task's other active versions out (decided 1 Dec). Jobs of a version that isn't in the newest catalog can't be created, so:
+With the box ticked, the request's catalog takes the task's other active versions out (decided 1 Dec). Devices refuse a task that isn't in their newest catalog when a job starts (E_TASK_UNKNOWN), and schedules create jobs up to a device's `max_advance_s` ahead, so the import of such a catalog is followed up by the server (decided 4 Dec).
 
-- a schedule that uses the old version stops creating jobs until it is pointed at the new one (`mmp-admin schedule put`);
-- a rollout of the old version that hasn't ended gets its remaining rings refused;
-- a standing approval that lists task digests doesn't cover the new version.
+### The summary page
 
-The form and the summary page name the schedules and rollouts that use the version being replaced. Moving the schedules along from the form is step 3 of the plan and not built.
+For each version the request replaces, the summary page ("Create signing request") shows:
+
+- every schedule that uses it, with a tick box "move to the new version when the catalog is imported", ticked by default, and how many of its jobs haven't started;
+- a schedule that can't move with its box unticked and greyed out, the reason and what to do. It can't move when its parameters don't validate against the new version's parameter spec (an unknown or missing required parameter, a value outside the new rule), or, with a standing approval, when the approval lists only the old version's digest (or doesn't name the task), its `param_constraints` don't narrow the new version's spec, or the schedule's parameters are outside them. The fix is a new standing approval (`mmp-admin standing create`, signed with mmp-approve) or new parameters (`mmp-admin schedule put`), then `schedule put` onto the new version;
+- the standing approvals that cover the old version, and whether they cover the new one;
+- the old version's other jobs that haven't started (one-off jobs, batches): they are cancelled, so they can be created again;
+- rollouts of the old version that haven't ended (a warning, see below).
+
+The choices are posted with "Create signing request" and kept with the request (`builder_drafts.schedule_moves`); they survive a step-up. They are server-side data: nothing that is signed changes. A forged tick for a schedule that can't move is ignored. The request page lists the choices. A catalog-only request ("Add to the catalog") has no summary page: every schedule that can move, moves.
+
+### At the import
+
+The import of a CATALOG notes, in its own transaction, every TASK version the previous catalog had active and the new one doesn't (`task_replacements`, migration 0021), whatever path imported it: the builder's upload, `mmp-admin import`, the admin API. The follow-up (package `replace`) runs right after the import where the job key is at hand (the builder's upload in the GUI, `mmp-admin import`) and otherwise on the worker's next tick, one transaction per replaced version:
+
+1. Ticked schedules that still can move get the new task digest (`schedule.move`). Any other schedule of the old version keeps it, gets the reason in its last problems and raises the alert `schedule_task_inactive` (audit `schedule.task_inactive`). The Schedules page marks it "Task not in the catalog"; `mmp-admin schedule put` onto an active version resolves the alert.
+2. Every job of the old version that hasn't started is cancelled with the existing cancel machinery, reason "task version replaced by <new digest>": draft, awaiting approval and ready at once; delivered and queued with a CANCEL signed with the job key (they wait in cancel_pending for the device). A batch waiting for its approval with nothing left to approve leaves the inbox. Jobs that started run on.
+3. A rollout of the old version that hasn't ended is paused (audited, with the reason in its last error) and its jobs that haven't started are cancelled, reboot follow-ups included. The rollout engine counts a cancelled job's device as excluded, not bad, so nothing stops; a paused rollout creates no next ring, and resume is refused while its task is out of the catalog. Abort it and start a rollout of the new version.
+4. After the commit the moved schedules plan at once with the new version (`schedule.replan`, the jobs' own `job.create` rows): standing-mode schedules get ready jobs if the standing approval covers the new version, the others jobs that wait for approval as usual. An occurrence whose job was cancelled this way is planned under `schedule:<id>:<time>:<12 hex digits of the new digest>` (one job per origin_ref). An occurrence whose old job was on the device (cancel_pending) is planned on the first scheduler tick after the device confirmed the cancel; if the job had started ("came too late"), the occurrence is done.
+5. `catalog.replace` records the whole follow-up.
+
+A declined catalog (the task signed, the catalog not) imports no CATALOG, so nothing moves or is cancelled. An out-of-date request's catalog is refused at import: the same. A catalog not made by the builder (`mmp-admin import`) moves no schedule: nobody ticked one. Its schedules keep the old version and raise `schedule_task_inactive`; the old version's jobs are cancelled and its rollouts paused as above.
 
 ## Files
 
@@ -45,16 +63,17 @@ The form and the summary page name the schedules and rollouts that use the versi
 ## Where it is
 
 - `mmp-server/internal/builder`: the form (`form.go`), drafts, checks, requests and the upload (`builder.go`).
+- `mmp-server/internal/replace`: step 3: can a schedule move (`Decide`), the summary page's preview (`Inspect`), the follow-up of an import (`Applier`). `internal/publish` notes replaced versions at import; the worker (`cmd/mmp-server`) and `mmp-admin import` run the follow-up.
 - `mmp-server/internal/signreq`: the two file formats and `Attach`.
 - `mmp-server/cmd/mmp-sign/request.go`: `mmp-sign review|sign` on a request file.
 - `mmp-server/internal/export`: `CatalogWith` (a catalog draft that lists an item of the same request).
 - `mmp-server/internal/gui/builder.go` and the templates `taskdraft`, `taskconfirm`, `sigrequest`, `sigrequests`; the Catalog page and the task page have the buttons.
-- Tests: `internal/builder` (the round with the real `mmp-sign` binary: two prompts, a declined catalog, replace, the catalog-only request, refused uploads, an out-of-date request), `internal/gui` `TestBuilderFlow` and `TestBuilderCSRF`, and `TestBrowser` (the form in Chromium up to the request file).
+- Tests: `internal/builder` (the round with the real `mmp-sign` binary: two prompts, a declined catalog that moves nothing, replace, the catalog-only request that moves a schedule, refused uploads, an out-of-date request), `internal/replace` (`TestDecide`, and `TestApply` on MariaDB: moved, kept and can't-move schedules, cancelled jobs with a signed CANCEL, re-planned jobs, a paused rollout whose device is excluded, audit rows, a catalog not made by the builder), `internal/gui` `TestBuilderFlow`, `TestBuilderCSRF` and `TestBuilderReplace`, and `TestBrowser` (the form in Chromium up to the request file, and the summary page of a replacing version).
 
 ## Not done
 
 - Configuration items in the builder (step 4); `mmp-admin export config-item` is the route for them.
-- Moving schedules to the new version from the form, and the affected standing approvals (step 3).
 - `mmp-sign` fetching open requests from the server (step B).
 - Built-in tasks, artifact tasks, a sandbox profile and list parameters can't be written in the form. A copy keeps a sandbox profile and list parameters as they are.
-- After the upgrade, re-apply the database grants (`mmp-admin db grants`): the run-time account needs its grants on `builder_drafts`.
+- After the upgrade, re-apply the database grants (`mmp-admin db grants`): the run-time account needs its grants on `builder_drafts` (and, from 0.15.0-alpha.4, `task_replacements` and `builder_drafts.schedule_moves`).
+- The tick boxes are fixed when the request is built; to change them, cancel the request and build it again. A schedule created after the request was built isn't ticked: it keeps the old version with the alert.

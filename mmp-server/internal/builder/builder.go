@@ -36,6 +36,7 @@ import (
 	"mmp/server/internal/db"
 	"mmp/server/internal/export"
 	"mmp/server/internal/publish"
+	"mmp/server/internal/replace"
 	"mmp/server/internal/signreq"
 )
 
@@ -62,6 +63,9 @@ type Service struct {
 	InstallationID string
 	TrustRoots     []string
 	Now            func() time.Time
+	// Replace follows a catalog import up at once (N385: schedules moved, the replaced version's jobs cancelled,
+	// moved schedules planned again). Nil: the worker does it on its next tick.
+	Replace *replace.Applier
 }
 
 // Draft is a builder_drafts row.
@@ -76,7 +80,8 @@ type Draft struct {
 	BaseGeneration                  int64
 	Outcome                         string
 	CreatedBy, UpdatedBy            string
-	CreatedAt, UpdatedAt            int64 // Unix seconds
+	CreatedAt, UpdatedAt            int64          // Unix seconds
+	Moves                           []replace.Move // a request's schedule choices (N385)
 }
 
 // ErrNotFound: no such draft.
@@ -173,16 +178,22 @@ func decodeJSON(b []byte, out any) error {
 
 const cols = `draft_id, kind, item_id, version, name, payload, add_to_catalog, state, COALESCE(request, ''), COALESCE(object_digest, ''),
 	COALESCE(catalog_digest, ''), COALESCE(base_generation, 0), COALESCE(outcome, ''), created_by, updated_by,
-	FLOOR(UNIX_TIMESTAMP(created_at)), FLOOR(UNIX_TIMESTAMP(updated_at))`
+	FLOOR(UNIX_TIMESTAMP(created_at)), FLOOR(UNIX_TIMESTAMP(updated_at)), COALESCE(schedule_moves, '')`
 
 type scanner interface{ Scan(...any) error }
 
 func scan(r scanner) (*Draft, error) {
 	var d Draft
 	var raw []byte
+	var moves string
 	if err := r.Scan(&d.ID, &d.Kind, &d.ItemID, &d.Version, &d.Name, &raw, &d.AddToCatalog, &d.State, &d.Request, &d.ObjectDigest,
-		&d.CatalogDigest, &d.BaseGeneration, &d.Outcome, &d.CreatedBy, &d.UpdatedBy, &d.CreatedAt, &d.UpdatedAt); err != nil {
+		&d.CatalogDigest, &d.BaseGeneration, &d.Outcome, &d.CreatedBy, &d.UpdatedBy, &d.CreatedAt, &d.UpdatedAt, &moves); err != nil {
 		return nil, err
+	}
+	if moves != "" {
+		if err := json.Unmarshal([]byte(moves), &d.Moves); err != nil {
+			return nil, err
+		}
 	}
 	if d.Kind == KindCatalog {
 		var c catalogPayload
@@ -280,6 +291,9 @@ type Replaced struct {
 	Digest, Version string
 	Schedules       []string // names of the schedules that create jobs of this version
 	Rollouts        []string // names of the rollouts of this version that haven't ended
+	// P is what the import of the request's catalog will do (N385): each schedule's verdict (can it move to the new
+	// version), the standing approvals that cover this version, its other jobs that haven't started, its rollouts.
+	P *replace.Preview
 }
 
 // Report is what the builder can say about a task draft before anyone signs.
@@ -410,7 +424,7 @@ func (s *Service) Check(ctx context.Context, d *Draft) (*Report, error) {
 		r.Notes = append(r.Notes, w)
 	}
 	if d.AddToCatalog {
-		if r.Replaces, err = s.replaces(ctx, t.TaskID); err != nil {
+		if r.Replaces, err = s.replaces(ctx, t.TaskID, r.Digest, &t); err != nil {
 			return nil, err
 		}
 		gen, _, err := db.Latest(ctx, s.DB, "CATALOG")
@@ -422,8 +436,9 @@ func (s *Service) Check(ctx context.Context, d *Draft) (*Report, error) {
 	return r, nil
 }
 
-// replaces lists the versions of item that the newest catalog has active, with what points at them.
-func (s *Service) replaces(ctx context.Context, item string) ([]Replaced, error) {
+// replaces lists the versions of item that the newest catalog has active, with what points at them and what the
+// import of a catalog that replaces them with newTask (digest newDigest) would do.
+func (s *Service) replaces(ctx context.Context, item, newDigest string, newTask *payload.Task) ([]Replaced, error) {
 	rows, err := s.DB.QueryContext(ctx, `SELECT i.digest, i.version FROM catalog_active a JOIN catalog_items i ON i.digest = a.digest
 		WHERE a.generation = (SELECT MAX(generation) FROM catalog_active) AND i.item_id = ? AND i.kind = 'TASK' ORDER BY i.version`, item)
 	if err != nil {
@@ -465,8 +480,37 @@ func (s *Service) replaces(ctx context.Context, item string) ([]Replaced, error)
 		if out[i].Rollouts, err = names("SELECT name FROM rollouts WHERE task_digest = ? AND state IN ('active', 'paused') ORDER BY name", out[i].Digest); err != nil {
 			return nil, err
 		}
+		if out[i].P, err = replace.Inspect(ctx, s.DB, out[i].Digest, newDigest, newTask); err != nil {
+			return nil, err
+		}
 	}
 	return out, nil
+}
+
+// moves turns the summary page's ticks into the request's schedule choices: a schedule moves when it is ticked and
+// can move; ticked nil means the default (every schedule that can move, moves).
+func moves(reps []Replaced, ticked map[string]bool) []replace.Move {
+	var out []replace.Move
+	for _, r := range reps {
+		if r.P == nil {
+			continue
+		}
+		for _, m := range replace.DefaultMoves(r.Digest, r.P) {
+			if ticked != nil {
+				m.Move = m.Move && ticked[m.ScheduleID]
+			}
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+func movesJSON(ms []replace.Move) any {
+	if len(ms) == 0 {
+		return nil
+	}
+	b, _ := json.Marshal(ms)
+	return string(b)
 }
 
 // Title is the request's display name.
@@ -496,8 +540,10 @@ func (d *Draft) FileName() string {
 
 // Request turns a checked task draft into a signing request: the TASK draft and, with AddToCatalog, the CATALOG
 // draft that adds it and takes the task's other active versions out (decided 1 Dec: a new version replaces the
-// old one). Both drafts pass the check mmp-sign runs before they are stored.
-func (s *Service) Request(ctx context.Context, id, actor string) error {
+// old one). Both drafts pass the check mmp-sign runs before they are stored. ticked are the schedules ticked on
+// the summary page to move to the new version at import (N385; nil: every schedule that can move); they are kept
+// with the request, in no signed object.
+func (s *Service) Request(ctx context.Context, id, actor string, ticked map[string]bool) error {
 	d, err := s.Get(ctx, id)
 	if err != nil {
 		return err
@@ -520,7 +566,9 @@ func (s *Service) Request(ctx context.Context, id, actor string) error {
 	drafts := []*draft.Draft{td}
 	var catDigest string
 	var base int64
+	var ms []replace.Move
 	if d.AddToCatalog {
+		ms = moves(rep.Replaces, ticked)
 		var remove []string
 		for _, r := range rep.Replaces {
 			remove = append(remove, r.Digest)
@@ -540,8 +588,8 @@ func (s *Service) Request(ctx context.Context, id, actor string) error {
 	}
 	return db.Tx(ctx, s.DB, func(tx *sql.Tx) error {
 		res, err := tx.ExecContext(ctx, `UPDATE builder_drafts SET state = ?, request = ?, object_digest = ?, catalog_digest = ?, base_generation = ?,
-			outcome = NULL, updated_by = ?, updated_at = UTC_TIMESTAMP(6) WHERE draft_id = ? AND state = ?`, StateRequested, req.JSON(), rep.Digest,
-			nullable(catDigest), base, actor, id, StateDraft)
+			schedule_moves = ?, outcome = NULL, updated_by = ?, updated_at = UTC_TIMESTAMP(6) WHERE draft_id = ? AND state = ?`, StateRequested, req.JSON(), rep.Digest,
+			nullable(catDigest), base, movesJSON(ms), actor, id, StateDraft)
 		if err != nil {
 			return err
 		}
@@ -549,7 +597,7 @@ func (s *Service) Request(ctx context.Context, id, actor string) error {
 			return &ErrState{"changed meanwhile", StateDraft}
 		}
 		return audit.Append(ctx, tx, actor, "builder.request", id, map[string]any{"task": d.ItemID + " " + d.Version, "task_digest": rep.Digest,
-			"catalog_digest": catDigest, "replaces": len(rep.Replaces)})
+			"catalog_digest": catDigest, "replaces": len(rep.Replaces), "schedule_moves": ms})
 	})
 }
 
@@ -613,10 +661,11 @@ func (s *Service) RequestCatalog(ctx context.Context, actor, digest string) (str
 	if err := decodePayload(env, &t); err != nil {
 		return "", err
 	}
-	reps, err := s.replaces(ctx, item)
+	reps, err := s.replaces(ctx, item, digest, &t)
 	if err != nil {
 		return "", err
 	}
+	ms := moves(reps, nil) // no summary page before this request: every schedule that can move, moves
 	var remove []string
 	for _, r := range reps {
 		remove = append(remove, r.Digest)
@@ -641,12 +690,13 @@ func (s *Service) RequestCatalog(ctx context.Context, actor, digest string) (str
 	raw, _ := json.Marshal(catalogPayload{Add: digest})
 	err = db.Tx(ctx, s.DB, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO builder_drafts (draft_id, kind, item_id, version, name, payload, add_to_catalog, state, request,
-			object_digest, catalog_digest, base_generation, created_by, created_at, updated_by, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), ?, UTC_TIMESTAMP(6))`, id, KindCatalog, item, version, t.Name, raw,
-			StateRequested, req.JSON(), digest, catDigest, gen, actor, actor); err != nil {
+			object_digest, catalog_digest, base_generation, schedule_moves, created_by, created_at, updated_by, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), ?, UTC_TIMESTAMP(6))`, id, KindCatalog, item, version, t.Name, raw,
+			StateRequested, req.JSON(), digest, catDigest, gen, movesJSON(ms), actor, actor); err != nil {
 			return err
 		}
-		return audit.Append(ctx, tx, actor, "builder.request", id, map[string]any{"catalog_add": digest, "catalog_digest": catDigest, "replaces": len(remove)})
+		return audit.Append(ctx, tx, actor, "builder.request", id, map[string]any{"catalog_add": digest, "catalog_digest": catDigest, "replaces": len(remove),
+			"schedule_moves": ms})
 	})
 	return id, err
 }
@@ -674,7 +724,7 @@ func (s *Service) Reopen(ctx context.Context, id, actor string) error {
 	}
 	return db.Tx(ctx, s.DB, func(tx *sql.Tx) error {
 		res, err := tx.ExecContext(ctx, `UPDATE builder_drafts SET state = ?, request = NULL, object_digest = NULL, catalog_digest = NULL,
-			base_generation = NULL, updated_by = ?, updated_at = UTC_TIMESTAMP(6) WHERE draft_id = ? AND state = ?`, to, actor, id, StateRequested)
+			base_generation = NULL, schedule_moves = NULL, updated_by = ?, updated_at = UTC_TIMESTAMP(6) WHERE draft_id = ? AND state = ?`, to, actor, id, StateRequested)
 		if err != nil {
 			return err
 		}
@@ -775,6 +825,7 @@ func (s *Service) Upload(ctx context.Context, id, actor string, signed []byte) (
 			parts = append(parts, fmt.Sprintf("The catalog was NOT imported (%v), so the task is not active.", err))
 		} else {
 			parts = append(parts, "Imported CATALOG "+res.Version+": devices get it at their next check-in.")
+			parts = append(parts, s.followUp(ctx, actor))
 		}
 	case d.CatalogDigest != "":
 		parts = append(parts, "The file has no signed catalog, so the task is not active yet: add it to the catalog from its page.")
@@ -784,7 +835,7 @@ func (s *Service) Upload(ctx context.Context, id, actor string, signed []byte) (
 	if d.Kind == KindCatalog && catErr != nil {
 		return "", refusedf("the catalog was not imported: %v", catErr)
 	}
-	out := strings.Join(parts, " ")
+	out := strings.TrimSpace(strings.Join(parts, " "))
 	short := out
 	if r := []rune(short); len(r) > 255 {
 		short = string(r[:255])
@@ -797,4 +848,20 @@ func (s *Service) Upload(ctx context.Context, id, actor string, signed []byte) (
 		return audit.Append(ctx, tx, actor, "builder.upload", id, map[string]any{"task": obj != nil, "catalog": cat != nil && catErr == nil})
 	})
 	return out, err
+}
+
+// followUp runs the catalog import's follow-up (N385) at once and says what it did; without an Applier, or when it
+// fails here, the worker runs it on its next tick.
+func (s *Service) followUp(ctx context.Context, actor string) string {
+	if s.Replace == nil {
+		if n, _ := replace.Pending(ctx, s.DB); n > 0 {
+			return "The server moves the ticked schedules and cancels the old version's jobs that haven't started within a minute."
+		}
+		return ""
+	}
+	o, err := s.Replace.Apply(ctx, actor)
+	if err != nil {
+		return "Moving schedules and cancelling the old version's jobs didn't run here (" + err.Error() + "); the worker does it within a minute."
+	}
+	return o.Sentence()
 }

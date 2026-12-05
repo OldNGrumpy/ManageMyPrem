@@ -1,6 +1,7 @@
 {{define "content"}}{{$v := .Data.V}}<nav class="crumbs" aria-label="Breadcrumb"><a href="/schedules">Schedules</a> › {{$v.Name}}</nav>
 <div class="titlebar"><h1>{{$v.Name}}</h1>{{if $v.Enabled}}<span class="pill tone-ok">Enabled</span>{{else}}<span class="pill tone-idle">Disabled</span>{{end}}</div>
 <p class="sub">Schedule {{template "id" $v.ScheduleID}}</p>
+{{if $v.TaskInactive}}<div class="error"><strong>Its task version isn't in the catalog.</strong> A newer catalog replaced or removed it and this schedule didn't move along, so it creates no jobs. Point it at an active version: <span class="mono">mmp-admin schedule put --name {{$v.Name}} --task DIGEST …</span> (with all its other settings again). The last problems below say why it didn't move.</div>{{end}}
 <div class="cols"><section class="main">
 <h2>Jobs it created</h2>
 <table><thead><tr><th>Device</th><th>State</th><th>Starts</th><th>ID</th></tr></thead><tbody>

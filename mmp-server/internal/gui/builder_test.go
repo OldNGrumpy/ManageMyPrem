@@ -5,6 +5,7 @@ package gui_test
 
 import (
 	"bytes"
+	"fmt"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -12,10 +13,16 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"mmp/common/draft"
+	"mmp/common/payload"
 	"mmp/common/signer"
+	"mmp/server/internal/fixture"
+	"mmp/server/internal/scheduler"
+	"mmp/server/internal/settings"
 	"mmp/server/internal/signreq"
+	"mmp/server/internal/standingstore"
 )
 
 // upload posts a file as a multipart form, as the request page's form does.
@@ -306,5 +313,108 @@ func TestBuilderCSRF(t *testing.T) {
 	w.f.DB.QueryRow("SELECT COUNT(*) FROM builder_drafts").Scan(&n)
 	if n != 0 {
 		t.Fatalf("%d drafts created", n)
+	}
+}
+
+// Step 3 (N385): the summary page of a request that replaces a version ticks the schedules that can move and greys
+// out the one that can't (its standing approval lists only the old digest), with the reason and what to do; the
+// choice travels with the request; at the upload the ticked schedule moves and plans again, the other stays with an
+// alert and is marked on the Schedules page, and the old version's jobs that haven't started are cancelled.
+func TestBuilderReplace(t *testing.T) {
+	list := fixture.Script("lab.list", "ls -1 \"$1\"\n", "text")
+	list.Name = "List a folder"
+	pat, ml := "/.*", int64(200)
+	list.Params = map[string]payload.ParamSpec{"path": {Type: "string", Pattern: &pat, MaxLen: &ml, Default: "/tmp"}}
+	w := newWorld(t, list)
+	admin := w.user("olle", "both", "admin")
+	w.f.DB.Exec("UPDATE devices SET client_version = '0.15.0'")
+	b := w.signedIn(admin)
+	ctx := w.ctx
+	v1 := w.f.Tasks["lab.list"]
+	at := time.Now().UTC().Add(10 * time.Minute)
+	rr := fmt.Sprintf("FREQ=DAILY;BYHOUR=%d;BYMINUTE=%d", at.Hour(), at.Minute())
+	sa, _, err := (&standingstore.Store{DB: w.f.DB, InstallationID: w.f.Installation}).Create(ctx, payload.StandingApproval{
+		Tasks: []payload.StandingTask{{TaskID: "lab.list", TaskDigests: []string{v1}}}, DeviceIDs: []string{w.f.DeviceID}, MaxJobsPerDevicePerDay: 2,
+		Purpose: "pinned listing", ValidUntil: time.Now().Unix() + 30*86400}, "admin:root")
+	if err != nil {
+		t.Fatal(err)
+	}
+	put := func(name, standing string) string {
+		s, err := scheduler.Put(ctx, w.f.DB, scheduler.Schedule{Name: name, TaskDigest: v1, RRule: rr, StandingID: standing,
+			Rule: settings.Rule{DeviceIDs: []string{w.f.DeviceID}}}, "admin:root")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s.ID
+	}
+	plain, pinned := put("nightly-list", ""), put("pinned-list", sa.StandingID)
+	if n, err := (&scheduler.Engine{DB: w.f.DB, Creator: w.f.Creator, Now: time.Now}).Tick(ctx); err != nil || n == 0 {
+		t.Fatalf("tick: %d %v", n, err) // nightly-list's jobs of 1.0.0 (pinned-list's standing approval isn't active)
+	}
+
+	// "New version from this", then the summary page.
+	resp, _ := b.post("/catalog/drafts", url.Values{"from": {v1}}, nil, false)
+	m := draftLoc.FindStringSubmatch(resp.Header.Get("Location"))
+	if m == nil {
+		t.Fatalf("new version: %d", resp.StatusCode)
+	}
+	id := m[1]
+	confirm := "/catalog/drafts/" + id + "/confirm"
+	resp, body := b.get(confirm)
+	if resp.StatusCode != 200 {
+		t.Fatalf("summary: %d\n%s", resp.StatusCode, body)
+	}
+	for _, want := range []string{"Version 1.0.0 leaves the catalog", `name="move" value="` + plain + `" checked`, `name="move" value="` + pinned + `" disabled`,
+		"lists only the old version&#39;s digest", "What to do: create a standing approval that covers version 1.0.1", "pinned listing",
+		"doesn't cover the new version", `name="moves_shown" value="1"`, `id="reqform"`} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("the summary page lacks %q:\n%s", want, body)
+		}
+	}
+	if eventAttr.MatchString(body) || styleAttr.MatchString(body) {
+		t.Fatal("inline handler or style on the summary page")
+	}
+	// The request with the plain schedule ticked; a forged tick for the pinned one is ignored (it can't move).
+	if resp, _ = b.post("/catalog/drafts/"+id+"/request", url.Values{"moves_shown": {"1"}, "move": {plain, pinned}}, nil, false); resp.StatusCode != 303 {
+		t.Fatalf("request: %d", resp.StatusCode)
+	}
+	var moves string
+	w.f.DB.QueryRow("SELECT schedule_moves FROM builder_drafts WHERE draft_id = ?", id).Scan(&moves)
+	if !strings.Contains(moves, `"schedule_id":"`+plain+`","name":"nightly-list","from":"`+v1+`","move":true`) || !strings.Contains(moves, `"name":"pinned-list","from":"`+v1+`","move":false`) {
+		t.Fatalf("stored choices: %s", moves)
+	}
+	reqPage := "/catalog/requests/" + id
+	if _, body = b.get(reqPage); !strings.Contains(body, "Schedules at the import") || !strings.Contains(body, "keeps the old version") {
+		t.Fatalf("the request page doesn't show the choices:\n%s", body)
+	}
+	_, file := b.get(reqPage + "/file")
+	resp, _ = b.upload(reqPage+"/upload", "signed", "x.mmpsigned", w.signRequest([]byte(file)))
+	loc, _ := url.QueryUnescape(resp.Header.Get("Location"))
+	if resp.StatusCode != 303 || !strings.Contains(loc, "Imported CATALOG 2") || !strings.Contains(loc, "Moved to the new version: nightly-list") ||
+		!strings.Contains(loc, "pinned-list") || !strings.Contains(loc, "were cancelled") {
+		t.Fatalf("upload: %d %q", resp.StatusCode, loc)
+	}
+	var v2, pinnedTask string
+	w.f.DB.QueryRow("SELECT object_digest FROM builder_drafts WHERE draft_id = ?", id).Scan(&v2)
+	var plainTask string
+	w.f.DB.QueryRow("SELECT task_digest FROM schedules WHERE schedule_id = ?", plain).Scan(&plainTask)
+	w.f.DB.QueryRow("SELECT task_digest FROM schedules WHERE schedule_id = ?", pinned).Scan(&pinnedTask)
+	if plainTask != v2 || pinnedTask != v1 {
+		t.Fatal("want nightly-list on 1.0.1 and pinned-list on 1.0.0")
+	}
+	var left, planned int
+	w.f.DB.QueryRow("SELECT COUNT(*) FROM jobs WHERE task_digest = ? AND state IN ('ready', 'awaiting_approval', 'delivered', 'queued')", v1).Scan(&left)
+	w.f.DB.QueryRow("SELECT COUNT(*) FROM jobs WHERE task_digest = ? AND state = 'ready'", v2).Scan(&planned)
+	if left != 0 || planned == 0 {
+		t.Fatalf("jobs: %d of 1.0.0 left, %d of 1.0.1 planned", left, planned)
+	}
+	if _, body = b.get("/schedules"); strings.Count(body, "Task not in the catalog</span>") != 1 {
+		t.Fatalf("the Schedules page doesn't mark pinned-list:\n%s", body)
+	}
+	if _, body = b.get("/schedules/" + pinned); !strings.Contains(body, "Its task version isn't in the catalog.") {
+		t.Fatal("the schedule page doesn't say its task left the catalog")
+	}
+	if _, body = b.get("/alerts"); !strings.Contains(body, "schedule_task_inactive") || !strings.Contains(body, "schedule: pinned-list") {
+		t.Fatalf("the alert isn't listed:\n%s", body)
 	}
 }

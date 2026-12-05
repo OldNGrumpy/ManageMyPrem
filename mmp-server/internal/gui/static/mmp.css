@@ -218,3 +218,12 @@ form.upload { display: grid; gap: 6px; }
 form.upload label.name { font-weight: 600; }
 .outcome .btnrow { margin-top: 10px; }
 .error ul { margin: 6px 0 0; padding-left: 20px; }
+
+/* GUI builder step 3 (N385): schedules that move with a replaced task version */
+.replbox { border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; margin-bottom: 16px; }
+.replbox h3 { font-size: 14px; margin: 12px 0 4px; }
+.replbox label.check { display: flex; gap: 8px; align-items: flex-start; }
+label.check.off { opacity: .6; }
+.sub.fix { margin: 0 0 8px 30px; }
+ul.plain { list-style: none; padding-left: 0; margin: 4px 0; }
+ul.plain li { padding: 2px 0; }

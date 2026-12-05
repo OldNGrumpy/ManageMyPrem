@@ -18,7 +18,10 @@ import (
 	"mmp/common/payload"
 	"mmp/server/internal/builder"
 	"mmp/server/internal/fixture"
+	"mmp/server/internal/jobs"
 	"mmp/server/internal/keyfile"
+	"mmp/server/internal/replace"
+	"mmp/server/internal/scheduler"
 	"mmp/server/internal/signreq"
 )
 
@@ -48,7 +51,9 @@ var signBin string // built once per test binary
 func newRig(t *testing.T) *rig {
 	f := fixture.New(t)
 	r := &rig{t: t, f: f, ctx: context.Background(), dir: t.TempDir()}
-	r.s = &builder.Service{DB: f.DB, InstallationID: f.Installation, TrustRoots: []string{f.Keys.RootKeyID()}, Now: time.Now}
+	r.s = &builder.Service{DB: f.DB, InstallationID: f.Installation, TrustRoots: []string{f.Keys.RootKeyID()}, Now: time.Now,
+		Replace: &replace.Applier{DB: f.DB, Canceller: &jobs.Canceller{DB: f.DB, Signer: f.JobKey, InstallationID: f.Installation, Now: time.Now},
+			Engine: &scheduler.Engine{DB: f.DB, Creator: f.Creator, Now: time.Now}}}
 	// The fixture's device reports no client version; the import guard for envelope ver 2 (N362) wants 0.14 or later.
 	if _, err := f.DB.Exec("UPDATE devices SET client_version = '0.15.0'"); err != nil {
 		t.Fatal(err)
@@ -162,7 +167,7 @@ func TestBuilderRound(t *testing.T) {
 	if rep.Effective != "read-only" || rep.Needed != 1 || len(rep.Replaces) != 0 || rep.NextGen != 2 {
 		t.Fatalf("report: %+v", rep)
 	}
-	if err := r.s.Request(r.ctx, id, "user:test"); err != nil {
+	if err := r.s.Request(r.ctx, id, "user:test", nil); err != nil {
 		t.Fatal(err)
 	}
 	d, _ = r.s.Get(r.ctx, id)
@@ -260,7 +265,7 @@ func TestBuilderRound(t *testing.T) {
 	if !rep.OK() || len(rep.Replaces) != 1 || rep.Replaces[0].Digest != v1 || len(rep.Replaces[0].Schedules) != 1 || rep.NextGen != 3 {
 		t.Fatalf("replace report: %+v", rep)
 	}
-	if err := r.s.Request(r.ctx, id2, "user:test"); err != nil {
+	if err := r.s.Request(r.ctx, id2, "user:test", nil); err != nil {
 		t.Fatal(err)
 	}
 	d, _ = r.s.Get(r.ctx, id2)
@@ -278,6 +283,15 @@ func TestBuilderRound(t *testing.T) {
 	if !r.imported(v2) || r.active(v2) || !r.active(v1) {
 		t.Fatal("after a declined catalog: want 1.0.1 imported and not active, 1.0.0 still active")
 	}
+	schedTask := func() (dg string) {
+		r.f.DB.QueryRow("SELECT task_digest FROM schedules WHERE name = 'nightly-list'").Scan(&dg)
+		return
+	}
+	var pending int
+	r.f.DB.QueryRow("SELECT COUNT(*) FROM task_replacements").Scan(&pending)
+	if schedTask() != v1 || pending != 0 {
+		t.Fatal("a declined catalog moved a schedule or recorded a replacement (N385)")
+	}
 
 	// "Add to the catalog" for 1.0.1: a catalog-only request; it takes 1.0.0 out.
 	id3, err := r.s.RequestCatalog(r.ctx, "user:test", v2)
@@ -291,8 +305,15 @@ func TestBuilderRound(t *testing.T) {
 	if err != nil || signed == nil {
 		t.Fatalf("catalog only: %v\n%s", err, out)
 	}
-	if msg, err = r.s.Upload(r.ctx, id3, "user:test", signed); err != nil || !strings.Contains(msg, "Imported CATALOG 3") {
+	if d3, _ := r.s.Get(r.ctx, id3); len(d3.Moves) != 1 || !d3.Moves[0].Move || d3.Moves[0].Name != "nightly-list" || d3.Moves[0].From != v1 {
+		t.Fatalf("the catalog-only request's schedule choices: %+v", d3.Moves)
+	}
+	if msg, err = r.s.Upload(r.ctx, id3, "user:test", signed); err != nil || !strings.Contains(msg, "Imported CATALOG 3") ||
+		!strings.Contains(msg, "Moved to the new version: nightly-list") {
 		t.Fatalf("upload catalog only: %v %q", err, msg)
+	}
+	if schedTask() != v2 {
+		t.Fatal("the schedule didn't move to 1.0.1 (N385)")
 	}
 	if !r.active(v2) || r.active(v1) || !r.active(r.f.Tasks["lab.uptime"]) {
 		t.Fatal("after the catalog-only request: want 1.0.1 active, 1.0.0 not, lab.uptime still active")
@@ -308,7 +329,7 @@ func TestBuilderStaleAndReopen(t *testing.T) {
 	r := newRig(t)
 	r.signer()
 	id := r.draft(listForm("1.0.0"))
-	if err := r.s.Request(r.ctx, id, "user:test"); err != nil {
+	if err := r.s.Request(r.ctx, id, "user:test", nil); err != nil {
 		t.Fatal(err)
 	}
 	d, _ := r.s.Get(r.ctx, id)
@@ -328,7 +349,7 @@ func TestBuilderStaleAndReopen(t *testing.T) {
 	}
 
 	id = r.draft(listForm("2.0.0"))
-	if err := r.s.Request(r.ctx, id, "user:test"); err != nil {
+	if err := r.s.Request(r.ctx, id, "user:test", nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := r.s.Discard(r.ctx, id, "user:test"); err == nil {

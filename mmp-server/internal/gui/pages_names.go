@@ -750,6 +750,10 @@ func (s *Server) alertRows(ctx context.Context, where string, limit int) []alert
 	n := s.names(ctx)
 	for i := range out {
 		out[i].RefName, out[i].RefHref = n.ref(out[i].Ref)
+		if rest, ok := strings.CutPrefix(out[i].Ref, "schedule:"); ok && out[i].RefName == "" { // schedule_task_inactive (N385)
+			id, _, _ := strings.Cut(rest, ":")
+			out[i].RefName, out[i].RefHref = n.ref(id)
+		}
 		if out[i].Ref == out[i].DeviceID { // the device column already says it
 			out[i].RefName, out[i].RefHref, out[i].Ref = "", "", ""
 		}

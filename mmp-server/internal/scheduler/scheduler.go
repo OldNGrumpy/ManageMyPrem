@@ -121,6 +121,11 @@ func Put(ctx context.Context, d *sql.DB, s Schedule, by string) (*Schedule, erro
 		if err != nil {
 			return err
 		}
+		// N385: a schedule that pointed at a task version a catalog replaced is fixed by pointing it elsewhere.
+		if _, err := tx.ExecContext(ctx, `UPDATE alerts SET state = 'resolved' WHERE kind = 'schedule_task_inactive' AND object_ref LIKE ?
+			AND object_ref <> ? AND state <> 'resolved'`, "schedule:"+s.ID+":%", "schedule:"+s.ID+":"+s.TaskDigest); err != nil {
+			return err
+		}
 		return audit.Append(ctx, tx, by, "schedule.put", s.ID, map[string]any{"name": s.Name, "task_digest": s.TaskDigest,
 			"rrule": s.RRule, "tz": s.TZ, "window_id": s.WindowID, "standing_id": s.StandingID, "rule": s.Rule})
 	})
@@ -158,12 +163,20 @@ func List(ctx context.Context, q db.Querier) ([]Schedule, error) {
 // Delete removes a schedule by name; jobs it already created stay.
 func Delete(ctx context.Context, d *sql.DB, name, by string) error {
 	return db.Tx(ctx, d, func(tx *sql.Tx) error {
+		var id string
+		if err := tx.QueryRowContext(ctx, "SELECT schedule_id FROM schedules WHERE name = ? FOR UPDATE", name).Scan(&id); err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
 		res, err := tx.ExecContext(ctx, "DELETE FROM schedules WHERE name = ?", name)
 		if err != nil {
 			return err
 		}
 		if n, _ := res.RowsAffected(); n == 0 {
 			return fmt.Errorf("schedule: no schedule %s", name)
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE alerts SET state = 'resolved' WHERE kind = 'schedule_task_inactive' AND state <> 'resolved'
+			AND object_ref LIKE ?`, "schedule:"+id+":%"); err != nil {
+			return err
 		}
 		return audit.Append(ctx, tx, by, "schedule.delete", name, map[string]any{})
 	})
@@ -194,17 +207,89 @@ func (e *Engine) Tick(ctx context.Context) (int, error) {
 		if !s.Enabled {
 			continue
 		}
-		n, problems := e.run(ctx, s, bl, now)
-		created += n
-		msg := strings.Join(problems, "; ")
-		if len(msg) > 2000 {
-			msg = msg[:2000] + " …"
-		}
-		if msg != s.LastError {
-			e.DB.ExecContext(ctx, "UPDATE schedules SET last_error = NULLIF(?, '') WHERE schedule_id = ?", msg, s.ID)
-		}
+		created += e.runAndRecord(ctx, s, bl, now)
 	}
 	return created, nil
+}
+
+// RunOne plans one schedule now, as Tick does (N385: a schedule moved to a new task version plans again at once).
+// It returns the number of jobs created and the problems of this run.
+func (e *Engine) RunOne(ctx context.Context, id string) (int, string, error) {
+	ss, err := List(ctx, e.DB)
+	if err != nil {
+		return 0, "", err
+	}
+	i := slices.IndexFunc(ss, func(s Schedule) bool { return s.ID == id })
+	if i < 0 {
+		return 0, "", fmt.Errorf("schedule: no schedule %s", id)
+	}
+	if !ss[i].Enabled {
+		return 0, "", nil
+	}
+	bl, err := db.CurrentBaseline(ctx, e.DB)
+	if err != nil {
+		return 0, "", err
+	}
+	n := e.runAndRecord(ctx, ss[i], bl, e.Now().Unix())
+	var msg string
+	e.DB.QueryRowContext(ctx, "SELECT COALESCE(last_error, '') FROM schedules WHERE schedule_id = ?", id).Scan(&msg)
+	return n, msg, nil
+}
+
+func (e *Engine) runAndRecord(ctx context.Context, s Schedule, bl *payload.Baseline, now int64) int {
+	n, problems := e.run(ctx, s, bl, now)
+	msg := strings.Join(problems, "; ")
+	if len(msg) > 2000 {
+		msg = msg[:2000] + " …"
+	}
+	if msg != s.LastError {
+		e.DB.ExecContext(ctx, "UPDATE schedules SET last_error = NULLIF(?, '') WHERE schedule_id = ?", msg, s.ID)
+	}
+	return n
+}
+
+// occurrenceRef is the origin_ref of a schedule's job for one occurrence and device, or "" when the occurrence has a
+// job already. The first job of an occurrence has schedule:<id>:<unix time>. When that job was of a task version a
+// catalog replaced and was cancelled (N385), the occurrence is planned again with the schedule's current version
+// under schedule:<id>:<unix time>:<12 hex digits of the digest> (uq_origin allows one job per origin_ref).
+func (e *Engine) occurrenceRef(ctx context.Context, s Schedule, occ int64, dev string) (string, error) {
+	ref := fmt.Sprintf("schedule:%s:%d", s.ID, occ)
+	var digest, state string
+	err := e.DB.QueryRowContext(ctx, "SELECT task_digest, state FROM jobs WHERE origin = 'schedule' AND origin_ref = ? AND device_id = ?", ref, dev).Scan(&digest, &state)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ref, nil
+	}
+	if err != nil {
+		return "", err
+	}
+	if state != "cancelled" || digest == s.TaskDigest {
+		return "", nil
+	}
+	var replaced int
+	if err := e.DB.QueryRowContext(ctx, "SELECT COUNT(*) FROM task_replacements WHERE old_digest = ? AND state = 'done'", digest).Scan(&replaced); err != nil {
+		return "", err
+	}
+	if replaced == 0 {
+		return "", nil // cancelled for another reason: the occurrence is done
+	}
+	ref += ":" + ShortDigest(s.TaskDigest)
+	var n int
+	if err := e.DB.QueryRowContext(ctx, "SELECT COUNT(*) FROM jobs WHERE origin = 'schedule' AND origin_ref = ? AND device_id = ?", ref, dev).Scan(&n); err != nil {
+		return "", err
+	}
+	if n > 0 {
+		return "", nil
+	}
+	return ref, nil
+}
+
+// ShortDigest is the first 12 hex digits of a sha256:… digest.
+func ShortDigest(d string) string {
+	d = strings.TrimPrefix(d, "sha256:")
+	if len(d) > 12 {
+		d = d[:12]
+	}
+	return d
 }
 
 func (e *Engine) run(ctx context.Context, s Schedule, bl *payload.Baseline, now int64) (int, []string) {
@@ -233,12 +318,11 @@ func (e *Engine) run(ctx context.Context, s Schedule, bl *payload.Baseline, now 
 			horizon = lim.MaxAdvanceS
 		}
 		for _, occ := range rr.Occurrences(loc, now, now+horizon) {
-			ref := fmt.Sprintf("schedule:%s:%d", s.ID, occ)
-			var n int
-			if err := e.DB.QueryRowContext(ctx, "SELECT COUNT(*) FROM jobs WHERE origin = 'schedule' AND origin_ref = ? AND device_id = ?", ref, dev).Scan(&n); err != nil {
+			ref, err := e.occurrenceRef(ctx, s, occ, dev)
+			if err != nil {
 				return created, append(problems, err.Error())
 			}
-			if n > 0 {
+			if ref == "" {
 				continue
 			}
 			validity := s.ValidityS
@@ -250,7 +334,7 @@ func (e *Engine) run(ctx context.Context, s Schedule, bl *payload.Baseline, now 
 				}
 				validity = min(validity, end-occ)
 			}
-			_, _, err := e.Creator.Create(ctx, jobs.Request{DeviceID: dev, TaskDigest: s.TaskDigest, Params: s.Params, NotBefore: occ,
+			_, _, err = e.Creator.Create(ctx, jobs.Request{DeviceID: dev, TaskDigest: s.TaskDigest, Params: s.Params, NotBefore: occ,
 				ValidityS: validity, CreatedBy: "schedule:" + s.Name, Origin: "schedule", OriginRef: ref, StandingID: s.StandingID})
 			var re *jobs.RefusedError
 			switch {
