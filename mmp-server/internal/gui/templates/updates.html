@@ -1,0 +1,34 @@
+{{define "content"}}<h1>Updates</h1>
+<p class="sub">What each device's newest scan found. Scans run as jobs; a device is “too old” when its newest scan is more than {{.Data.AgeDays}} days old (change it under <a href="/groups">Groups and settings</a>).</p>
+<div class="chips">
+{{range .Data.ViewChips}}<a class="chip{{if .On}} on{{end}}" href="{{.Href}}">{{.Label}} <strong>{{.N}}</strong></a>{{end}}
+<span class="sub">Show:</span>
+{{range .Data.FilterChips}}<a class="chip{{if .On}} on{{end}}" href="{{.Href}}">{{.Label}} <strong>{{.N}}</strong></a>{{end}}
+<form method="get" action="/updates">{{if eq .Data.View "update"}}<input type="hidden" name="view" value="update">{{end}}{{if .Data.Filter}}<input type="hidden" name="f" value="{{.Data.Filter}}">{{end}}
+<label class="hide" for="uq">Filter</label><input id="uq" type="search" name="q" value="{{.Data.Q}}" placeholder="Filter: device, KB, package…"><button type="submit" class="quiet">Filter</button></form>
+</div>
+{{if eq .Data.View "device"}}<form id="updates-form" method="get" action="/jobs/new">
+<div class="scroll"><table class="updates"><thead><tr><th class="checkcol"><input type="checkbox" class="selall" id="sel-all"><label class="hide" for="sel-all">Select all shown</label></th><th>Device</th><th>Status</th><th>Critical</th><th>Security</th><th>Other</th><th>Restart</th><th>Last scan</th><th>Source</th></tr></thead><tbody>
+{{range $i, $d := .Data.Devices}}<tr><td class="checkcol"><input type="checkbox" name="device" value="{{$d.DeviceID}}" id="sel-{{$i}}"><label class="hide" for="sel-{{$i}}">Select {{$d.Hostname}}</label></td>
+<td><a class="strong" href="/devices/{{$d.DeviceID}}?tab=updates">{{$d.Hostname}}</a><div class="sub">{{$d.OSText}}{{if $d.OSSub}} · {{$d.OSSub}}{{end}}</div></td>
+<td>{{template "pill" $d.Status}}{{range $d.Why}}<div class="sub">{{.}}</div>{{end}}</td>
+<td class="num">{{$d.Crit}}</td><td class="num">{{$d.Sec}}</td><td class="num">{{$d.Other}}</td>
+<td>{{$d.Restart}}</td>
+<td class="nowrap">{{if $d.Scan}}{{ts $d.Scan.ScannedAt}}<div class="sub">{{$d.ScanAgo}}</div>{{else}}–{{end}}</td>
+<td>{{$d.Source}}{{if $d.Endpoint}}<div class="sub mono">{{$d.Endpoint}}</div>{{end}}</td></tr>
+{{else}}<tr><td colspan="9" class="muted">No device matches.</td></tr>{{end}}</tbody></table></div>
+<div class="btnrow"><button class="big" type="submit" name="do" value="install">Install security updates on the <span class="selcount">0</span> selected…</button>
+<button class="quiet big" type="submit" name="do" value="scan">Scan the <span class="selcount">0</span> selected</button>
+<span class="sub">Both lead to the New job form with the devices ticked; the job is created and approved as usual.</span></div>
+</form>
+{{else}}
+{{if .Data.TooOldDevices}}<p class="sub">{{.Data.TooOldDevices}} device{{if ne .Data.TooOldDevices 1}}s{{end}} with a scan that is too old {{if eq .Data.TooOldDevices 1}}isn't{{else}}aren't{{end}} counted here.</p>{{end}}
+<div class="scroll"><table class="updates"><thead><tr><th>Update</th><th>Severity</th><th>Kind</th><th>Missing on</th><th>Needs restart</th></tr></thead><tbody>
+{{range .Data.Updates}}<tr><td><span class="strong">{{.Title}}</span><div class="sub mono">{{.Sub}}</div></td>
+<td>{{template "pill" .SevKey}}</td><td>{{.Kind}}</td>
+<td>{{.N}} device{{if ne .N 1}}s{{end}}<div class="sub">{{range $i, $h := .Hosts}}{{if $i}}, {{end}}<a href="/devices/{{$h.ID}}?tab=updates">{{$h.Name}}</a>{{end}}{{if .More}} and {{.More}} more{{end}}</div></td>
+<td>{{.Restart}}</td></tr>
+{{else}}<tr><td colspan="5" class="muted">No update matches.</td></tr>{{end}}</tbody></table></div>
+{{if .Data.Truncated}}<p class="sub">The first {{len .Data.Updates}} of {{.Data.UpdatesTotal}} updates are shown; use the filter to find the others.</p>{{end}}
+{{end}}
+<p class="sub">Windows counts come from the scan's own totals, so they are exact even when more than 100 updates are missing; only the first 100 are listed by name. A plus sign means the scan listed only part of its updates and didn't say how many more there are. On Linux, “unknown” means the repositories don't say which updates are security updates.</p>{{end}}

@@ -5,6 +5,7 @@ package gui_test
 
 import (
 	"context"
+	"crypto/ed25519"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -62,7 +63,7 @@ func TestBrowser(t *testing.T) {
 	list := fixture.Script("lab.pkg.list", "dnf -q check-update || true\n", "text")
 	list.Name = "List package updates"
 	list.OS = []payload.TaskOS{{Family: "ubuntu", MinVersion: "22.04"}, {Family: "rhel", MinVersion: "9"}}
-	f := fixture.New(t, change, scan, list)
+	f := fixture.New(t, append([]payload.Task{change, scan, list}, patchTasks()...)...)
 	ctx := context.Background()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -135,8 +136,10 @@ func TestBrowser(t *testing.T) {
 	// Lab-like data for the screenshots.
 	f.DB.Exec("UPDATE devices SET hostname_reported = 'ubuntu-host', client_version = '0.11.0' WHERE device_id = ?", f.DeviceID)
 	hosts := map[string]string{"ubuntu-host": f.DeviceID}
+	keys := map[string]ed25519.PrivateKey{"ubuntu-host": f.ExecutorPriv}
 	for _, h := range [][2]string{{"rhel-host", "rhel"}, {"WS2025-HOST", "windows"}, {"WIN11-HOST", "windows"}} {
-		id, _ := f.AddDevice(t, h[0], h[1])
+		id, key := f.AddDevice(t, h[0], h[1])
+		keys[h[0]] = key
 		f.DB.Exec("UPDATE devices SET hostname_reported = ?, client_version = '0.11.0', last_seen_at = NOW(6), key_storage = IF(os_family = 'windows', 'tpm', NULL) WHERE device_id = ?", h[0], id)
 		hosts[h[0]] = id
 	}
@@ -153,6 +156,7 @@ func TestBrowser(t *testing.T) {
 		}
 		f.DB.Exec("UPDATE jobs SET state = ? WHERE job_id = ?", j.state, id)
 	}
+	seedBrowserPatch(w, hosts, keys)
 	pending, _, st, err := cr.CreateWithState(ctx, jobs.Request{DeviceID: hosts["ubuntu-host"], TaskDigest: f.Tasks["lab.pkg.upgrade"],
 		Params: map[string]any{}, CreatedBy: "user:" + u.ID})
 	if err != nil || st != "awaiting_approval" {
@@ -208,7 +212,7 @@ func TestBrowser(t *testing.T) {
 	os.MkdirAll(shots, 0o755)
 	conf := map[string]any{"base": base, "user": "ada", "credential_id": base64.StdEncoding.EncodeToString(a.CredentialID),
 		"private_key": base64.StdEncoding.EncodeToString(a.PKCS8), "rp_id": "localhost", "approve_job": pending, "device": hosts["WIN11-HOST"], "job_device": hosts["ubuntu-host"],
-		"task": f.Tasks["lab.uptime"], "batch_task": f.Tasks["lab.wua.scan"], "standing": sa.StandingID, "shots": shots}
+		"rhel_device": hosts["rhel-host"], "task": f.Tasks["lab.uptime"], "batch_task": f.Tasks["lab.wua.scan"], "standing": sa.StandingID, "shots": shots}
 	cb, _ := json.Marshal(conf)
 	confPath := filepath.Join(dir, "conf.json")
 	os.WriteFile(confPath, cb, 0o600)
@@ -254,4 +258,71 @@ func TestBrowser(t *testing.T) {
 // browserPolicy imports a POLICY listing u as approver with browser approvals of jobs from origin.
 func browserPolicy(w *world, u *user, origin string) {
 	w.policyOrigin(u, origin)
+}
+
+// seedBrowserPatch gives the four hosts patch state through the real intake: WIN11-HOST has a history (scans over
+// nine days, an install by a job, a build change) and a newest scan with more updates found than listed; WS2025-HOST's
+// scan is too old; ubuntu-host knows its security updates and has installed since its scan; rhel-host can't tell
+// security updates apart.
+func seedBrowserPatch(w *world, hosts map[string]string, keys map[string]ed25519.PrivateKey) {
+	now, day := time.Now().Unix(), int64(86400)
+	win, ws, ub, rh := hosts["WIN11-HOST"], hosts["WS2025-HOST"], hosts["ubuntu-host"], hosts["rhel-host"]
+	scan := func(task, host string, state string, at int64, st map[string]any) string {
+		return w.postResult(task, hosts[host], keys[host], state, at, st)
+	}
+	row := func(i int, sev any, title string) map[string]any { return wuaRow(i, title, sev) }
+	// WIN11-HOST: a month of life in a few objects.
+	w.postInventory(win, keys["WIN11-HOST"], 1, now-9*day, winInventory(1000, false, "KB5000001", "KB5000002"))
+	scan("lab.patch.wua.scan", "WIN11-HOST", "finished", now-9*day, wuaScanResult(false, map[string]any{"critical": 0, "important": 2, "moderate": 1, "low": 0, "unrated": 0},
+		row(3, "Important", "2026-11 Security Update for Windows 11 24H2"), row(4, "Important", "2026-11 .NET Security Update"), row(5, "Moderate", "Servicing stack update")))
+	scan("lab.patch.wua.scan", "WIN11-HOST", "finished", now-6*day, wuaScanResult(false, map[string]any{"critical": 1, "important": 2, "moderate": 1, "low": 0, "unrated": 1},
+		row(3, "Important", "2026-11 Security Update for Windows 11 24H2"), row(4, "Important", "2026-11 .NET Security Update"), row(5, "Moderate", "Servicing stack update"),
+		row(6, "Critical", "2026-12 Cumulative Update for Windows 11 24H2"), row(7, nil, "Microsoft Defender definition update")))
+	scan("lab.patch.wua.install", "WIN11-HOST", "finished", now-5*day, wuaInstallResult("KB5000003", "KB5000004"))
+	w.postInventory(win, keys["WIN11-HOST"], 2, now-4*day, winInventory(2000, false, "KB5000001", "KB5000002", "KB5000003", "KB5000004"))
+	scan("lab.patch.wua.scan", "WIN11-HOST", "finished", now-2*day, wuaScanResult(false, map[string]any{"critical": 1, "important": 0, "moderate": 1, "low": 0, "unrated": 1},
+		row(6, "Critical", "2026-12 Cumulative Update for Windows 11 24H2"), row(5, "Moderate", "Servicing stack update"), row(7, nil, "Microsoft Defender definition update")))
+	var rows []map[string]any
+	for i := 0; i < 100; i++ {
+		switch {
+		case i == 0:
+			rows = append(rows, row(6, "Critical", "2026-12 Cumulative Update for Windows 11 24H2"))
+		case i < 9:
+			rows = append(rows, row(100+i, "Critical", fmt.Sprintf("2026-12 Security Update %d for Windows 11 24H2", i)))
+		default:
+			rows = append(rows, row(100+i, "Important", fmt.Sprintf("2026-12 Update %d for Windows 11 24H2", i)))
+		}
+	}
+	scan("lab.patch.wua.scan", "WIN11-HOST", "finished", now-2400, wuaScanResult(true, map[string]any{"critical": 9, "important": 150, "moderate": 40, "low": 10, "unrated": 5}, rows...))
+	w.postInventory(win, keys["WIN11-HOST"], 3, now-1800, winInventory(3000, true, "KB5000001", "KB5000002", "KB5000003", "KB5000004", "KB5000009"))
+	// WS2025-HOST: a clean scan, but five days ago; a restart waits; the newest attempt failed.
+	w.postInventory(ws, keys["WS2025-HOST"], 1, now-5*day, winInventory(500, true, "KB5000001"))
+	scan("lab.patch.wua.scan", "WS2025-HOST", "finished", now-5*day, wuaScanResult(false, map[string]any{"critical": 0, "important": 0, "moderate": 0, "low": 0, "unrated": 0}))
+	scan("lab.patch.wua.scan", "WS2025-HOST", "failed", now-3600, map[string]any{"source_used": "wsus", "source_endpoint": "https://wsus.example.test:8531",
+		"held_back": map[string]any{"deferral_active": false}, "truncated": false, "reason": "update_server_unavailable", "updates": []any{},
+		"counts": map[string]any{"critical": 0, "important": 0, "moderate": 0, "low": 0, "unrated": 0}})
+	// ubuntu-host: security updates known, a restart pending, packages upgraded since the scan.
+	rep := func(id, url, class string, age int) map[string]any {
+		return map[string]any{"id": id, "manager": "apt", "url": url, "revision": 1, "revision_source": "date", "signed_metadata": true, "class": class, "age_s": age}
+	}
+	w.postInventory(ub, keys["ubuntu-host"], 1, now-9*day, linInventory("ubuntu", "24.04", "6.8.0-40-generic", false))
+	var pk []map[string]any
+	for _, n := range []string{"openssl", "libssl3t64", "linux-image-generic", "linux-headers-generic"} {
+		pk = append(pk, pkgRow(n, true))
+	}
+	for i := 0; i < 12; i++ {
+		pk = append(pk, pkgRow(fmt.Sprintf("libexample%d", i), false))
+	}
+	scan("lab.patch.pkg.list", "ubuntu-host", "finished", now-3*3600, pkgListResult(true, pk...))
+	scan("lab.patch.pkg.upgrade", "ubuntu-host", "finished", now-3600, pkgUpgradeResult())
+	w.postInventory(ub, keys["ubuntu-host"], 2, now-1800, linInventory("ubuntu", "24.04", "6.8.0-41-generic", true,
+		rep("ubuntu-main", "https://archive.ubuntu.example.test/ubuntu", "update", 3600), rep("ubuntu-security", "https://security.ubuntu.example.test/ubuntu", "update", 5400),
+		rep("vendor-tools", "https://packages.vendor.example.test/apt", "static", 86400*40)))
+	// rhel-host: dnf can't say which updates are security updates.
+	var rp []map[string]any
+	for i := 0; i < 20; i++ {
+		rp = append(rp, pkgRow(fmt.Sprintf("rhel-pkg%d", i), false))
+	}
+	w.postInventory(rh, keys["rhel-host"], 1, now-1800, linInventory("rhel", "9.4", "5.14.0-427.el9", false))
+	scan("lab.patch.pkg.list", "rhel-host", "finished", now-2*3600, pkgListResult(false, rp...))
 }

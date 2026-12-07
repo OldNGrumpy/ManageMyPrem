@@ -1,4 +1,11 @@
 {{define "content"}}<h1>Groups and settings</h1>
 <p class="muted">Static groups set SETTINGS values for the devices their rule selects, highest priority first (LLD Server 6.2). Change them with <span class="mono">mmp-admin group put|delete</span>; each device's effective settings are on its device page.</p>
 <table><tr><th>Name</th><th>Priority</th><th>Rule</th><th>Values</th></tr>
-{{range .Data}}<tr><td>{{.Name}}</td><td>{{.Priority}}</td><td class="mono">{{.Rule}}</td><td><pre>{{.Values}}</pre></td></tr>{{else}}<tr><td colspan="4" class="muted">no groups</td></tr>{{end}}</table>{{end}}
+{{range .Data.Groups}}<tr><td>{{.Name}}</td><td>{{.Priority}}</td><td class="mono">{{.Rule}}</td><td><pre>{{.Values}}</pre></td></tr>{{else}}<tr><td colspan="4" class="muted">no groups</td></tr>{{end}}</table>
+<h2>Patch status</h2>
+{{if index .Can "manage-devices"}}<form class="filters" method="post" action="/options/scan-age"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<label for="scan-days">A scan is too old after (days)</label>
+<input id="scan-days" type="number" name="days" value="{{.Data.AgeDays}}" min="1" max="365" step="any" size="5" required>
+<button type="submit">Save</button></form>
+{{else}}<p>A scan is too old after <strong>{{.Data.AgeDays}} days</strong>.</p>{{end}}
+<p class="sub">A device whose newest scan is older than this shows “Scan too old” on the Updates page, whatever its counts say. From 1 to 365 days; the change is written to the audit log.</p>{{end}}

@@ -1,6 +1,6 @@
 # Patch status: missing updates and what is installed
 
-Steps 1 and 2 of the patch status plan: the server keeps, per device, what its newest scan reported missing and what its inventories say is installed, with history. This page describes the data layer (package `mmp-server/internal/patchstate`, migration 0023). The GUI on top of it comes next.
+Steps 1 and 2 of the patch status plan: the server keeps, per device, what its newest scan reported missing and what its inventories say is installed, with history. This page describes the data layer (package `mmp-server/internal/patchstate`, migration 0023). The GUI on top of it is described at the end.
 
 ## Where the data comes from
 
@@ -55,3 +55,12 @@ An install since the scan (`changed_since`) doesn't change the status; it is sho
 ## Database grants
 
 The run-time account gets INSERT and the changing columns on the new tables (`mmp-server/internal/db/grants.go`); `device_missing` also DELETE. Re-apply the grants after `mmp-server migrate` (`mmp-admin db grants`).
+
+## The GUI
+
+- **Updates** (sidebar, under Devices, with the number of devices whose status isn't "up to date"; permission `run`). `GET /updates` has two views. *By device* (default) lists every active device with its status phrase and reason line ("First 100 of 214 listed", "Last scan 5 days ago", "Installed since the scan – scan again"), the Critical, Security and Other counts, restart, last scan and source. A dash means a number doesn't apply (no critical class on Linux, no scan yet), "unknown" means the package manager can't tell security updates apart, and a plus sign (`100+`) means the scan listed only part of its updates and didn't say how many more there are. *By update* (`?view=update`) lists each distinct missing update with its severity, kind, the devices missing it and whether it needs a restart; devices whose newest scan is too old are left out, with a note, and at most 500 rows are shown. Filter chips (`?f=`: critical, security, restart, old, never; the update view has critical, security, restart) and a text filter (`?q=`; device, KB, package, source) work in both views.
+- Each device row has a checkbox. "Install security updates on the N selected…" and "Scan the N selected" open the New job form (`/jobs/new?device=…&device=…&do=install|scan`) with those devices ticked. The task is preselected when exactly one active catalog task has the matching built-in action (`wua.scan`, `wua.install`, `pkg.list_updates`, `pkg.upgrade`) and covers every chosen device's OS; an install also fills in the parameter that limits it to security updates (`all_security=true`, `scope=security`) when the task has it. A mix of Windows and Linux devices preselects nothing and the form says so. The job is created and approved the normal way.
+- The **device page** has two tabs. *Summary* is the former page with a short block (OS, update status, restart, last scan, inventory age) in place of the raw inventory, which is now in "Technical details". *Updates* (`?tab=updates`) shows the same facts with the update source, the missing updates (the first 25, the rest folded), the installed Windows updates with first seen, "Present at the first inventory" or the job that installed them, the OS changes, the repositories of a Linux device, and a 14-day chart of the missing updates per UTC day (an inline SVG with width and height attributes and a title and description as text alternative; a day without a scan has no bar).
+- **Groups and settings** has the form "A scan is too old after (days)" (permission `manage-devices`, CSRF token; no step-up, like device tags). It takes 1 to 365 days (fractions allowed), stores seconds through `patchstate.SetOption` and so writes the `option.set` audit row.
+
+Device host names, update titles, package names, KBs and repository URLs only pass through `html/template` escaping and are never put into attributes.

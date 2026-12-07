@@ -460,8 +460,21 @@ func (s *Server) job(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) jobNew(w http.ResponseWriter, r *http.Request) {
 	devs, _ := devlist.List(r.Context(), s.DB, "active")
-	s.render(w, r, "jobnew", "New job", "jobs", map[string]any{"Tasks": s.activeTasks(r.Context()), "Devices": devs,
-		"Standing": s.activeStanding(r.Context()), "CanCreate": s.Signer != nil, "Device": r.URL.Query().Get("device"), "MaxLabel": jobs.MaxLabel})
+	// Several device= values tick several devices (the Updates page leads here); do=scan or do=install also chooses the task.
+	ticked := map[string]bool{}
+	var chosen []devlist.Device
+	for _, id := range r.URL.Query()["device"] {
+		ticked[id] = true
+	}
+	for _, d := range devs {
+		if ticked[d.DeviceID] {
+			chosen = append(chosen, d)
+		}
+	}
+	tasks := s.activeTasks(r.Context())
+	taskSel, params, note := s.presetTask(tasks, r.URL.Query().Get("do"), chosen)
+	s.render(w, r, "jobnew", "New job", "jobs", map[string]any{"Tasks": tasks, "Devices": devs, "Ticked": ticked, "TaskSel": taskSel, "Params": params,
+		"PresetNote": note, "Standing": s.activeStanding(r.Context()), "CanCreate": s.Signer != nil, "MaxLabel": jobs.MaxLabel})
 }
 
 // ---- approvals
@@ -1029,5 +1042,6 @@ func (s *Server) navCounts(ctx context.Context) map[string]int {
 			(SELECT COUNT(*) FROM standing_approvals WHERE state = 'pending')`),
 		"enrollment": s.count(ctx, "SELECT COUNT(*) FROM enrollments WHERE state = 'pending'"),
 		"alerts":     s.count(ctx, "SELECT COUNT(*) FROM alerts WHERE state = 'open'"),
+		"updates":    s.updatesCount(ctx),
 	}
 }

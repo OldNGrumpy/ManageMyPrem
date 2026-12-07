@@ -184,6 +184,92 @@ with sync_playwright() as p:
     page.goto(base + "/standing")
     shot(page, "10b-standing-list")
 
+    # Patch status: the Updates page by device and by update, the two actions into the job form with several devices
+    # ticked and the task chosen, the device page's Updates tab with its chart, and the "scan too old" option.
+    page.goto(base + "/devices")
+    assert page.locator("nav.side a.on, nav.side a:has-text('Updates') .cnt").count() >= 1
+    assert page.locator("nav.side a[href='/updates'] .cnt").inner_text() == "4", page.inner_text("nav.side")
+    page.goto(base + "/updates")
+    assert page.locator("nav.side a.on:has-text('Updates')").count() == 1
+    rows = page.locator("table.updates tbody tr")
+    assert rows.count() == 4, rows.count()
+    win_row = rows.filter(has_text="WIN11-HOST")
+    assert "Missing critical" in win_row.inner_text() and "First 100 of 214 listed" in win_row.inner_text(), win_row.inner_text()
+    cells = win_row.locator("td.num").all_inner_texts()
+    assert cells == ["9", "200", "5"], cells
+    assert rows.filter(has_text="rhel-host").locator("td.num").all_inner_texts() == ["–", "unknown", "20"]
+    assert "Scan too old" in rows.filter(has_text="WS2025-HOST").inner_text()
+    assert "Installed since the scan" in rows.filter(has_text="ubuntu-host").inner_text()
+    # No device ticked: the two buttons are off. Tick two Windows hosts: they say how many, and lead to the form.
+    assert page.locator("#updates-form button[type=submit]").first.is_disabled()
+    page.locator("tr:has-text('WIN11-HOST') input[name=device]").check()
+    page.locator("tr:has-text('WS2025-HOST') input[name=device]").check()
+    assert page.locator("#updates-form .selcount").first.inner_text() == "2"
+    assert page.locator("#updates-form button[type=submit]").first.is_enabled()
+    shot(page, "22-updates")
+    page.click("#updates-form button[value=install]")
+    page.wait_for_url("**/jobs/new?**")
+    assert page.locator("input[name=device]:checked").count() == 2
+    assert page.eval_on_selector("select[name=task]", "e => e.options[e.selectedIndex].textContent").startswith("wua.install"), "the install task isn't chosen"
+    assert page.input_value("textarea[name=params]") == "all_security=true", page.input_value("textarea[name=params]")
+    assert "Chosen for you" in page.inner_text(".note")
+    shot(page, "22c-job-new-from-updates")
+    page.goto(base + "/updates")
+    page.check("#sel-all")
+    assert page.locator("input[name=device]:checked").count() == 4
+    page.click("#updates-form button[value=scan]")
+    page.wait_for_url("**/jobs/new?**")
+    assert page.locator("input[name=device]:checked").count() == 4
+    assert "Windows devices and Linux devices need different tasks" in page.inner_text(".note")
+    # Filters.
+    page.goto(base + "/updates")
+    page.click("a.chip:has-text('Missing critical')")
+    assert page.locator("table.updates tbody tr").count() == 1
+    page.goto(base + "/updates?q=libexample7")
+    assert page.locator("table.updates tbody tr").count() == 1 and "ubuntu-host" in page.inner_text("table.updates")
+    page.goto(base + "/updates")
+    page.click("a.chip:has-text('By update')")
+    page.wait_for_url("**view=update")
+    assert page.locator("table.updates tbody tr").count() > 10
+    assert "Missing on" in page.inner_text("table.updates thead")
+    assert page.locator("table.updates td:has-text('2026-12 Cumulative Update for Windows 11 24H2')").count() == 1
+    shot(page, "22b-updates-by-update")
+    # The device page: Summary and Updates tabs.
+    page.goto(base + "/devices/" + conf["device"])
+    assert page.locator("nav.tabs a.on").inner_text() == "Summary"
+    assert page.locator("h2:has-text('Inventory (newest')").count() == 0
+    page.click("nav.tabs a:has-text('Updates')")
+    page.wait_for_url("**?tab=updates")
+    assert page.locator("nav.tabs a.on").inner_text().startswith("Updates")
+    assert page.locator("table.updates tbody tr").count() == 100
+    chart = page.locator("svg.chart")
+    assert chart.get_attribute("width") and chart.get_attribute("height") and chart.get_attribute("role") == "img"
+    assert chart.locator("title").first.text_content().startswith("Missing updates per day")
+    assert chart.locator("desc").text_content().startswith("Bar chart, one bar per day with a scan")
+    assert chart.locator("rect").count() >= 8
+    inst = page.locator("a:has-text('Job: wua.install on WIN11-HOST')")
+    assert inst.count() == 2, inst.count()
+    assert page.locator("td:has-text('Present at the first inventory')").count() == 2
+    assert page.locator("td:has-text('Not through a job ManageMyPrem knows of')").count() == 1
+    assert "Build 10.0.26100.2000 → 10.0.26100.3000" in page.inner_text("main")
+    shot(page, "23-device-updates")
+    page.goto(base + "/devices/" + conf["job_device"] + "?tab=updates")
+    assert "Repositories" in page.inner_text("main") and page.locator("td:has-text('ubuntu-security')").count() == 1
+    assert "Kernel 6.8.0-40-generic → 6.8.0-41-generic" in page.inner_text("main")
+    shot(page, "23b-device-updates-linux")
+    # The option: days, saved, shown again, put back.
+    page.goto(base + "/groups")
+    page.fill("#scan-days", "4")
+    page.click("form[action='/options/scan-age'] button[type=submit]")
+    page.wait_for_selector(".flash, .error", timeout=10000)
+    assert "too old after 4 days" in page.inner_text(".flash"), page.inner_text("main")
+    assert page.input_value("#scan-days") == "4"
+    shot(page, "23c-groups-option")
+    page.fill("#scan-days", "3")
+    page.click("form[action='/options/scan-age'] button[type=submit]")
+    page.wait_for_selector(".flash, .error", timeout=10000)
+    assert "after 3 days" in page.inner_text(".flash")
+
     # A job through the form.
     page.goto(base + "/jobs/new?device=" + conf["job_device"])
     page.check("label.pick:has-text('rhel-host') input")

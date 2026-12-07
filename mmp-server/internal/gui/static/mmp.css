@@ -227,3 +227,27 @@ label.check.off { opacity: .6; }
 .sub.fix { margin: 0 0 8px 30px; }
 ul.plain { list-style: none; padding-left: 0; margin: 4px 0; }
 ul.plain li { padding: 2px 0; }
+
+/* ---- Patch status (7 Dec 2026): the Updates page and the device page's tabs ---- */
+nav.tabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--line); margin: 0 0 16px; }
+nav.tabs a { padding: 8px 14px; color: var(--fg); text-decoration: none; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+nav.tabs a:hover { background: var(--hover); }
+nav.tabs a.on { font-weight: 600; border-bottom-color: #13202A; }
+table.updates { min-width: 860px; }
+table.updates td.num { font-weight: 600; white-space: nowrap; }
+th.checkcol, td.checkcol { width: 34px; padding-right: 0; }
+th.checkcol input, td.checkcol input { width: 16px; height: 16px; margin: 2px 0 0; }
+.btnrow .sub { flex: 1 1 280px; }
+.titlebar .btnrow { margin-left: auto; }
+/* The 14-day chart: sizes are SVG attributes, colours are these classes. */
+svg.chart { display: block; max-width: 100%; height: auto; }
+svg.chart .axis { stroke: var(--muted); stroke-width: 1; }
+svg.chart .seg-crit, .sw.seg-crit { fill: #a11a12; background: #a11a12; }
+svg.chart .seg-sec, .sw.seg-sec { fill: #d08a00; background: #d08a00; }
+svg.chart .seg-other, .sw.seg-other { fill: #8793a1; background: #8793a1; }
+svg.chart text { fill: var(--fg); font: 11px system-ui, sans-serif; }
+svg.chart text.day { fill: var(--muted); }
+.legend { color: var(--muted); font-size: 12.5px; margin: 6px 0 0; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 4px 0 10px; }
+.legend .sw:first-child { margin-left: 0; }
+.btnrow + p.sub { margin-top: 14px; }

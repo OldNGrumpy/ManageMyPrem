@@ -225,6 +225,23 @@
       });
     }
 
+    // The Updates page: "select all", the number selected in the two buttons, and no button without a selection.
+    var uf = document.getElementById("updates-form");
+    if (uf) {
+      var all = uf.querySelector("input.selall");
+      var refresh = function () {
+        var n = uf.querySelectorAll("input[name=device]:checked").length;
+        uf.querySelectorAll(".selcount").forEach(function (el) { el.textContent = n; });
+        uf.querySelectorAll("button[type=submit]").forEach(function (b) { b.disabled = n === 0; });
+        if (all) all.checked = n > 0 && n === uf.querySelectorAll("input[name=device]").length;
+      };
+      uf.addEventListener("change", function (e) {
+        if (e.target === all) uf.querySelectorAll("input[name=device]").forEach(function (c) { c.checked = all.checked; });
+        refresh();
+      });
+      refresh();
+    }
+
     document.querySelectorAll("form[data-confirm]").forEach(function (f) {
       f.addEventListener("submit", function (e) {
         if (!window.confirm(f.getAttribute("data-confirm"))) e.preventDefault();

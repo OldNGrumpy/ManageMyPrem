@@ -92,6 +92,13 @@ var states = map[string]stateInfo{
 	// severities and log levels
 	"critical": {"Critical", "bad"}, "high": {"High", "bad"}, "error": {"Error", "bad"}, "warning": {"Warning", "warn"},
 	"info": {"Info", "info"}, "notice": {"Notice", "info"}, "debug": {"Debug", "idle"},
+	// patch status of a device (patchstate.Statuses; "unknown" is above)
+	"missing_critical": {"Missing critical", "bad"}, "missing_security": {"Missing security", "warn"},
+	"scan_too_old": {"Scan too old", "bad"}, "never_scanned": {"Never scanned", "idle"},
+	"restart_pending": {"Restart pending", "warn"}, "up_to_date": {"Up to date", "ok"},
+	// severity of a missing update: MSRC severities for Windows (lower case, "unrated" for none), security or not for Linux
+	"important": {"Important", "warn"}, "moderate": {"Moderate", "warn"}, "low": {"Low", "idle"}, "unrated": {"Unrated", "idle"},
+	"security": {"Security", "warn"}, "other": {"Other", "idle"},
 }
 
 func stateOf(s string) stateInfo {

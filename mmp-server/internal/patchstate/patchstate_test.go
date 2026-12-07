@@ -514,3 +514,35 @@ func adminDB(t *testing.T, dsn string) *sql.DB {
 	t.Cleanup(func() { d.Close() })
 	return d
 }
+
+// TestScanCountsThroughIntake: a signed wua.scan and a pkg.list_updates result carrying counts (more found than
+// listed, truncated) go through the real intake, schema check included, and the stored totals are the exact counts
+// while only the listed rows are kept.
+func TestScanCountsThroughIntake(t *testing.T) {
+	e := newEnv(t)
+	t0 := e.now - 1000
+	var rows []map[string]any
+	for i := range 100 {
+		rows = append(rows, wuRow(200+i, "Important"))
+	}
+	scan := wuaScan(true, rows...)
+	scan["counts"] = map[string]any{"critical": 9, "important": 150, "moderate": 40, "low": 10, "unrated": 5}
+	e.result("lab.wua.scan", e.win, "finished", t0, scan)
+	s := e.scan(e.win)
+	if !s.exact.Bool || s.crit != n(9) || s.sec != n(200) || s.other != n(5) || s.total != n(214) || s.listed != 100 || s.failedAt.Valid {
+		t.Fatalf("wua scan with counts: %+v", s)
+	}
+
+	var prows []map[string]any
+	for i := range 500 {
+		prows = append(prows, pkgRow(fmt.Sprintf("pkg%03d", i), i < 30))
+	}
+	list := pkgList(true, prows...)
+	list["truncated"] = true
+	list["counts"] = map[string]any{"security": 40, "other": 560}
+	e.result("lab.pkg.list", e.lin, "finished", t0, list)
+	s = e.scan(e.lin)
+	if !s.exact.Bool || s.crit.Valid || s.sec != n(40) || s.other != n(560) || s.total != n(600) || s.listed != 500 || s.failedAt.Valid {
+		t.Fatalf("pkg list with counts: %+v", s)
+	}
+}

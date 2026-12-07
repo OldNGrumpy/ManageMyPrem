@@ -1,14 +1,14 @@
 {{define "content"}}{{$d := .Data.Dev}}<nav class="crumbs" aria-label="Breadcrumb"><a href="/devices">Devices</a> › {{$d.Hostname}}</nav>
 <div class="titlebar"><h1>{{$d.Hostname}}</h1>{{template "pill" $d.State}}<a class="button big right" href="/jobs/new?device={{$d.DeviceID}}">New job for this device</a></div>
 <p class="sub">Device {{template "id" $d.DeviceID}} · <a href="/jobs?device={{$d.DeviceID}}">All its jobs</a> · <a href="/logs?device={{$d.DeviceID}}">Its logs</a></p>
-{{if $d.IsolationReasons}}<div class="note">Isolation checks that failed: {{join $d.IsolationReasons ", "}}</div>{{end}}
+{{if .Data.Patch}}<nav class="tabs" aria-label="Device pages"><a href="/devices/{{$d.DeviceID}}"{{if eq .Data.Tab "summary"}} class="on" aria-current="page"{{end}}>Summary</a><a href="/devices/{{$d.DeviceID}}?tab=updates"{{if eq .Data.Tab "updates"}} class="on" aria-current="page"{{end}}>Updates</a></nav>{{end}}
+{{if eq .Data.Tab "updates"}}{{template "devupdates" .}}{{else}}{{if $d.IsolationReasons}}<div class="note">Isolation checks that failed: {{join $d.IsolationReasons ", "}}</div>{{end}}
 {{if eq $d.KeyStorage "software"}}<div class="note">This device keeps its executor key in software, not in a TPM.</div>{{end}}
 <dl class="kvs">
 <div><dt>OS</dt><dd>{{$d.OSFamily}}</dd></div>
 <div><dt>Classes</dt><dd>{{join $d.Classes ", "}}</dd></div>
 <div><dt>Client</dt><dd class="mono">{{$d.ClientVersion}}</dd></div>
 <div><dt>Last seen</dt><dd>{{tsp $d.LastSeen}}</dd></div>
-<div><dt>Restart pending</dt><dd>{{.Data.Reboot}}</dd></div>
 <div><dt>Key storage</dt><dd>{{$d.KeyStorage}}</dd></div>
 <div><dt>Record</dt><dd>v{{$d.RecordVersion}}</dd></div>
 <div><dt>Tags</dt><dd>{{range .Data.Tags}}<span class="mono">{{.}}</span> {{else}}<span class="muted">none</span>{{end}}</dd></div>
@@ -16,6 +16,14 @@
 {{if index .Can "manage-devices"}}<form class="filters" method="post" action="/devices/{{$d.DeviceID}}/tags"><input type="hidden" name="csrf" value="{{.CSRF}}">
 <label>Tag <input type="text" name="tag" maxlength="64" size="14" required></label>
 <label>Change <select name="op"><option value="tag">add</option><option value="untag">remove</option></select></label><button type="submit" class="quiet">Apply</button></form>{{end}}
+{{with .Data.Patch}}<h2>Operating system and updates</h2>
+<dl class="kvs">
+<div><dt>Operating system</dt><dd>{{.OSText}}{{if .OSSub}}<div class="sub">{{.OSSub}}</div>{{end}}</dd></div>
+<div><dt>Update status</dt><dd>{{template "pill" .Status}}{{range .Why}}<div class="sub">{{.}}</div>{{end}}<div class="sub"><a href="/devices/{{$d.DeviceID}}?tab=updates">Missing updates and installed updates</a></div></dd></div>
+<div><dt>Restart</dt><dd>{{.RestartText}}{{if .RestartSb}}<div class="sub">{{.RestartSb}}</div>{{end}}</dd></div>
+<div><dt>Last scan</dt><dd>{{if .ScanAgo}}{{ts .Scan.ScannedAt}}<div class="sub">{{.ScanAgo}}</div>{{else}}–{{end}}</dd></div>
+<div><dt>Inventory</dt><dd>{{if .InvAgo}}{{ts .InventoryAt}}<div class="sub">{{.InvAgo}}</div>{{else}}none yet{{end}}</dd></div>
+</dl>{{end}}
 <h2>Recent jobs</h2>{{template "jobtable" .Data.Jobs}}
 <h2>Recent log entries</h2>{{template "logtable" .Data.Logs}}
 <h2>Certificates</h2>
@@ -23,11 +31,67 @@
 {{range $d.Certs}}<tr><td>{{template "pill" .State}}</td><td>{{.Source}}</td><td>{{ts .IssuedAt}}</td><td>{{ts .NotAfter}}</td><td>{{template "id" .Serial}}</td></tr>{{end}}</tbody></table>
 <h2>Settings (effective)</h2>{{if .Data.SettingsE}}<div class="error">{{.Data.SettingsE}}</div>{{else}}<pre>{{.Data.Settings}}</pre><details class="tech"><summary>Where each value comes from</summary><pre>{{.Data.Sources}}</pre></details>{{end}}
 <h2>Health (newest, {{ts .Data.HealthAt}})</h2><pre>{{if .Data.Health}}{{.Data.Health}}{{else}}none yet{{end}}</pre>
-<h2>Inventory (newest, {{ts .Data.InvAt}})</h2><pre>{{if .Data.Inventory}}{{.Data.Inventory}}{{else}}none yet{{end}}</pre>
-<details class="tech"><summary>Technical details (IDs and keys)</summary><dl class="facts">
+<details class="tech"><summary>Technical details (IDs, keys and the raw inventory)</summary><dl class="facts">
 <dt>Device ID</dt><dd><span class="mono">{{$d.DeviceID}}</span> <button type="button" class="copy" data-copy="{{$d.DeviceID}}">Copy</button></dd>
 <dt>Executor key</dt><dd><span class="mono">{{$d.ExecutorKeyID}}</span> ({{$d.ExecutorAlg}})</dd>
-<dt>Held versions</dt><dd class="mono">{{.Data.Held}}</dd></dl></details>{{end}}
+<dt>Held versions</dt><dd class="mono">{{.Data.Held}}</dd>
+<dt>Inventory (newest, {{ts .Data.InvAt}})</dt><dd>{{if .Data.Inventory}}<pre>{{.Data.Inventory}}</pre>{{else}}none yet{{end}}</dd></dl></details>{{end}}{{end}}
 {{define "logtable"}}<div class="scroll"><table><thead><tr><th>Time</th><th>Host</th><th>Level</th><th>Source</th><th>Message</th></tr></thead><tbody>
 {{range .}}<tr><td class="nowrap">{{ts .TS}}</td><td>{{.Host}}</td><td class="sev-{{.Level}}">{{.Level}}</td><td>{{.Source}}</td><td class="mono">{{.Message}}{{if ne .Fields "{}"}}<br><span class="muted">{{.Fields}}</span>{{end}}</td></tr>
 {{else}}<tr><td colspan="5" class="muted">none</td></tr>{{end}}</tbody></table></div>{{end}}
+
+{{define "devupdates"}}{{$d := .Data.Dev}}{{with .Data.Patch}}
+<div class="titlebar"><span>{{template "pill" .Status}}</span>
+<span class="right btnrow"><a class="chip" href="/jobs/new?device={{$d.DeviceID}}&amp;do=scan">Scan now</a><a class="chip" href="/jobs/new?device={{$d.DeviceID}}&amp;do=install">Install security updates…</a></span></div>
+{{range .Why}}<p class="sub">{{.}}</p>{{end}}
+<dl class="kvs">
+<div><dt>Operating system</dt><dd>{{.OSText}}{{if .OSSub}}<div class="sub">{{.OSSub}}</div>{{end}}</dd></div>
+<div><dt>Missing updates</dt><dd>{{.CountsText}}</dd></div>
+<div><dt>Restart</dt><dd>{{.RestartText}}{{if .RestartSb}}<div class="sub">{{.RestartSb}}</div>{{end}}</dd></div>
+<div><dt>Last scan</dt><dd>{{if .ScanAgo}}{{ts .Scan.ScannedAt}}<div class="sub">{{.ScanAgo}}</div>{{else}}–{{end}}</dd></div>
+<div><dt>Update source</dt><dd>{{.Source}}{{if .Endpoint}}<div class="sub mono">{{.Endpoint}}</div>{{end}}</dd></div>
+<div><dt>Inventory</dt><dd>{{if .InvAgo}}{{ts .InventoryAt}}<div class="sub">{{.InvAgo}}</div>{{else}}none yet{{end}}</dd></div>
+</dl>
+{{range .Notes}}<div class="note">{{.}}</div>{{end}}
+<h2>Missing updates</h2>
+{{if .Scan}}{{template "misstable" .Missing}}
+{{if .MissingMore.Rows}}<details class="tech"><summary>Show all {{.Scan.Listed}} listed</summary>{{template "misstable" .MissingMore}}</details>{{end}}
+<p class="sub">From {{if .ScanJobTitle}}the job <a href="/jobs/{{.ScanJob}}">{{.ScanJobTitle}}</a>{{else}}<a href="/jobs/{{.ScanJob}}">a scan job</a>{{end}}, signed by the device and verified by the server.</p>
+{{else}}<p class="muted">No scan has finished on this device yet. “Scan now” creates the job; it still needs its approval as usual.</p>{{end}}
+<div class="cols">
+<section class="main">
+{{if .IsWin}}<h2>Installed updates <span class="sub">· {{.KBTotal}}, from the inventory</span></h2>
+<div class="scroll"><table><thead><tr><th>KB</th><th>Installed by</th><th>When</th></tr></thead><tbody>
+{{range .KBs}}{{template "kbrow" .}}{{else}}<tr><td colspan="3" class="muted">The inventory lists no installed updates.</td></tr>{{end}}</tbody></table></div>
+{{if .KBsMore}}<details class="tech"><summary>Show all {{.KBTotal}}</summary><div class="scroll"><table><thead><tr><th>KB</th><th>Installed by</th><th>When</th></tr></thead><tbody>
+{{range .KBsMore}}{{template "kbrow" .}}{{end}}</tbody></table></div></details>{{end}}
+{{end}}
+<h2>Operating system changes</h2>
+<div class="scroll"><table><thead><tr><th>When</th><th>Change</th></tr></thead><tbody>
+{{range .History}}<tr><td class="nowrap">{{ts .At}}</td><td>{{.Text}}</td></tr>{{else}}<tr><td colspan="2" class="muted">No change seen since the first inventory.</td></tr>{{end}}</tbody></table></div>
+</section>
+<section class="aside">
+<h2>Missing updates over time</h2>
+<p class="sub">Total missing per day, last 14 days. Days are UTC.</p>
+{{template "chart" .Chart}}
+</section>
+</div>
+{{if .Repos}}<h2>Repositories</h2>
+<div class="scroll"><table><thead><tr><th>Repository</th><th>Manager</th><th>URL</th><th>Class</th><th>Signed metadata</th><th>Age</th><th>Notes</th></tr></thead><tbody>
+{{range .Repos}}<tr><td class="strong">{{.ID}}</td><td>{{.Manager}}</td><td class="mono">{{.URL}}</td><td>{{.Class}}</td><td>{{.Signed}}</td><td class="nowrap">{{.Age}}</td><td>{{.Flags}}</td></tr>{{end}}</tbody></table></div>{{end}}
+{{else}}<div class="note">The patch state of this device couldn't be read.</div>{{end}}{{end}}
+{{define "kbrow"}}<tr><td class="mono">{{.KB}}</td><td>{{if .ByHref}}<a href="{{.ByHref}}">{{.By}}</a>{{else}}{{.By}}{{end}}</td><td class="nowrap">{{.Label}} {{ts .When}}{{if .RemovedAt}}<div class="sub">removed {{ts .RemovedAt}}</div>{{end}}</td></tr>{{end}}
+{{define "chart"}}<svg class="chart" role="img" aria-labelledby="chart-title chart-desc" width="{{.W}}" height="{{.H}}" viewBox="0 0 {{.W}} {{.H}}">
+<title id="chart-title">{{.Title}}</title><desc id="chart-desc">{{.Desc}}</desc>
+<line class="axis" x1="0" y1="{{.Base}}" x2="{{.W}}" y2="{{.Base}}"/>
+{{range $b := .Bars}}{{with $b}}{{if .HasBar}}<g>{{range .Segs}}<rect class="{{.Class}}" x="{{$b.X}}" y="{{.Y}}" width="{{$b.W}}" height="{{.H}}"/>{{end}}<text class="val" x="{{.LX}}" y="{{.LY}}" text-anchor="middle">{{.Value}}</text><title>{{.Tip}}</title></g>{{end}}
+{{if .Lbl}}<text class="day" x="{{.AxisX}}" y="{{$.LabelY}}" text-anchor="middle">{{.Axis}}</text>{{end}}{{end}}{{end}}
+</svg>
+{{if .AllEmpty}}<p class="sub">No scan was received in this time.</p>{{end}}
+<p class="legend"><span class="sw seg-crit"></span> Critical <span class="sw seg-sec"></span> Security <span class="sw seg-other"></span> Other</p>{{end}}
+{{define "misstable"}}{{if .IsWin}}<div class="scroll"><table class="updates"><thead><tr><th>Update</th><th>KB</th><th>Severity</th><th>Category</th><th>Size</th><th>Needs restart</th></tr></thead><tbody>
+{{range .Rows}}<tr><td class="strong">{{.Title}}</td><td class="mono">{{.KB}}</td><td>{{template "pill" .SevKey}}</td><td>{{.Categories}}</td><td class="nowrap">{{.Size}}</td><td>{{.Restart}}</td></tr>
+{{else}}<tr><td colspan="6" class="muted">Nothing is missing.</td></tr>{{end}}</tbody></table></div>
+{{else}}<div class="scroll"><table class="updates"><thead><tr><th>Package</th><th>Installed</th><th>Available</th><th>Security</th></tr></thead><tbody>
+{{range .Rows}}<tr><td class="strong">{{.Name}}</td><td class="mono">{{.From}}</td><td class="mono">{{.To}}</td><td>{{.Security}}</td></tr>
+{{else}}<tr><td colspan="4" class="muted">Nothing is missing.</td></tr>{{end}}</tbody></table></div>{{end}}{{end}}

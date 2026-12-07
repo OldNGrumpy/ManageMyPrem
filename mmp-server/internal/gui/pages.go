@@ -28,6 +28,7 @@ import (
 	"mmp/server/internal/jobs"
 	"mmp/server/internal/logquery"
 	"mmp/server/internal/opsview"
+	"mmp/server/internal/patchstate"
 	"mmp/server/internal/rbac"
 	"mmp/server/internal/rollout"
 	"mmp/server/internal/settings"
@@ -112,6 +113,8 @@ type deviceView struct {
 	Jobs      []jobRow
 	Logs      []logquery.Entry
 	Gaps      string
+	Tab       string // summary or updates
+	Patch     *devUpdates
 }
 
 func (s *Server) devices(w http.ResponseWriter, r *http.Request) {
@@ -175,6 +178,15 @@ func (s *Server) device(w http.ResponseWriter, r *http.Request) {
 	}
 	v.Jobs = s.jobRows(ctx, "WHERE j.device_id = ?", []any{id}, 20)
 	v.Logs, _ = logquery.Query(ctx, s.DB, logquery.Filter{From: 0, To: s.now().Unix(), Device: id, Limit: 20})
+	v.Tab = "summary"
+	if r.URL.Query().Get("tab") == "updates" {
+		v.Tab = "updates"
+	}
+	if pd, err := patchstate.Device(ctx, s.DB, id, s.now()); err == nil {
+		v.Patch = s.devUpdates(ctx, pd, d.OSFamily)
+	} else {
+		s.Log.Printf("gui: patch state of %s: %v", id, err)
+	}
 	s.render(w, r, "device", "Device "+d.Hostname, "devices", v)
 }
 
@@ -221,7 +233,12 @@ func (s *Server) groups(w http.ResponseWriter, r *http.Request) {
 		vb, _ := json.MarshalIndent(x.Values, "", "  ")
 		out = append(out, g{x.Name, x.Priority, string(rb), string(vb)})
 	}
-	s.render(w, r, "groups", "Groups and settings", "groups", out)
+	age, err := patchstate.Option(r.Context(), s.DB)
+	if err != nil {
+		s.fail(w, r, http.StatusInternalServerError, err)
+		return
+	}
+	s.render(w, r, "groups", "Groups and settings", "groups", map[string]any{"Groups": out, "AgeDays": daysText(age)})
 }
 
 // ---- jobs
@@ -229,6 +246,9 @@ func (s *Server) groups(w http.ResponseWriter, r *http.Request) {
 type taskOpt struct {
 	Digest, ID, Version, Risk, Name string
 	Params                          string
+	Kind, Action                    string   // built-in tasks: the action (wua.scan, pkg.upgrade, ...)
+	Families                        []string // the OS families the task runs on
+	AllSecurity, ScopeSecurity      bool     // the task can install security updates only (wua.install all_security, pkg.upgrade scope)
 }
 
 func (s *Server) activeTasks(ctx context.Context) []taskOpt {
@@ -246,6 +266,7 @@ func (s *Server) activeTasks(ctx context.Context) []taskOpt {
 		var tk payload.Task
 		if db.PayloadOf(env, &tk) == nil {
 			t.Name = tk.Name
+			taskTraits(&t, &tk)
 			var ps []string
 			for n, sp := range tk.Params {
 				ps = append(ps, n+" ("+sp.Type+")")
