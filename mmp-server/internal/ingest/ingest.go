@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"log"
 	"slices"
+	"time"
 
 	"mmp/common/canon"
 	"mmp/common/envelope"
@@ -27,6 +28,7 @@ import (
 	"mmp/server/internal/audit"
 	"mmp/server/internal/db"
 	"mmp/server/internal/jobs"
+	"mmp/server/internal/patchstate"
 )
 
 // Ingester holds what ingestion needs.
@@ -206,6 +208,17 @@ func (in *Ingester) result(ctx context.Context, dev *db.Device, keys map[string]
 		}
 		if _, err := jobs.Advance(ctx, tx, r.JobID, r.State, r.RefusalCode, "device:"+dev.ID); err != nil {
 			return err
+		}
+		// Patch status (docs/patch-status.md): scan lists, installs and their KBs, in this transaction.
+		if task.Kind == "builtin" && patchstate.Relevant(task.Action) {
+			ps := patchstate.ResultIn{DeviceID: dev.ID, JobID: r.JobID, RunID: r.RunID, Action: task.Action, State: r.State,
+				RefusalCode: r.RefusalCode, ReceivedAt: time.Now(), Valid: valid.Valid && valid.Bool, Structured: structured}
+			if r.FinishedAt != nil {
+				ps.FinishedAt = *r.FinishedAt
+			}
+			if err := patchstate.Result(ctx, tx, ps); err != nil {
+				return err
+			}
 		}
 		if task.Kind == "builtin" && valid.Valid && valid.Bool {
 			if ref, ok := UpdateServerAlertRef(task.Action, structured); ok { // LLD Server 5.6, 10 (R223, R225, N126-N128)

@@ -30,6 +30,7 @@ import (
 	"mmp/server/internal/jobs"
 	"mmp/server/internal/keys"
 	"mmp/server/internal/oidc"
+	"mmp/server/internal/patchstate"
 	"mmp/server/internal/recovery"
 	"mmp/server/internal/replace"
 	"mmp/server/internal/rollout"
@@ -118,6 +119,7 @@ func main() {
 			defer rd.Close()
 		}
 		var lastSettings, lastSchedule, lastRetention, lastOIDC time.Time
+		backfilled := false
 		t := time.NewTicker(time.Duration(cfg.Rollout.TickS) * time.Second)
 		defer t.Stop()
 		for i := 0; ; i++ {
@@ -128,6 +130,14 @@ func main() {
 				case <-t.C:
 				}
 				continue
+			}
+			if !backfilled { // patch status (docs/patch-status.md): once per start, for devices that have no state yet
+				backfilled = true
+				if st, err := patchstate.Backfill(ctx, d); err != nil {
+					logger.Printf("patch status backfill: %v", err)
+				} else {
+					logger.Printf("patch status backfill: %s", st)
+				}
 			}
 			if time.Since(lastSettings) >= 30*time.Second {
 				lastSettings = time.Now()

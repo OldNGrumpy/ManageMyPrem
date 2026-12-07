@@ -52,8 +52,16 @@ var RunTime = []TableGrant{
 	{Table: "change_log", Insert: true, Delete: true}, // working table: pruned by the long-poll
 	{Table: "credential_counters", Insert: true, Update: []string{"last_approval_at", "max_sign_count"}},
 	{Table: "device_certs", Insert: true, Update: []string{"first_used_at", "revoked_at", "state"}},
+	{Table: "device_kbs", Insert: true, Update: []string{"installed_job", "last_seen_at", "removed_at"}},
+	{Table: "device_missing", Insert: true, Delete: true}, // replaced as a whole per device (patchstate)
+	{Table: "device_os", Insert: true, Update: []string{"build", "collected_at", "display_version", "edition", "family", "inventory_seq",
+		"kbs_seen", "kernel", "os_id", "product_name", "reboot_pending", "reboot_sources", "version"}},
+	{Table: "device_os_history", Insert: true},
 	{Table: "device_record_drafts", Insert: true, Update: []string{"state"}},
 	{Table: "device_records", Insert: true},
+	{Table: "device_scan", Insert: true, Update: []string{"changed_since", "exact", "job_id", "kind", "last_change_at", "last_failed_at",
+		"last_failed_job", "last_failure", "n_critical", "n_other", "n_security", "n_total", "received_at", "run_id", "scanned_at",
+		"security_known", "source", "source_endpoint", "truncated"}},
 	{Table: "device_settings", Insert: true},
 	{Table: "device_tags", Insert: true, Delete: true},
 	{Table: "devices", Insert: true, Update: []string{"boot_changed_at", "boot_id", "classes", "client_version", "drift_s", "held",
@@ -70,12 +78,15 @@ var RunTime = []TableGrant{
 	{Table: "job_results", Insert: true}, // append-only (trigger)
 	{Table: "jobs", Insert: true, Update: []string{"artifact_offered_at", "cancel_id", "cancel_requested_by", "delivery_count",
 		"held_for_job", "last_delivered_at", "refusal_code", "state"}},
+	{Table: "kb_installs", Insert: true},
 	{Table: "log_batches", Insert: true},
 	{Table: "log_entries", Insert: true},
 	{Table: "longpoll_sessions", Insert: true, Update: []string{"device_id", "node_id", "session_id", "started_at"}},
 	{Table: "oidc_group_mappings", Insert: true, Delete: true},
 	{Table: "oidc_identities", Insert: true, Delete: true, Update: []string{"directory_id", "last_groups", "last_login_at",
 		"last_sync_at", "username"}},
+	{Table: "patch_daily", Insert: true, Update: []string{"day", "device_id", "exact", "kind", "n_critical", "n_other", "n_security",
+		"n_total", "scanned_at", "security_known"}}, // ON DUPLICATE KEY UPDATE needs the inserted columns
 	{Table: "policy_approvers", Insert: true},
 	{Table: "recovery_devices", Insert: true, Delete: true, Update: []string{"device_id", "objects", "uploaded_at"}},
 	{Table: "recovery_objects", Insert: true, Delete: true, Update: []string{"error", "state", "updated_at"}},
@@ -95,6 +106,7 @@ var RunTime = []TableGrant{
 	{Table: "schedules", Insert: true, Delete: true, Update: []string{"enabled", "last_error", "params", "rrule", "rule",
 		"standing_id", "task_digest", "tz", "validity_s", "window_id"}},
 	{Table: "schema_version"},
+	{Table: "server_options", Insert: true, Update: []string{"name", "updated_at", "updated_by", "value"}}, // ON DUPLICATE KEY UPDATE, as patch_daily
 	{Table: "sessions", Insert: true, Delete: true, Update: []string{"last_seen_at"}},
 	{Table: "standing_approvals", Insert: true, Update: []string{"activated_at", "approvers", "envelope", "revoked_at", "revoked_by", "state"}},
 	{Table: "status_reports", Insert: true},
