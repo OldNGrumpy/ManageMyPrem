@@ -347,7 +347,22 @@ func finalize(m map[string]any) (map[string]any, error) {
 	return v.(map[string]any), nil
 }
 
-// ScanResult is a wua.scan result: the updates typed, the 100 most severe kept (N121).
+// ScanCounts counts typed scan rows per severity (schema.ScanSeverities). A count above schema.WUAMaxCount is sent
+// as the cap, which keeps the result valid (still at least the listed rows, still above the 100 kept).
+func ScanCounts(rows []any) map[string]any {
+	n := map[string]int64{}
+	for _, r := range rows {
+		n[schema.ScanSeverityKey(r.(map[string]any)["severity"])]++
+	}
+	counts := map[string]any{}
+	for _, k := range schema.ScanSeverities {
+		counts[k] = min(n[k], schema.WUAMaxCount)
+	}
+	return counts
+}
+
+// ScanResult is a wua.scan result: the updates typed, the 100 most severe kept (N121), counts per severity over every
+// distinct update before the cut.
 func ScanResult(src Source, heldBack map[string]any, raw []RawUpdate) (map[string]any, error) {
 	var ups []any
 	seen := map[string]bool{}
@@ -360,19 +375,22 @@ func ScanResult(src Source, heldBack map[string]any, raw []RawUpdate) (map[strin
 		}
 		ups = append(ups, t)
 	}
+	counts := ScanCounts(ups)
 	kept, truncated := commonwua.SelectUpdates(ups)
 	if kept == nil {
 		kept = []any{}
 	}
 	u, e := src.values()
-	return finalize(map[string]any{"source_used": u, "source_endpoint": e, "held_back": heldBack, "truncated": truncated, "updates": kept})
+	return finalize(map[string]any{"source_used": u, "source_endpoint": e, "held_back": heldBack, "truncated": truncated,
+		"counts": counts, "updates": kept})
 }
 
-// FailedScan is a failed scan's result: reason timeout or update_server_unavailable, no updates (R223, N126).
+// FailedScan is a failed scan's result: reason timeout or update_server_unavailable, no updates, every count 0 (R223,
+// N126).
 func FailedScan(src Source, heldBack map[string]any, reason string) (map[string]any, error) {
 	u, e := src.values()
 	return finalize(map[string]any{"source_used": u, "source_endpoint": e, "held_back": heldBack, "truncated": false,
-		"reason": reason, "updates": []any{}})
+		"counts": ScanCounts(nil), "reason": reason, "updates": []any{}})
 }
 
 // CountsLine is the stdout line for an install result's counts (N197): "installed 0, failed 0, not_applicable 0,

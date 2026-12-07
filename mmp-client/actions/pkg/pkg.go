@@ -108,6 +108,7 @@ func (a *Action) Run(ctx context.Context, req actions.Request) actions.Outcome {
 		base["audit"] = map[string]any{"interrupted": false, "repaired": false}
 	} else {
 		base["updates"], base["security_known"], base["truncated"] = []any{}, false, false
+		base["counts"] = listCounts(nil, false) // a failed run: all 0
 	}
 	fail := func(reason, detail string) actions.Outcome {
 		base["reason"] = reason
@@ -147,6 +148,7 @@ func (a *Action) Run(ctx context.Context, req actions.Request) actions.Outcome {
 			}
 			list = append(list, e)
 		}
+		base["counts"] = listCounts(ups, r.secKnown) // every upgradable package, before the cut
 		base["updates"], base["truncated"] = capList(list, schema.PkgMaxEntries)
 		base["security_known"] = r.secKnown
 		base["learned_hosts"] = toAny(s.Learned())
@@ -176,6 +178,20 @@ func toAny(l []string) []any {
 		out = append(out, x)
 	}
 	return out
+}
+
+// listCounts is pkg.list_updates' counts: security only when the manager maps advisories to packages, everything else
+// other. A count above schema.PkgMaxCount is sent as the cap, which keeps the result valid.
+func listCounts(ups []Update, secKnown bool) map[string]any {
+	n := map[string]int64{}
+	for _, u := range ups {
+		n[schema.PkgCountKey(secKnown, u.Security)]++
+	}
+	counts := map[string]any{}
+	for _, k := range schema.PkgCountKeys {
+		counts[k] = min(n[k], schema.PkgMaxCount)
+	}
+	return counts
 }
 
 func capList(l []any, n int) ([]any, bool) {

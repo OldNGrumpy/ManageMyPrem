@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"net/http"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -264,7 +265,18 @@ func updatesOf(st any) ([]updateRow, string) {
 		}
 	}
 	summary := ""
-	if c, ok := m["counts"].(map[string]any); ok {
+	if c, ok := m["counts"].(map[string]any); ok && c["unrated"] != nil { // a wua.scan's counts per severity, over every update found
+		var found int64
+		for _, v := range c {
+			n, _ := strconv.ParseInt(str(v), 10, 64)
+			found += n
+		}
+		if found > int64(len(out)) {
+			summary = fmt.Sprintf("%d updates found, the %d most severe listed", found, len(out))
+		} else if len(out) > 0 {
+			summary = fmt.Sprintf("%d updates listed", len(out))
+		}
+	} else if ok {
 		var parts []string
 		for _, k := range []string{"installed", "failed", "download_failed", "staged_by_os", "held_back", "not_applicable"} {
 			if v, ok := c[k]; ok && str(v) != "0" {

@@ -69,6 +69,71 @@ func TestScanResultSchema(t *testing.T) {
 	}
 }
 
+// counts covers every distinct update the scan returned, also those beyond the 100 listed; a failed scan sends all 0.
+func TestScanCounts(t *testing.T) {
+	many := func(n int) []RawUpdate {
+		var ups []RawUpdate
+		for i := 0; i < n; i++ {
+			ups = append(ups, raw(i, []string{"Critical", "Important", "", "Low", "Bogus", "Moderate"}[i%6]))
+		}
+		return ups
+	}
+	zero := map[string]int64{"critical": 0, "important": 0, "low": 0, "moderate": 0, "unrated": 0}
+	for _, c := range []struct {
+		name      string
+		ups       []RawUpdate
+		reason    string
+		want      map[string]int64
+		truncated bool
+	}{
+		{"nothing found", nil, "", zero, false},
+		{"3 found, all listed", many(3), "", map[string]int64{"critical": 1, "important": 1, "low": 0, "moderate": 0, "unrated": 1}, false},
+		// 214 = 35 or 36 per slot of six; "" and "Bogus" are unrated
+		{"214 found, 100 listed", many(214), "", map[string]int64{"critical": 36, "important": 36, "low": 36, "moderate": 35, "unrated": 71}, true},
+		{"a second revision counted once", append(many(3), raw(0, "Critical")), "",
+			map[string]int64{"critical": 1, "important": 1, "low": 0, "moderate": 0, "unrated": 1}, false},
+		{"failed scan", nil, "timeout", zero, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			var r map[string]any
+			var err error
+			if c.reason != "" {
+				r, err = FailedScan(Source{Used: strp("wu")}, hb, c.reason)
+			} else {
+				r, err = ScanResult(Source{Used: strp("wu")}, hb, c.ups)
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := Check("wua.scan", r); err != nil {
+				t.Fatal(err)
+			}
+			got := r["counts"].(map[string]any)
+			var sum int64
+			for k, n := range c.want {
+				if got[k] != n {
+					t.Errorf("%s: got %v, want %d", k, got[k], n)
+				}
+				sum += n
+			}
+			if len(got) != len(c.want) || r["truncated"] != c.truncated {
+				t.Fatalf("counts %v, truncated %v", got, r["truncated"])
+			}
+			if listed := int64(len(r["updates"].([]any))); c.truncated && (listed != schema.WUAMaxUpdates || sum <= listed) {
+				t.Fatalf("listed %d of %d", listed, sum)
+			}
+		})
+	}
+	// A count is capped at WUAMaxCount and the result stays valid.
+	rows := make([]any, schema.WUAMaxCount+5)
+	for i := range rows {
+		rows[i] = map[string]any{"severity": "Low"}
+	}
+	if c := ScanCounts(rows); c["low"] != int64(schema.WUAMaxCount) || c["critical"] != int64(0) {
+		t.Fatal(c)
+	}
+}
+
 func TestInstallResultSchema(t *testing.T) {
 	var rows []RawRow
 	for i := 0; i < 120; i++ {

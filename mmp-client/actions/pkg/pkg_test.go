@@ -6,6 +6,7 @@ package pkg
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -174,5 +175,58 @@ func TestDeclarationsAreValidManifests(t *testing.T) {
 		if code, path, err := schema.Validate("TASK", b); code != refusal.OK {
 			t.Errorf("%s: declaration as a manifest refused at %s: %v", name, path, err)
 		}
+	}
+}
+
+// counts covers every upgradable package, also those beyond the PkgMaxEntries listed; security only where the manager
+// maps advisories (else everything is other); a failed run sends all 0.
+func TestListCounts(t *testing.T) {
+	var big strings.Builder
+	for i := 0; i < 520; i++ {
+		suite := "Ubuntu:24.04/noble-updates"
+		if i < 12 {
+			suite += ", Ubuntu:24.04/noble-security"
+		}
+		fmt.Fprintf(&big, "Inst pkg%03d [1.0-1] (1.0-2 %s [amd64])\n", i, suite)
+	}
+	var zyp strings.Builder
+	zyp.WriteString("<?xml version='1.0'?>\n<stream><update-status><update-list>\n")
+	for i := 0; i < 7; i++ {
+		fmt.Fprintf(&zyp, "<update name=\"pkg%d\" edition=\"1.0-2\" edition-old=\"1.0-1\" arch=\"x86_64\" kind=\"package\">\n", i)
+	}
+	zyp.WriteString("</update-list></update-status></stream>\n")
+	for _, c := range []struct {
+		name, mgr       string
+		answers         map[string]StepResult
+		other, security int64
+		listed          int
+		truncated       bool
+		failed          bool
+	}{
+		{"apt, all listed", "apt", map[string]StepResult{"apt-get -s": {Stdout: aptSim}}, 2, 1, 3, false, false},
+		{"apt, 520 found, 500 listed", "apt", map[string]StepResult{"apt-get -s": {Stdout: big.String()}}, 508, 12, 500, true, false},
+		{"zypper, security unknown", "zypper", map[string]StepResult{"zypper --non-interactive --no-refresh": {Stdout: zyp.String()}}, 7, 0, 7, false, false},
+		{"dnf without updateinfo: security unknown", "dnf", map[string]StepResult{"dnf -q -C check-update": {Exit: 100,
+			Stdout: "openssl-libs.x86_64    1:3.2.2-6.el9_5.1    appstream\n"}, "dnf -q -C updateinfo": {Exit: 1}}, 1, 0, 1, false, false},
+		{"list failed", "apt", map[string]StepResult{"apt-get -s": {Exit: 100, Stderr: "E: broken"}}, 0, 0, 0, false, true},
+		{"no package manager", "", nil, 0, 0, 0, false, true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f := &fake{answers: c.answers, state: map[string]string{}}
+			a := &Action{Name: "pkg.list_updates", Detect: func() string { return c.mgr }, Open: func(string) (Session, error) { return f, nil },
+				Remove: func(string) {}}
+			o := a.Run(context.Background(), actions.Request{RunID: "r"})
+			s := check(t, "pkg.list_updates", o)
+			counts := s["counts"].(map[string]any)
+			if o.Failed != c.failed || counts["other"] != c.other || counts["security"] != c.security || len(counts) != 2 ||
+				len(s["updates"].([]any)) != c.listed || s["truncated"] != c.truncated {
+				t.Fatalf("failed %v, counts %v, listed %d, truncated %v (%s)", o.Failed, counts, len(s["updates"].([]any)), s["truncated"], o.Detail)
+			}
+		})
+	}
+	// A count is capped at PkgMaxCount.
+	ups := make([]Update, schema.PkgMaxCount+3)
+	if c := listCounts(ups, true); c["other"] != int64(schema.PkgMaxCount) || c["security"] != int64(0) {
+		t.Fatal(c)
 	}
 }
