@@ -1030,6 +1030,54 @@ ok("slice 9b failed pkg.upgrade carrying its reason", BPU, FAIL(PKG_LOCKED))
 bad("slice 9b failed pkg.upgrade with structured but no reason", BPU, FAIL(PKG_UP), "/structured/reason")
 bad("slice 9b finished pkg.list_updates with a reason", BPL, FIN(muts(PKG_LIST, ("/updates", []), ("/reason", "list_failed")), False), "/structured/reason")
 ok("slice 9b finished pkg.list_updates", BPL, FIN(PKG_LIST, False))
+# patch status: optional counts in wua.scan (per MSRC severity, unrated = null) and pkg.list_updates (security/other),
+# over everything found before the cut; absent from results of older clients (the cases above), always sent by new ones
+Z5 = {"critical": 0, "important": 0, "low": 0, "moderate": 0, "unrated": 0}
+SCAN_2016_C = mut(SCAN_2016, "/counts", dict(Z5, critical=2, unrated=2))
+SCAN_CUT = muts(SCAN_HELD, ("/updates", FULL), ("/truncated", True), ("/counts", dict(Z5, critical=150, important=64)))
+SCAN_FAILED_C = muts(SCAN_HELD, ("/reason", "timeout"), ("/counts", Z5))
+ok("counts wua.scan without counts (a client older than counts)", SC, SCAN_2016)
+ok("counts wua.scan counts equal the rows per severity, null severity as unrated", SC, SCAN_2016_C)
+ok("counts wua.scan 214 found, the 100 most severe listed, truncated", SC, SCAN_CUT)
+ok("counts wua.scan failed scan with all counts 0", SC, SCAN_FAILED_C)
+ok("counts wua.scan empty list, all counts 0", SC, mut(SCAN_HELD, "/counts", Z5))
+bad("counts wua.scan critical count above the rows without truncated", SC, mut(SCAN_2016_C, "/counts/critical", 3), "/counts/critical")
+bad("counts wua.scan null severity counted as moderate", SC, muts(SCAN_2016_C, ("/counts/moderate", 2), ("/counts/unrated", 0)), "/counts/moderate")
+bad("counts wua.scan truncated, fewer critical counted than listed", SC, mut(SCAN_CUT, "/counts/critical", 99), "/counts/critical")
+bad("counts wua.scan truncated with a sum of 100", SC, muts(SCAN_CUT, ("/counts/critical", 100), ("/counts/important", 0)), "/truncated")
+bad("counts wua.scan failed scan with a count", SC, mut(SCAN_FAILED_C, "/counts/unrated", 1), "/counts/unrated")
+bad("counts wua.scan without unrated", SC, mut(SCAN_2016_C, "/counts/unrated"), "/counts/unrated")
+bad("counts wua.scan unknown key", SC, mut(SCAN_2016_C, "/counts/security", 0), "/counts/security")
+bad("counts wua.scan count above 10000", SC, mut(SCAN_CUT, "/counts/important", 10001), "/counts/important")
+bad("counts wua.scan negative count", SC, mut(SCAN_2016_C, "/counts/low", -1), "/counts/low")
+bad("counts wua.scan count as a string", SC, mut(SCAN_2016_C, "/counts/critical", "2"), "/counts/critical")
+ok("counts wua.scan 10000 per severity", SC, mut(SCAN_CUT, "/counts", {k: 10000 for k in Z5}))
+ok("counts failed wua.scan RESULT with its reason and zero counts", "builtin/wua.scan", FAIL(SCAN_FAILED_C))
+PKG_LIST_C = mut(PKG_LIST, "/counts", {"other": 1, "security": 1})
+PKG_CUT_ROWS = [{"name": "pkg%d" % i, "from": "1.0-1", "to": "1.0-2", "security": i < 1} for i in range(3)]  # the schema doesn't tie truncated to 500 rows
+PKG_CUT = muts(PKG_LIST, ("/updates", PKG_CUT_ROWS), ("/truncated", True), ("/counts", {"other": 700, "security": 30}))
+PKG_UNKNOWN = muts(PKG_CUT, ("/manager", "zypper"), ("/security_known", False),
+                   ("/updates", [dict(u, security=False) for u in PKG_CUT_ROWS]), ("/counts", {"other": 730, "security": 0}))
+PKG_FAILED_C = muts(PKG_LIST, ("/updates", []), ("/reason", "refresh_failed"), ("/counts", {"other": 0, "security": 0}))
+ok("counts pkg.list_updates without counts (a client older than counts)", PL, PKG_LIST)
+ok("counts pkg.list_updates counts equal the rows", PL, PKG_LIST_C)
+ok("counts pkg.list_updates 730 found, listed rows cut, truncated", PL, PKG_CUT)
+ok("counts pkg.list_updates security unknown: everything counted as other", PL, PKG_UNKNOWN)
+ok("counts pkg.list_updates security unknown: a row marked security still counts as other", PL,
+   muts(PKG_LIST, ("/security_known", False), ("/counts", {"other": 2, "security": 0})))
+ok("counts pkg.list_updates failed run with zero counts", PL, PKG_FAILED_C)
+bad("counts pkg.list_updates security count differs from the rows", PL, mut(PKG_LIST_C, "/counts/security", 2), "/counts/security")
+bad("counts pkg.list_updates other count below the rows", PL, mut(PKG_LIST_C, "/counts/other", 0), "/counts/other")
+bad("counts pkg.list_updates truncated, fewer other counted than listed", PL, muts(PKG_CUT, ("/counts/other", 1), ("/counts/security", 600)), "/counts/other")
+bad("counts pkg.list_updates truncated with a sum of 500", PL, muts(PKG_CUT, ("/counts/other", 470)), "/truncated")
+bad("counts pkg.list_updates security count without security_known", PL, mut(PKG_UNKNOWN, "/counts/security", 5), "/counts/security")
+bad("counts pkg.list_updates failed run with a count", PL, mut(PKG_FAILED_C, "/counts/security", 3), "/counts/security")
+bad("counts pkg.list_updates failed run, truncated with counts above the cap", PL,
+    muts(PKG_FAILED_C, ("/truncated", True), ("/counts", {"other": 600, "security": 0})), "/counts/other")
+bad("counts pkg.list_updates without security", PL, mut(PKG_LIST_C, "/counts/security"), "/counts/security")
+bad("counts pkg.list_updates count above 10000", PL, mut(PKG_CUT, "/counts/other", 10001), "/counts/other")
+bad("counts pkg.list_updates unknown key", PL, mut(PKG_LIST_C, "/counts/critical", 0), "/counts/critical")
+ok("counts failed pkg.list_updates RESULT with its reason and zero counts", BPL, FAIL(PKG_FAILED_C))
 bad("wua.install missing reboot_required", SI, mut(INST_2016, "/reboot_required"), "/reboot_required")
 bad("wua.install held_back (Client 8.5 lists it, Common 5.14 doesn't; N124)", SI, mut(INST_2016, "/held_back", {"deferral_active": False}), "/held_back")
 bad("wua.install result_code (Client 8.5 lists it, Common 5.14 doesn't; N124)", SI, mut(INST_2016, "/updates/0/result_code", 2), "/updates/0/result_code")
@@ -1052,14 +1100,14 @@ _E = "\U0001F600"
 _WORST = {"source_used": "wsus", "source_endpoint": "http://" + "w" * 505, "truncated": True, "held_back": {"paused_until": 2 ** 53 - 1, "quality_deferral_days": 365, "feature_deferral_days": 365,
           "deferral_active": False}, "updates": [{"update_id": "%08x-0000-4000-8000-000000000000" % i, "kb": "KB12345678", "title": _E * 200,
           "categories": [_E * 63 + chr(0x41 + j) for j in range(6)], "severity": "Important", "size": 2 ** 53 - 1, "reboot": "always"}
-          for i in range(100)]}
+          for i in range(100)], "counts": {k: 10000 for k in schemas.SCAN_SEVERITIES}}
 assert schemas.validate(SC, _WORST) == {"code": "", "path": ""}
-assert ref.jcs_len(_WORST) == 250510 <= 256 * 1024, ref.jcs_len(_WORST)
+assert ref.jcs_len(_WORST) == 250601 <= 256 * 1024, ref.jcs_len(_WORST)
 # slice 9b: the largest pkg.* results fit the 256 KiB structured cap
 _PN, _PV = "a" * 128, "1" * 100
-_PL_WORST = {"manager": "zypper", "updates": [{"name": _PN, "from": _PV, "to": _PV, "security": False}] * 500, "security_known": False,
+_PL_WORST = {"manager": "zypper", "updates": [{"name": _PN, "from": _PV, "to": _PV, "security": False}] * 500, "security_known": True,
              "truncated": True, "repos_refused": [{"id": "\u00e5" * 128, "reason": "valid_until_off"}] * 100,
-             "learned_hosts": ["https://" + "a" * 253] * 128, "reason": "dpkg_interrupted"}
+             "learned_hosts": ["https://" + "a" * 253] * 128, "reason": "dpkg_interrupted", "counts": {"other": 10000, "security": 10000}}
 assert schemas.validate("structured/pkg.list_updates", {k: v for k, v in _PL_WORST.items() if k != "reason"}) == {"code": "", "path": ""}
 assert ref.jcs_len(_PL_WORST) <= 256 * 1024, ref.jcs_len(_PL_WORST)
 _PU_WORST = {"manager": "zypper", "scope": "packages", "installed": [{"name": _PN, "from": _PV, "to": _PV}] * 250,

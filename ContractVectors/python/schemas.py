@@ -727,12 +727,37 @@ PKG_LEARNED = Arr(Str(r"https?://[a-z0-9.-]{1,253}"), maxn=128)
 PKG_ENTRY = Obj({"name": req(PKG_NAME), "from": opt(PKG_VERSION), "to": opt(PKG_VERSION)})
 def pkg_no_lists_with_reason(*lists):
     return lambda o, p: next((p + "/" + l for l in lists if "reason" in o and o[l]), None)
+
+
+def list_counts(keys, cap, row_key, key_ok=lambda o, k, c: True):
+    """Optional counts over a capped list (wua.scan, pkg.list_updates), as counts_match for installs: with a reason
+    every count is 0; listed rows per key never exceed the count and equal it without truncated; truncated means more
+    than cap were counted. No counts (a client older than them): nothing to check."""
+    def rule(o, path):
+        if "counts" not in o:
+            return None
+        rows = {k: sum(1 for u in o["updates"] if row_key(o, u) == k) for k in keys}
+        for k in keys:
+            c = o["counts"][k]
+            if "reason" in o and c != 0 or not key_ok(o, k, c) or rows[k] > c or not o["truncated"] and rows[k] != c:
+                return path + "/counts/" + k
+        if o["truncated"] and sum(o["counts"][k] for k in keys) <= cap:
+            return path + "/truncated"
+        return None
+    return rule
+
+
+PKG_MAX_COUNT = 10000
+PKG_COUNT_KEYS = ["other", "security"]                                             # JCS order
+pkg_count_key = lambda o, u: "security" if o["security_known"] and u["security"] else "other"   # unknown: all other
 PKG_LIST_UPDATES = Obj({
     "manager": req(Str(enum=["apt", "dnf", "zypper"])),
     "updates": req(Arr(Obj({"name": req(PKG_NAME), "from": opt(PKG_VERSION), "to": req(PKG_VERSION), "security": req(Bool())}), maxn=PKG_MAX)),
     "security_known": req(Bool()), "truncated": req(Bool()), "repos_refused": req(PKG_REPOS), "learned_hosts": req(PKG_LEARNED),
     "reason": opt(Str(enum=PKG_REASONS)),
-}, [pkg_no_lists_with_reason("updates")])
+    "counts": opt(Obj({k: req(Int(0, PKG_MAX_COUNT)) for k in PKG_COUNT_KEYS})),   # over all packages, before the cut
+}, [pkg_no_lists_with_reason("updates"),
+    list_counts(PKG_COUNT_KEYS, PKG_MAX, pkg_count_key, lambda o, k, c: k != "security" or c == 0 or o["security_known"])])
 PKG_UPGRADE = Obj({
     "manager": req(Str(enum=["apt", "dnf", "zypper"])), "scope": req(Str(enum=["security", "all", "packages"])),
     "installed": req(Arr(PKG_ENTRY, maxn=PKG_MAX_UPGRADE)), "failed": req(Arr(PKG_ENTRY, maxn=PKG_MAX_UPGRADE)),
@@ -756,7 +781,7 @@ HELD_BACK = Obj({"paused_until": opt(TIME), "quality_deferral_days": opt(Int(0, 
 ENDPOINT = Str(r"https?://([a-z0-9]([a-z0-9.-]*[a-z0-9])?|\[[0-9a-f:.]+\])(:[0-9]{1,5})?"
                r"(/[A-Za-z0-9._~!$&'()*+,;=:@%/-]*[A-Za-z0-9._~!$&'()*+,;=:@%-])?", maxlen=512)
 WUA_MAX_COUNT = 10000                                                                # N130: per result type
-WUA_MAX_UPDATES = 100                                                                # N121: worst case 250,510 JCS bytes
+WUA_MAX_UPDATES = 100                                                                # N121: worst case 250,601 JCS bytes (with counts)
 
 
 def endpoint_by_source(o, path):
@@ -774,6 +799,9 @@ def unique_update_ids(o, path):
     return None
 
 
+SCAN_SEVERITIES = ["critical", "important", "low", "moderate", "unrated"]           # JCS order; unrated = null severity
+
+
 def truncated_full(o, path):
     """N121: truncated only when the executor had to cut the list to its 100 most severe updates."""
     return path + "/truncated" if o["truncated"] and len(o["updates"]) != WUA_MAX_UPDATES else None
@@ -785,6 +813,7 @@ WUA_SCAN = Obj({
     "held_back": req(HELD_BACK),
     "truncated": req(Bool()),                                                        # N121
     "reason": opt(Str(enum=["timeout", "update_server_unavailable"])),              # N126: a failed scan, no updates
+    "counts": opt(Obj({k: req(Int(0, WUA_MAX_COUNT)) for k in SCAN_SEVERITIES})),  # per severity, all updates before the cut
     "updates": req(Arr(Obj({
         "update_id": req(WU_GUID),
         "kb": req(KB),
@@ -794,7 +823,8 @@ WUA_SCAN = Obj({
         "size": req(NONNEG),                                                         # N117: MaxDownloadSize bytes, 0 = unknown
         "reboot": req(Str(enum=["never", "always", "may"])),                         # N118: RebootBehavior 0, 1, 2
     }), maxn=WUA_MAX_UPDATES)),
-}, [unique_update_ids, truncated_full, lambda o, p: p + "/updates" if "reason" in o and o["updates"] else None, endpoint_by_source])
+}, [unique_update_ids, truncated_full, lambda o, p: p + "/updates" if "reason" in o and o["updates"] else None, endpoint_by_source,
+    list_counts(SCAN_SEVERITIES, WUA_MAX_UPDATES, lambda o, u: (u["severity"] or "unrated").lower())])
 
 failed = lambda o: o.get("result") == "failed"
 RESULT_KINDS = ["failed", "installed", "not_applicable", "staged_by_os"]          # JCS order

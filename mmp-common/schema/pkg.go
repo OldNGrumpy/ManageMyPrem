@@ -12,7 +12,20 @@ package schema
 const (
 	PkgMaxEntries = 500
 	PkgMaxUpgrade = 250
+	PkgMaxCount   = 10000 // each pkg.list_updates count
 )
+
+// PkgCountKeys are the keys of pkg.list_updates' counts (JCS order).
+var PkgCountKeys = []string{"other", "security"}
+
+// PkgCountKey is the counts key of a listed package: security only when the manager maps advisories to packages
+// (security_known); otherwise everything counts as other.
+func PkgCountKey(securityKnown bool, security bool) string {
+	if securityKnown && security {
+		return "security"
+	}
+	return "other"
+}
 
 // PkgReasons are the failure reasons of pkg.* results.
 var PkgReasons = []string{"no_package_manager", "package_manager_locked", "refresh_failed", "repo_stale", "list_failed",
@@ -49,7 +62,14 @@ var pkgListUpdates = obj{members: m(
 	"repos_refused", req(pkgRepos),
 	"learned_hosts", req(pkgLearned),
 	"reason", opt(enum(PkgReasons...)),
-), rules: []rule{pkgNoListsWithReason("updates")}}
+	// Over every upgradable package, before the cut to PkgMaxEntries. Optional: results of clients older than counts
+	// stay valid; a current client always sends it, also in a failed run (all 0).
+	"counts", opt(countsObj(PkgCountKeys, PkgMaxCount)),
+), rules: []rule{pkgNoListsWithReason("updates"), listCounts(PkgCountKeys, PkgMaxEntries, func(o, u map[string]any) string {
+	return PkgCountKey(o["security_known"] == true, u["security"] == true)
+}, func(o map[string]any, k string, c int64) bool { // no security count without security_known
+	return k != "security" || c == 0 || o["security_known"] == true
+})}}
 
 var pkgUpgrade = obj{members: m(
 	"manager", req(enum("apt", "dnf", "zypper")),

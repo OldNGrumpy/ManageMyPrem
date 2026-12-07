@@ -5,6 +5,7 @@ package schema
 
 import (
 	"strconv"
+	"strings"
 
 	"mmp/common/canon"
 	"mmp/common/refusal"
@@ -13,12 +14,65 @@ import (
 // wua.scan and wua.install structured results (Common 5.14; LLD Client 8.5), typed from what WUA returned in
 // PoC-WinUpdate (Result1–Result9). The readings the documents leave open are change list v2.26 N113 onwards.
 
-// WUAMaxUpdates caps the updates of one result: with the string caps below, the worst case is 250,510 JCS bytes (with truncated and source_endpoint),
+// WUAMaxUpdates caps the updates of one result: with the string caps below, the worst case is 250,601 JCS bytes (with truncated, source_endpoint and counts),
 // inside the 256 KiB structured cap (N121).
 const WUAMaxUpdates = 100
 
-// WUAMaxCount bounds each install count (N130).
+// WUAMaxCount bounds each install count (N130) and each scan count.
 const WUAMaxCount = 10000
+
+// ScanSeverities are the keys of wua.scan's counts (JCS order): the MSRC severity of each update the scan returned,
+// unrated for a null severity.
+var ScanSeverities = []string{"critical", "important", "low", "moderate", "unrated"}
+
+// ScanSeverityKey is the counts key of an update's severity (nil or anything else: unrated).
+func ScanSeverityKey(severity any) string {
+	switch severity {
+	case "Critical", "Important", "Moderate", "Low":
+		return strings.ToLower(severity.(string))
+	}
+	return "unrated"
+}
+
+// listCounts is the rule of an optional counts member over a capped list (wua.scan, pkg.list_updates), as countsMatch
+// for installs: with a reason every count is 0; the listed rows per key never exceed the count and equal it without
+// truncated; truncated means more than max were counted. rowKey gives a row's key; keyOK refuses a count that can't
+// be non-zero (pkg's security count when security_known is false). A result without counts (a client older than
+// counts) passes.
+func listCounts(keys []string, max int64, rowKey func(o, row map[string]any) string,
+	keyOK func(o map[string]any, k string, c int64) bool) rule {
+	return func(o map[string]any, p string) (string, bool) {
+		counts, has := o["counts"].(map[string]any)
+		if !has {
+			return pass()
+		}
+		rows := map[string]int64{}
+		for _, u := range o["updates"].([]any) {
+			rows[rowKey(o, u.(map[string]any))]++
+		}
+		_, reason := o["reason"]
+		var sum int64
+		for _, k := range keys {
+			c := num(counts, k)
+			sum += c
+			if reason && c != 0 || keyOK != nil && !keyOK(o, k, c) || rows[k] > c || o["truncated"] == false && rows[k] != c {
+				return fail(p + "/counts/" + k)
+			}
+		}
+		if o["truncated"] == true && sum <= max {
+			return fail(p + "/truncated")
+		}
+		return pass()
+	}
+}
+
+func countsObj(keys []string, max int64) obj {
+	mm := map[string]member{}
+	for _, k := range keys {
+		mm[k] = req(between(0, max))
+	}
+	return obj{members: mm}
+}
 
 // EndpointPattern is the normalized WSUS URL of source_endpoint (N131): http(s), lower-case scheme and host, optional
 // port, optional path without a trailing '/', no userinfo, query or fragment; at most 512 characters.
@@ -100,6 +154,9 @@ var wuaScan = obj{members: m(
 	"held_back", req(wuHeldBack),
 	"truncated", req(tBool), // N121
 	"reason", opt(enum("timeout", "update_server_unavailable")), // N126: a failed scan, with no updates
+	// Per severity over every update the scan returned, before the cut to WUAMaxUpdates. Optional: results of clients
+	// older than counts stay valid; a current client always sends it, also in a failed scan (all 0).
+	"counts", opt(countsObj(ScanSeverities, WUAMaxCount)),
 	"updates", req(arr{max: WUAMaxUpdates, item: obj{members: m(
 		"update_id", req(wuGUID),
 		"kb", req(wuKB),
@@ -114,7 +171,9 @@ var wuaScan = obj{members: m(
 		return fail(p + "/updates")
 	}
 	return pass()
-}, endpointBySource}}
+}, endpointBySource, listCounts(ScanSeverities, WUAMaxUpdates, func(_, u map[string]any) string {
+	return ScanSeverityKey(u["severity"])
+}, nil)}}
 
 var wuaInstall = obj{members: m(
 	"source_used", req(nullable{wuSource}), // N138, N139: null = source not established for the whole run

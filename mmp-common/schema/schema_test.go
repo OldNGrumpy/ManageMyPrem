@@ -99,7 +99,7 @@ func TestValidateBytes(t *testing.T) {
 }
 
 // The wua.scan caps keep the worst case inside the 256 KiB structured cap (N121): 100 updates, 200-character titles and
-// six 64-character categories of 4-byte code points, maximal numbers, truncated (N121), a 512-character source_endpoint (N131): 250,510 bytes.
+// six 64-character categories of 4-byte code points, maximal numbers, truncated (N121), a 512-character source_endpoint (N131), counts at their cap: 250,601 bytes.
 func TestWUAScanWorstCase(t *testing.T) {
 	e := "\U0001F600"
 	ups := make([]any, WUAMaxUpdates)
@@ -112,12 +112,14 @@ func TestWUAScanWorstCase(t *testing.T) {
 			"title": strings.Repeat(e, 200), "categories": cats, "severity": "Important", "size": int64(1<<53 - 1), "reboot": "always"}
 	}
 	v := map[string]any{"source_used": "wsus", "source_endpoint": "http://" + strings.Repeat("w", 505), "truncated": true, "updates": ups, "held_back": map[string]any{"paused_until": int64(1<<53 - 1),
-		"quality_deferral_days": int64(365), "feature_deferral_days": int64(365), "deferral_active": false}}
+		"quality_deferral_days": int64(365), "feature_deferral_days": int64(365), "deferral_active": false},
+		"counts": map[string]any{"critical": int64(WUAMaxCount), "important": int64(WUAMaxCount), "low": int64(WUAMaxCount),
+			"moderate": int64(WUAMaxCount), "unrated": int64(WUAMaxCount)}}
 	if code, path := Structured("wua.scan", v); code != refusal.OK {
 		t.Fatalf("worst case refused at %q", path)
 	}
 	c, err := canon.Canonical(v)
-	if err != nil || len(c) != 250510 || len(c) > 256<<10 {
+	if err != nil || len(c) != 250601 || len(c) > 256<<10 {
 		t.Fatalf("worst case is %d JCS bytes (%v)", len(c), err)
 	}
 }
