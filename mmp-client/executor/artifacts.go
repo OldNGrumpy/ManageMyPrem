@@ -177,8 +177,7 @@ func (x *Executor) confirmUpdate() {
 	}
 	ok, err := update.Confirm(x.Dir, Version, x.Update, x.Now())
 	if err != nil {
-		x.Log.Printf("update confirmation: %v", err)
-		return
+		x.Log.Printf("update confirmation: %v", err) // with ok: confirmed, only the disarm failed
 	}
 	if ok {
 		x.Log.Printf("update to %s confirmed", Version)

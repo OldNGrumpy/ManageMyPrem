@@ -40,9 +40,11 @@ type fakeUpdate struct {
 	installed   chan string
 	reinstalled []string
 	armed       bool
+	watchdog    string // outside the state directory, as on Linux (N391)
 }
 
-func (f *fakeUpdate) Ext() string { return "deb" }
+func (f *fakeUpdate) Ext() string                   { return "deb" }
+func (f *fakeUpdate) WatchdogPath(dir string) string { return f.watchdog }
 func (f *fakeUpdate) Install(p string) error {
 	f.installed <- p
 	return nil
@@ -136,7 +138,7 @@ func (r *rig) keepInstalled(version string, sec int64) {
 }
 
 func (r *rig) withUpdate(f clientupdate.Fetcher) *fakeUpdate {
-	sys := &fakeUpdate{installed: make(chan string, 1)}
+	sys := &fakeUpdate{installed: make(chan string, 1), watchdog: filepath.Join(r.dir, "usr-lib-mmp", "rollback", "mmp-watchdog")}
 	r.x.Update = sys
 	a := r.x.ClientUpdate(f)
 	a.Self = func() (string, error) { return os.Args[0], nil }
@@ -199,10 +201,16 @@ func TestClientUpdate(t *testing.T) {
 	if st == nil || st.Phase != update.Armed || st.To != "0.7.1" || st.RollbackVer != "0.6.9" || !sys.armed || filepath.Base(pkg) != j.JobID+".deb" {
 		t.Fatalf("armed: %+v %v", st, sys.armed)
 	}
-	for _, f := range []string{"rollback/previous.deb", "rollback/mmp-watchdog"} {
-		if _, err := os.Stat(filepath.Join(r.x.Dir, f)); err != nil {
-			t.Fatal(err)
-		}
+	if _, err := os.Stat(filepath.Join(r.x.Dir, "rollback/previous.deb")); err != nil {
+		t.Fatal(err)
+	}
+	// N391: the watchdog goes where the System says (Linux: /usr/lib/mmp/rollback), executable by root only, and no
+	// copy is left in the state directory.
+	if fi, err := os.Stat(sys.watchdog); err != nil || fi.Mode().Perm() != 0o700 {
+		t.Fatalf("watchdog: %v %v", fi, err)
+	}
+	if _, err := os.Stat(filepath.Join(r.x.Dir, "rollback/mmp-watchdog")); !os.IsNotExist(err) {
+		t.Fatalf("watchdog copy in the state directory: %v", err)
 	}
 	// The installer replaces the executor: this one stops with the job started, the new version starts.
 	r.cancel()
