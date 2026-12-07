@@ -66,6 +66,10 @@ type Executor struct {
 	// Dir is the state directory; Update the OS side of client.update (nil: no self-update on this client).
 	Dir    string
 	Update update.System
+	// WatchdogSelf, when set (Linux), is this executor's binary: a confirmed update replaces the watchdog copy with
+	// it, so the watchdog that later timer runs start is one that disarms (N391; a copy left by 0.14 or earlier
+	// never stops the timer).
+	WatchdogSelf string
 	// AgentArtifactDir is where the agent downloads artifacts (Windows: <data>\agent\artifacts). provide_artifact
 	// takes only <AgentArtifactDir>\<job_id>.bin, a regular file (security review finding #1); "" refuses it.
 	AgentArtifactDir string

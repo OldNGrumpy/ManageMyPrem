@@ -33,8 +33,9 @@ fi
 systemctl daemon-reload || true
 systemctl enable mmp-executor.service mmp-agent.service mmp-egress.service mmp-watchdog.timer >/dev/null 2>&1 || true
 if [ -e /etc/mmp/trust.json ]; then
+  # The timer first (N391): the new executor's confirmation stops it, so it must not be started after that.
+  systemctl start mmp-watchdog.timer || true
   systemctl restart mmp-egress.service mmp-executor.service || true
   systemctl restart mmp-agent.service || true
-  systemctl start mmp-watchdog.timer || true
 fi
 exit 0

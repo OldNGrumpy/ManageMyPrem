@@ -43,7 +43,7 @@ type fakeUpdate struct {
 	watchdog    string // outside the state directory, as on Linux (N391)
 }
 
-func (f *fakeUpdate) Ext() string                   { return "deb" }
+func (f *fakeUpdate) Ext() string                    { return "deb" }
 func (f *fakeUpdate) WatchdogPath(dir string) string { return f.watchdog }
 func (f *fakeUpdate) Install(p string) error {
 	f.installed <- p
@@ -231,6 +231,9 @@ func TestClientUpdate(t *testing.T) {
 	defer r2.cancel()
 	sys2 := r2.withUpdate(StagedFetcher{X: x2})
 	sys2.armed = true
+	// N391: the new executor replaces the watchdog copy (the old version's) with itself once it has confirmed.
+	x2.WatchdogSelf = filepath.Join(r.dir, "new-mmp-executor")
+	os.WriteFile(x2.WatchdogSelf, []byte("executor 0.7.1"), 0o755)
 	if err := x2.Start(r2.ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -242,6 +245,12 @@ func TestClientUpdate(t *testing.T) {
 	}
 	if i, _ := update.LoadInstalled(x2.Dir); i == nil || i.Version != "0.7.1" || sys2.armed {
 		t.Fatalf("after confirmation: %+v, armed %v", i, sys2.armed)
+	}
+	if b, err := os.ReadFile(sys2.watchdog); err != nil || string(b) != "executor 0.7.1" {
+		t.Fatalf("watchdog after confirmation: %q %v", b, err)
+	}
+	if fi, _ := os.Stat(sys2.watchdog); fi == nil || fi.Mode().Perm() != 0o700 {
+		t.Fatalf("watchdog mode after confirmation: %v", fi)
 	}
 }
 

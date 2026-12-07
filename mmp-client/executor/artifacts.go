@@ -181,6 +181,11 @@ func (x *Executor) confirmUpdate() {
 	}
 	if ok {
 		x.Log.Printf("update to %s confirmed", Version)
+		if x.WatchdogSelf != "" {
+			if err := update.CopyFile(x.WatchdogSelf, x.Update.WatchdogPath(x.Dir)); err != nil {
+				x.Log.Printf("refreshing the update watchdog: %v", err)
+			}
+		}
 		if err := x.Store.Contract(); err != nil {
 			x.Log.Printf("contracting migrations: %v", err)
 		}

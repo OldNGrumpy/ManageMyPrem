@@ -41,7 +41,8 @@ func readPkg(t *testing.T, name string) string {
 // TestLinuxWatchdogPathAndLabel (N391): the watchdog copy is outside the state directory, under /usr/lib/mmp where
 // the rpm's SELinux file-context rule (bin_t) matches it, and the units and scripts agree on that path: the
 // watchdog unit runs it, the executor unit may write its directory under ProtectSystem=strict, postinst creates
-// that directory, moves a copy left at the old path there and labels it, and prerm removes it only on removal.
+// that directory, moves a copy left at the old path there and labels it, starts the timer before the executor
+// restarts, and prerm removes the directory only on removal.
 func TestLinuxWatchdogPathAndLabel(t *testing.T) {
 	l := &Linux{}
 	wd := l.WatchdogPath("/var/lib/mmp-executor")
@@ -79,6 +80,10 @@ func TestLinuxWatchdogPathAndLabel(t *testing.T) {
 	iMk, iMv, iLabel := strings.Index(post, "install -d -m 0700 "+dir), strings.Index(post, "mv -f "+old+" "+wd), strings.Index(post, "restorecon -R /usr/lib/mmp")
 	if iMk < 0 || iMv < iMk || iLabel < iMv {
 		t.Errorf("postinst: create %s, move the old copy, then label (%d %d %d)", dir, iMk, iMv, iLabel)
+	}
+	// The timer is started before the services restart: the new executor's confirmation stops it and must come last.
+	if iT, iR := strings.Index(post, "systemctl start mmp-watchdog.timer"), strings.Index(post, "systemctl restart mmp-egress.service mmp-executor.service"); iT < 0 || iR < iT {
+		t.Errorf("postinst: start the timer before restarting the executor (%d %d)", iT, iR)
 	}
 	pre := readPkg(t, "prerm.sh")
 	rm := strings.Index(pre, "rm -rf "+dir)
