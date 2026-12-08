@@ -238,7 +238,12 @@ func (s *Server) groups(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, http.StatusInternalServerError, err)
 		return
 	}
-	s.render(w, r, "groups", "Groups and settings", "groups", map[string]any{"Groups": out, "AgeDays": daysText(age)})
+	after, err := patchstate.ScanAfterInstall(r.Context(), s.DB)
+	if err != nil {
+		s.fail(w, r, http.StatusInternalServerError, err)
+		return
+	}
+	s.render(w, r, "groups", "Groups and settings", "groups", map[string]any{"Groups": out, "AgeDays": daysText(age), "ScanAfter": after})
 }
 
 // ---- jobs

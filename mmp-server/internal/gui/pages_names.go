@@ -455,7 +455,7 @@ func (s *Server) job(w http.ResponseWriter, r *http.Request) {
 	s.render(w, r, "job", j.Title, "jobs", map[string]any{"Job": j, "Results": results, "Params": ps, "Steps": steps, "Approvals": apprs,
 		"CancelBy": cb, "CancelByRaw": cancelBy.String, "Deliveries": deliveries, "Cancellable": !terminal && j.State != "cancel_pending",
 		"CanCancel": s.Signer != nil, "Batch": batchID.String, "Window": winText, "Tech": tech, "Outside": outside,
-		"NoCancel": s.noCancel(r, j.State), "CanAgain": terminal})
+		"NoCancel": s.noCancel(r, j.State), "CanAgain": terminal, "FollowUp": s.followUpLine(ctx, n, id)})
 }
 
 func (s *Server) jobNew(w http.ResponseWriter, r *http.Request) {

@@ -16,6 +16,7 @@ import (
 
 	"mmp/common/payload"
 	"mmp/server/internal/db"
+	"mmp/server/internal/patchstate"
 )
 
 // This file is the "names first, IDs second" layer of the GUI (decided 29 Nov 2026): pages show the task's
@@ -215,6 +216,27 @@ func (n *names) rollout(id string) string {
 func (n *names) scheduleID(name string) string {
 	return n.lookup("sn:"+name, "SELECT schedule_id FROM schedules WHERE name = ? ORDER BY created_at DESC LIMIT 1", name)
 }
+
+// jobTitle is how a link names a job: its label, else "<task name> on <host>"; "" for a job the DB lacks.
+func (n *names) jobTitle(id string) string {
+	if v, ok := n.m["j:"+id]; ok {
+		return v
+	}
+	var digest, dev string
+	var label sql.NullString
+	t := ""
+	if n.s.DB.QueryRowContext(n.ctx, "SELECT task_digest, device_id, label FROM jobs WHERE job_id = ?", id).Scan(&digest, &dev, &label) == nil {
+		if t = label.String; t == "" {
+			h := n.host(dev)
+			if h == "" {
+				h = shortID(dev)
+			}
+			t = n.s.taskName(n.ctx, digest).Name + " on " + h
+		}
+	}
+	n.m["j:"+id] = t
+	return t
+}
 func (n *names) schedule(id string) string {
 	return n.lookup("s:"+id, "SELECT name FROM schedules WHERE schedule_id = ?", id)
 }
@@ -222,8 +244,8 @@ func (n *names) standing(id string) string {
 	return n.lookup("st:"+id, "SELECT purpose FROM standing_approvals WHERE standing_id = ?", id)
 }
 
-// actor names who did something: a user's display name, "rollout <name>", "schedule <name>", a host name; other
-// actors (sweep, server, …) as they are. The second value is where the name links to, if anywhere.
+// actor names who did something: a user's display name, "rollout <name>", "schedule <name>", the server's scan
+// after a job, a host name; other actors (sweep, server, …) as they are. The second value is where the name links to, if anywhere.
 func (n *names) actor(a string) (string, string) {
 	kind, rest, ok := strings.Cut(a, ":")
 	if !ok {
@@ -247,6 +269,11 @@ func (n *names) actor(a string) (string, string) {
 		if v := n.host(rest); v != "" {
 			return v, "/devices/" + rest
 		}
+	case patchstate.Origin: // followup:<trigger job>
+		if v := n.jobTitle(rest); v != "" {
+			return "the server, after " + v, "/jobs/" + rest
+		}
+		return "the server, after job " + shortID(rest), ""
 	}
 	return a, ""
 }
@@ -294,9 +321,20 @@ func (n *names) ref(r string) (string, string) {
 	return name, href
 }
 
-// partOf says what a job belongs to, from its origin: the rollout and ring, the schedule, or a batch.
+// partOf says what a job belongs to, from its origin: the rollout and ring, the schedule, the job a scan follows, or
+// a batch.
 func (n *names) partOf(origin, originRef, createdBy, batch string) (text, href, sub string) {
 	switch origin {
+	case patchstate.Origin: // followup:<trigger job>
+		trig := strings.TrimPrefix(originRef, patchstate.Origin+":")
+		sub = "Scan after the update install"
+		if n.lookup("fa:"+trig, "SELECT action FROM scan_followups WHERE trigger_job = ?", trig) == "system.reboot" {
+			sub = "Scan after the restart"
+		}
+		if v := n.jobTitle(trig); v != "" {
+			return "Follow-up of " + v, "/jobs/" + trig, sub
+		}
+		return "Follow-up of job " + shortID(trig), "", sub
 	case "rollout":
 		p := strings.Split(originRef, ":") // rollout:<id>:ring:<n>[:reboot[:…]]
 		if len(p) >= 4 {

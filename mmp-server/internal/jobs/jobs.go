@@ -68,7 +68,7 @@ type Request struct {
 	NotBefore  int64 // 0 = now
 	ValidityS  int64 // not_after − not_before; 0 = 3600
 	CreatedBy  string
-	Origin     string // user / schedule / rollout / ai; default user
+	Origin     string // user / schedule / rollout / followup / ai; default user
 	OriginRef  string // default: a new request ID
 	// OutsideWindow asks for the "outside window" option (D25): approval mode, and the approval must carry
 	// outside_window true.
@@ -77,6 +77,10 @@ type Request struct {
 	StandingID string
 	// AfterJob makes the executor start this job only after that one finished on the device (N232).
 	AfterJob *payload.AfterJob
+	// Unattended marks a job the server creates on its own, without a user or a standing approval behind it (the
+	// scan after an install): it is refused with an *UnattendedError unless the task's effective risk on the device
+	// is read-only and the job needs no approval (mode none).
+	Unattended bool
 	// Label is optional display text (at most MaxLabel characters, one line). It is stored next to the job and the
 	// batch and is in no signed object: the device and mmp-approve never see it.
 	Label string
@@ -107,6 +111,16 @@ type Creator struct {
 	Signer         keys.Signer
 	InstallationID string
 	Now            func() time.Time
+}
+
+// UnattendedError refuses an Unattended request whose job would be a change or privileged job or need an approval.
+type UnattendedError struct {
+	Risk risk.Level
+	Mode string
+}
+
+func (e *UnattendedError) Error() string {
+	return fmt.Sprintf("jobs: the server creates only read-only jobs without approval on its own (effective risk %s, mode %s)", e.Risk, e.Mode)
 }
 
 // RefusedError is a pre-check refusal (7.2 step 2): the server doesn't create a job the executor would refuse.
@@ -199,6 +213,9 @@ func (c *Creator) build(ctx context.Context, r Request, mode, batchID string, no
 		if need == "approval" || r.OutsideWindow {
 			mode = "approval"
 		}
+	}
+	if r.Unattended && (code != refusal.OK || eff != risk.ReadOnly || mode != "none") {
+		return nil, &UnattendedError{Risk: eff, Mode: mode}
 	}
 	// N297: a change/privileged job that must start in a maintenance window. A user's job (GUI, admin API,
 	// mmp-admin) gets a validity that reaches the next window (window.Plan, within max_validity_s and, for approval

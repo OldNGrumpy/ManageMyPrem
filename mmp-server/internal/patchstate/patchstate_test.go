@@ -47,8 +47,12 @@ type env struct {
 	lin string
 }
 
-func newEnv(t *testing.T) *env {
-	f := fixture.New(t, tasks...)
+// newEnv builds the fixture with the tasks above, or with ts when given (instead of them).
+func newEnv(t *testing.T, ts ...payload.Task) *env {
+	if len(ts) == 0 {
+		ts = tasks
+	}
+	f := fixture.New(t, ts...)
 	e := &env{t: t, f: f, in: &ingest.Ingester{DB: f.DB, InstallationID: f.Installation}, ctx: context.Background(), now: time.Now().Unix(),
 		lin: f.DeviceID}
 	e.win, e.wk = f.AddDevice(t, "WIN11-HOST", "windows")

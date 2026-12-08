@@ -4,6 +4,7 @@
 <p class="sub">{{if $j.Label}}{{$j.TaskName}} on {{$j.Host}} · {{end}}Job {{template "id" $j.ID}}</p>
 {{if $j.Why}}<div class="outcome tone-{{tone $j.State}}"><strong>{{phrase $j.State}}.</strong> {{$j.Why}}{{range .Data.Results}}{{if .Reboot}} · The device needs a restart.{{end}}{{end}}</div>{{else}}{{range .Data.Results}}{{if or .Summary .Reboot}}<div class="outcome tone-{{tone $j.State}}"><strong>{{phrase $j.State}}.</strong> {{.Summary}}{{if .Reboot}} · The device needs a restart.{{end}}</div>{{end}}{{end}}{{end}}
 {{if .Data.CancelBy}}<div class="note">{{if eq $j.State "cancelled"}}Cancelled by <span title="{{.Data.CancelByRaw}}">{{.Data.CancelBy}}</span>.{{else if eq $j.State "cancel_pending"}}Cancel requested by <span title="{{.Data.CancelByRaw}}">{{.Data.CancelBy}}</span>: CANCEL sent, waiting for the device.{{else}}Cancel requested by <span title="{{.Data.CancelByRaw}}">{{.Data.CancelBy}}</span> came too late: the job had already started.{{end}}</div>{{end}}
+{{with .Data.FollowUp}}<div class="note">{{.Text}}{{if .Href}} <a href="{{.Href}}">{{.Link}}</a>{{end}}</div>{{end}}
 <ol class="steps" aria-label="Progress">{{range .Data.Steps}}<li class="{{.Tone}}"><strong>{{.Name}}</strong>{{if .At}}<div>{{ts .At}}</div>{{end}}{{if .Note}}<div class="sub">{{.Note}}</div>{{end}}</li>{{end}}</ol>
 <div class="cols">
 <section class="main">

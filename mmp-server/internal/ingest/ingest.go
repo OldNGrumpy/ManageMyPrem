@@ -209,14 +209,18 @@ func (in *Ingester) result(ctx context.Context, dev *db.Device, keys map[string]
 		if _, err := jobs.Advance(ctx, tx, r.JobID, r.State, r.RefusalCode, "device:"+dev.ID); err != nil {
 			return err
 		}
-		// Patch status (docs/patch-status.md): scan lists, installs and their KBs, in this transaction.
-		if task.Kind == "builtin" && patchstate.Relevant(task.Action) {
+		// Patch status (docs/patch-status.md): scan lists, installs and their KBs, and the wish for a scan after an
+		// install or the restart that completes it (the worker creates that scan), in this transaction.
+		if task.Kind == "builtin" && (patchstate.Relevant(task.Action) || patchstate.Triggers(task.Action)) {
 			ps := patchstate.ResultIn{DeviceID: dev.ID, JobID: r.JobID, RunID: r.RunID, Action: task.Action, State: r.State,
 				RefusalCode: r.RefusalCode, ReceivedAt: time.Now(), Valid: valid.Valid && valid.Bool, Structured: structured}
 			if r.FinishedAt != nil {
 				ps.FinishedAt = *r.FinishedAt
 			}
 			if err := patchstate.Result(ctx, tx, ps); err != nil {
+				return err
+			}
+			if err := patchstate.WantScan(ctx, tx, ps); err != nil {
 				return err
 			}
 		}

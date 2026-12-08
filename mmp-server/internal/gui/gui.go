@@ -480,6 +480,7 @@ func (s *Server) Handler() http.Handler {
 	// Devices and enrollment (manage-devices)
 	m.HandleFunc("POST /devices/{id}/tags", s.wrap(rbac.ManageDevices, s.deviceTag))
 	m.HandleFunc("POST /options/scan-age", s.wrap(rbac.ManageDevices, s.optionScanAge))
+	m.HandleFunc("POST /options/scan-after-install", s.wrap(rbac.ManageDevices, s.optionScanAfterInstall))
 	m.HandleFunc("GET /enrollment", s.wrap(rbac.ManageDevices, s.enrollment))
 	m.HandleFunc("POST /enrollment/tokens", s.wrap(rbac.ManageDevices, s.tokenCreate))
 	m.HandleFunc("POST /enrollment/tokens/{hash}/revoke", s.wrap(rbac.ManageDevices, s.tokenRevoke))

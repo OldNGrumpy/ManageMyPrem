@@ -900,3 +900,55 @@ func (s *Server) optionScanAge(w http.ResponseWriter, r *http.Request) {
 	}
 	done(w, r, "/groups", "A scan is now too old after "+daysText(secs)+" days")
 }
+
+// ---- scan after install
+
+// optionScanAfterInstall turns patchstate's scan_after_install on (on=1) or off (the box unticked: no on value)
+// (manage-devices; audited by patchstate).
+func (s *Server) optionScanAfterInstall(w http.ResponseWriter, r *http.Request) {
+	on := r.PostFormValue("on") == "1"
+	if err := patchstate.SetScanAfterInstall(r.Context(), s.DB, actor(r), on); err != nil {
+		s.fail(w, r, http.StatusInternalServerError, err)
+		return
+	}
+	msg := "The server now scans a device after an update install"
+	if !on {
+		msg = "The server no longer scans a device after an update install"
+	}
+	done(w, r, "/groups", msg)
+}
+
+// followLine is the job page's line about the scan the server wanted after the job.
+type followLine struct{ Text, Link, Href string }
+
+// followUpLine says which scan followed a job (linked by name), that one will, or why none was created; nil when
+// the job wanted no scan.
+func (s *Server) followUpLine(ctx context.Context, n *names, jobID string) *followLine {
+	f, err := patchstate.FollowUpOf(ctx, s.DB, jobID)
+	if err != nil || f == nil {
+		return nil
+	}
+	l := &followLine{}
+	if f.ScanJob != "" {
+		if l.Link = n.jobTitle(f.ScanJob); l.Link != "" {
+			l.Href = "/jobs/" + f.ScanJob
+		}
+	}
+	switch f.State {
+	case patchstate.FollowOpen:
+		l.Text = "A scan of the device will follow: the server creates it shortly."
+	case patchstate.FollowCreated:
+		l.Text = "Followed by the scan:"
+	default:
+		l.Text = "No scan was created after this job: " + f.Note
+		if l.Href != "" {
+			l.Text += ":"
+		} else {
+			l.Text += "."
+		}
+	}
+	if l.Href == "" && f.State == patchstate.FollowCreated {
+		l.Text = "Followed by a scan the database no longer has."
+	}
+	return l
+}

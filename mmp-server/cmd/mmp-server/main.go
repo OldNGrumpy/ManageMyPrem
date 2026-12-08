@@ -99,6 +99,8 @@ func main() {
 		// change-driven recompiles and the nightly full run come later (the slice-9 build notes).
 		pub := &settings.Publisher{DB: d, Signer: signer, InstallationID: cfg.InstallationID, Now: time.Now}
 		sched := &scheduler.Engine{DB: d, Creator: eng.Creator, Now: time.Now, Log: logger}
+		// docs/patch-status.md: the scan after an install, wanted at RESULT intake.
+		follow := &patchstate.FollowUps{DB: d, Creator: eng.Creator, Now: time.Now, Log: logger}
 		// N385: the follow-up of a catalog that replaced task versions (schedules moved, old jobs cancelled, moved
 		// schedules planned again), for imports whose path didn't run it (mmp-admin import without the job key, the
 		// admin API) or that failed half-way.
@@ -193,6 +195,9 @@ func main() {
 				} else if n > 0 {
 					logger.Printf("sweep: %d jobs expired, lapsed or lost", n)
 				}
+			}
+			if _, err := follow.Tick(ctx); err != nil { // scan after install, after the sweep ended stale scans; it logs each job
+				logger.Printf("scan after install: %v", err)
 			}
 			if n, err := enroll.Sweep(ctx, d, time.Now().Unix()); err != nil { // 5.1 step 6, 5.2
 				logger.Printf("enrollment sweep: %v", err)
