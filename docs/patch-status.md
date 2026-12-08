@@ -87,3 +87,9 @@ The run-time account gets INSERT and the changing columns on the new tables (`mm
 - **Groups and settings** has the form "A scan is too old after (days)" (permission `manage-devices`, CSRF token; no step-up, like device tags). It takes 1 to 365 days (fractions allowed), stores seconds through `patchstate.SetOption` and so writes the `option.set` audit row. Below it is the tick box "Scan a device after an update install" (see "Scan after install").
 
 Device host names, update titles, package names, KBs and repository URLs only pass through `html/template` escaping and are never put into attributes.
+
+## needrestart and package jobs
+
+On Debian and Ubuntu, apt runs needrestart after an upgrade. It restarts services whose processes still use a replaced library. The executor waits for the apt step through a `systemd-run` child that lives in `mmp-executor.service`'s cgroup, so an upgrade that replaces a library `systemd-run` links (libzstd, libssl, libmount, …) made needrestart restart the executor in the middle of the job: the job ended `interrupted` without a result although apt finished.
+
+The client deb and rpm ship `/etc/needrestart/conf.d/mmp-client.conf` (`packaging/linux/mmp-needrestart.conf`; a deb conffile, rpm `%config(noreplace)`) with `$nrconf{override_rc}{qr(^mmp-)} = 0;`: needrestart never restarts the MMP units, and restarts other services as before. The MMP binaries are static (`CGO_ENABLED=0`), so a library update never leaves them running old code and they need no restart of their own. On hosts without needrestart (RHEL) the file is unused.

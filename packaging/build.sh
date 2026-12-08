@@ -49,6 +49,8 @@ stage_linux() { # $1 = root
   done
   install -m 0644 "$ROOT/packaging/linux/mmp-egress-modules.conf" "$1/usr/lib/modules-load.d/mmp-egress.conf"
   install -m 0755 "$ROOT/packaging/linux/mmp-client-setup" "$1/usr/sbin/mmp-client-setup"
+  install -d "$1/etc/needrestart/conf.d"
+  install -m 0644 "$ROOT/packaging/linux/mmp-needrestart.conf" "$1/etc/needrestart/conf.d/mmp-client.conf"
   install -m 0644 "$ROOT/LICENSE" "$1/usr/share/doc/mmp-client/copyright"
 }
 
@@ -67,6 +69,7 @@ Depends: systemd
 Description: ManageMyPrem client (agent, executor, egress proxy)
  Pull-only remote management client. Install with mmp-client-setup --package.
 CTL
+echo /etc/needrestart/conf.d/mmp-client.conf > "$D/DEBIAN/conffiles"
 install -m 0755 "$ROOT/packaging/linux/postinst.sh" "$D/DEBIAN/postinst"
 install -m 0755 "$ROOT/packaging/linux/prerm.sh" "$D/DEBIAN/prerm"
 install -m 0755 "$ROOT/packaging/linux/postrm.sh" "$D/DEBIAN/postrm"
@@ -100,6 +103,9 @@ cp -a $W/rpmroot/. %{buildroot}/
 /usr/lib/systemd/system/mmp-watchdog.timer
 /usr/lib/modules-load.d/mmp-egress.conf
 /usr/sbin/mmp-client-setup
+%dir /etc/needrestart
+%dir /etc/needrestart/conf.d
+%config(noreplace) /etc/needrestart/conf.d/mmp-client.conf
 %doc /usr/share/doc/mmp-client/copyright
 %post
 $(sed -n '/^set -e/,$p' "$ROOT/packaging/linux/postinst.sh")
