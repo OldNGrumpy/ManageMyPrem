@@ -282,6 +282,27 @@ with sync_playwright() as p:
     assert "job created" in page.inner_text(".flash")
     shot(page, "05b-job-created")
 
+    # Run again: the button on a finished job opens the New job form filled in from it (nothing is created yet);
+    # the preview shows the label, the parameters are in the box, and submitting creates a job like any other.
+    page.goto(base + "/jobs/" + conf["again_job"])
+    page.click("a.button:has-text('Run again')")
+    page.wait_for_url("**/jobs/new?again=" + conf["again_job"])
+    assert "Filled in from" in page.inner_text(".note"), page.inner_text("main")
+    assert page.input_value("select[name=task]") == conf["again_task"]
+    assert page.input_value("textarea[name=params]") == "count=3\ndry=true\nhosts=alpha,beta\nnote=a=b\npath=/var/log/my app", page.input_value("textarea[name=params]")
+    assert page.input_value("input[name=label]") == "Check the log folder"
+    assert page.inner_text("#listed-as") == "Check the log folder", page.inner_text("#listed-as")
+    assert page.locator("input[name=device]:checked").count() == 1
+    assert page.locator("label.pick:has-text('ubuntu-host') input:checked").count() == 1
+    assert page.is_checked("input[name=outside_window]")
+    assert page.input_value("input[name=not_before]") == ""
+    shot(page, "24-run-again")
+    page.uncheck("input[name=outside_window]")  # keeps the new job out of the approvals the later steps look at
+    page.click("form.stack button[type=submit]")
+    page.wait_for_selector(".flash, .error", timeout=10000)
+    assert "job created" in page.inner_text(".flash"), page.inner_text("main")
+    assert page.inner_text("h1") == "Check the log folder"
+
     # The builder: a task written in the form, the summary, the signing request (ada signed in a moment ago, so no
     # step-up). The kind select switches the limit fields in place (mmp.js); the task ID is suggested from the name.
     page.goto(base + "/catalog")

@@ -455,15 +455,42 @@ func (s *Server) job(w http.ResponseWriter, r *http.Request) {
 	s.render(w, r, "job", j.Title, "jobs", map[string]any{"Job": j, "Results": results, "Params": ps, "Steps": steps, "Approvals": apprs,
 		"CancelBy": cb, "CancelByRaw": cancelBy.String, "Deliveries": deliveries, "Cancellable": !terminal && j.State != "cancel_pending",
 		"CanCancel": s.Signer != nil, "Batch": batchID.String, "Window": winText, "Tech": tech, "Outside": outside,
-		"NoCancel": s.noCancel(r, j.State)})
+		"NoCancel": s.noCancel(r, j.State), "CanAgain": terminal})
 }
 
 func (s *Server) jobNew(w http.ResponseWriter, r *http.Request) {
-	devs, _ := devlist.List(r.Context(), s.DB, "active")
+	ctx := r.Context()
+	devs, _ := devlist.List(ctx, s.DB, "active")
+	tasks := s.activeTasks(ctx)
+	q := r.URL.Query()
+	data := map[string]any{"Tasks": tasks, "Devices": devs, "Standing": s.activeStanding(ctx), "CanCreate": s.Signer != nil, "MaxLabel": jobs.MaxLabel}
+	// "Run again" (again= a job, again_batch= a batch): the form filled from a stored job; the user still submits it.
+	if id, batch := q.Get("again"), q.Get("again_batch"); id != "" || batch != "" {
+		var src againSource
+		var ok bool
+		if id != "" {
+			src, ok = s.jobAgain(ctx, id)
+		} else {
+			src, ok = s.batchAgain(ctx, batch)
+		}
+		if !ok {
+			data["Ticked"], data["TaskSel"], data["Params"] = map[string]bool{}, "", ""
+			data["PresetNote"] = "There is no job or batch with that ID, so this is the empty form."
+		} else {
+			f := s.againFill(ctx, src, tasks, devs)
+			data["Ticked"], data["TaskSel"], data["Params"], data["Label"], data["Outside"] = f.Ticked, f.Task, f.Params, f.Label, f.Outside
+			data["Again"] = f
+			if n := strings.Count(f.Params, "\n") + 1; f.Params != "" && n > 3 { // the box shows every line the user has to review
+				data["ParamRows"] = min(n, 12)
+			}
+		}
+		s.render(w, r, "jobnew", "New job", "jobs", data)
+		return
+	}
 	// Several device= values tick several devices (the Updates page leads here); do=scan or do=install also chooses the task.
 	ticked := map[string]bool{}
 	var chosen []devlist.Device
-	for _, id := range r.URL.Query()["device"] {
+	for _, id := range q["device"] {
 		ticked[id] = true
 	}
 	for _, d := range devs {
@@ -471,10 +498,9 @@ func (s *Server) jobNew(w http.ResponseWriter, r *http.Request) {
 			chosen = append(chosen, d)
 		}
 	}
-	tasks := s.activeTasks(r.Context())
-	taskSel, params, note := s.presetTask(tasks, r.URL.Query().Get("do"), chosen)
-	s.render(w, r, "jobnew", "New job", "jobs", map[string]any{"Tasks": tasks, "Devices": devs, "Ticked": ticked, "TaskSel": taskSel, "Params": params,
-		"PresetNote": note, "Standing": s.activeStanding(r.Context()), "CanCreate": s.Signer != nil, "MaxLabel": jobs.MaxLabel})
+	data["Ticked"] = ticked
+	data["TaskSel"], data["Params"], data["PresetNote"] = s.presetTask(tasks, q.Get("do"), chosen)
+	s.render(w, r, "jobnew", "New job", "jobs", data)
 }
 
 // ---- approvals
@@ -680,6 +706,7 @@ func (s *Server) batch(w http.ResponseWriter, r *http.Request) {
 	t := s.taskName(ctx, taskDigest)
 	title := fmt.Sprintf("%s on %d devices", t.Name, count)
 	partOf, partHref, partSub, open := "", "", "", 0
+	ended := len(js) > 0
 	byState := map[string]int{}
 	var order []string
 	for i, j := range js {
@@ -689,6 +716,7 @@ func (s *Server) batch(w http.ResponseWriter, r *http.Request) {
 		if !jobs.Terminal(j.State) && j.State != "cancel_pending" {
 			open++
 		}
+		ended = ended && jobs.Terminal(j.State)
 		if byState[j.State] == 0 {
 			order = append(order, j.State)
 		}
@@ -732,7 +760,7 @@ func (s *Server) batch(w http.ResponseWriter, r *http.Request) {
 		heading = label.String
 	}
 	s.render(w, r, "batch", heading, "jobs", map[string]any{"ID": id, "Title": title, "Label": label.String, "By": byName, "ByRaw": by, "State": state,
-		"Task": t, "Count": count, "Created": int64(created), "Jobs": js, "Counts": counts, "Open": open, "NoCancel": no, "Outside": outside,
+		"Task": t, "Count": count, "Created": int64(created), "Jobs": js, "Counts": counts, "Open": open, "NoCancel": no, "Outside": outside, "CanAgain": ended,
 		"PartOf": partOf, "PartOfHref": partHref, "PartOfSub": partSub, "Approvals": apprs,
 		"Tech": []techRow{{"Batch ID", id}, {"Merkle root", root.String}, {"Task digest", taskDigest}, {"Parameters hash", paramsHash}}})
 }

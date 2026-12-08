@@ -199,7 +199,7 @@
         var task = opt ? opt.getAttribute("data-name") : "";
         var hosts = [];
         lf2.querySelectorAll("input[name=device]:checked").forEach(function (c) { var n = c.parentNode.querySelector(".name"); hosts.push(n ? n.textContent : ""); });
-        var fallback = task + (hosts.length === 1 ? " on " + hosts[0] : hosts.length > 1 ? " on " + hosts.length + " devices" : "");
+        var fallback = !task ? "" : task + (hosts.length === 1 ? " on " + hosts[0] : hosts.length > 1 ? " on " + hosts.length + " devices" : "");
         prev.textContent = label || fallback || "–";
         note.textContent = label ? "Your label. The task and the device still show under it. It isn't signed: mmp-approve doesn't show it."
           : "No label: named from the task and the device.";

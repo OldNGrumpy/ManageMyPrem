@@ -32,6 +32,7 @@
 </section>
 <aside class="aside">
 <h2>About this job</h2>
+{{if and .Data.CanAgain .Can.run}}<p><a class="button" href="/jobs/new?again={{$j.ID}}">Run again…</a></p><p class="sub">Opens the New job form filled in from this job. Nothing is created until you submit it.</p>{{end}}
 <dl class="facts">
 <dt>Device</dt><dd><a href="/devices/{{$j.Device}}">{{$j.Host}}</a><div class="sub">{{$j.OS}}</div></dd>
 <dt>Task</dt><dd>{{$j.TaskName}}<div class="sub"><span class="mono">{{$j.Task}}</span> · risk: {{$j.Risk}}</div></dd>

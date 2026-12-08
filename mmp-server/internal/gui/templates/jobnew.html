@@ -2,15 +2,17 @@
 <h1>New job</h1>
 {{if not .Data.CanCreate}}<div class="error">This server process has no job key (config keys.job): jobs can't be created here.</div>{{end}}
 <p class="muted">One device creates a job; several devices create a batch, approved once (LLD Server 7.3). Change and privileged tasks wait for an approval unless they run under a standing approval.</p>
+{{with .Data.Again}}<div class="note">Filled in from <a href="{{.Href}}">{{.Name}}</a>. Start time, validity and standing approval are not carried over. Check everything, then create the job: it is approved like any other.</div>
+{{range .Notes}}<div class="note">{{.}}</div>{{end}}{{end}}
 {{if .Data.PresetNote}}<div class="note">{{.Data.PresetNote}}</div>{{end}}
 <form id="job-form" class="stack" method="post" action="/jobs/new"><input type="hidden" name="csrf" value="{{.CSRF}}">
 <div class="field"><label class="name" for="label">Label <span class="opt">(optional)</span></label>
-<input id="label" type="text" name="label" maxlength="{{.Data.MaxLabel}}" placeholder="For example: Check pending updates before the database upgrade">
+<input id="label" type="text" name="label" maxlength="{{.Data.MaxLabel}}"{{if .Data.Label}} value="{{.Data.Label}}"{{end}} placeholder="For example: Check pending updates before the database upgrade">
 <div class="preview"><span class="sub">Will be listed as</span><div class="as" id="listed-as">–</div><div class="sub" id="listed-note">No label: named from the task and the device.</div></div></div>
 <div class="field"><label class="name" for="task">Task</label>
-<select id="task" name="task" required>{{range .Data.Tasks}}<option value="{{.Digest}}"{{if and $.Data.TaskSel (eq .Digest $.Data.TaskSel)}} selected{{end}} data-name="{{if .Name}}{{.Name}}{{else}}{{.ID}}{{end}}">{{if .Name}}{{.Name}} – {{end}}{{.ID}} {{.Version}} · risk: {{.Risk}}{{if .Params}} · params: {{.Params}}{{end}}</option>{{end}}</select></div>
+<select id="task" name="task" required>{{if and .Data.Again (not .Data.TaskSel)}}<option value="" selected disabled data-name="">Choose a task</option>{{end}}{{range .Data.Tasks}}<option value="{{.Digest}}"{{if and $.Data.TaskSel (eq .Digest $.Data.TaskSel)}} selected{{end}} data-name="{{if .Name}}{{.Name}}{{else}}{{.ID}}{{end}}">{{if .Name}}{{.Name}} – {{end}}{{.ID}} {{.Version}} · risk: {{.Risk}}{{if .Params}} · params: {{.Params}}{{end}}</option>{{end}}</select></div>
 <fieldset class="picker"><legend>Devices</legend><div class="devlist">{{range .Data.Devices}}<label class="pick"><input type="checkbox" name="device" value="{{.DeviceID}}"{{if index $.Data.Ticked .DeviceID}} checked{{end}}><span class="name">{{.Hostname}}</span><span class="muted">{{.OSFamily}} · {{join .Classes ","}}</span></label>{{end}}</div></fieldset>
-<div class="field"><label class="name" for="params">Parameters <span class="opt">(one name=value per line)</span></label><textarea id="params" name="params">{{.Data.Params}}</textarea></div>
+<div class="field"><label class="name" for="params">Parameters <span class="opt">(one name=value per line)</span></label><textarea id="params" name="params"{{with .Data.ParamRows}} rows="{{.}}"{{end}}>{{.Data.Params}}</textarea></div>
 <div class="row3">
 <div class="field"><label class="name" for="nb">Start no earlier than</label>
 <input id="nb" type="datetime-local" name="not_before" data-utc-field="nb-utc" data-utc-text="nb-text" data-empty="Empty = now">
@@ -21,6 +23,6 @@
 <div class="field"><label class="name" for="standing">Standing approval</label>
 <select id="standing" name="standing"><option value="">None – ask an approver</option>{{range .Data.Standing}}<option value="{{.StandingID}}">{{.Purpose}}</option>{{end}}</select></div>
 </div>
-<label class="check"><input type="checkbox" name="outside_window"><span>May start outside the maintenance windows (the approval must say so, D25)</span></label>
+<label class="check"><input type="checkbox" name="outside_window"{{if .Data.Outside}} checked{{end}}><span>May start outside the maintenance windows (the approval must say so, D25)</span></label>
 <div class="btnrow"><button class="big" type="submit"{{if not .Data.CanCreate}} disabled{{end}}>Create job</button><a class="chip" href="/jobs">Cancel</a></div>
 </form>{{end}}

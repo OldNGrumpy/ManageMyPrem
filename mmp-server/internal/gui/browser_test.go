@@ -63,7 +63,9 @@ func TestBrowser(t *testing.T) {
 	list := fixture.Script("lab.pkg.list", "dnf -q check-update || true\n", "text")
 	list.Name = "List package updates"
 	list.OS = []payload.TaskOS{{Family: "ubuntu", MinVersion: "22.04"}, {Family: "rhel", MinVersion: "9"}}
-	f := fixture.New(t, append([]payload.Task{change, scan, list}, patchTasks()...)...)
+	pt := paramTask()
+	pt.Name = "Check a folder"
+	f := fixture.New(t, append([]payload.Task{change, scan, list, pt}, patchTasks()...)...)
 	ctx := context.Background()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -157,6 +159,13 @@ func TestBrowser(t *testing.T) {
 		f.DB.Exec("UPDATE jobs SET state = ? WHERE job_id = ?", j.state, id)
 	}
 	seedBrowserPatch(w, hosts, keys)
+	// A finished job with parameters, a label and the window option, for "Run again".
+	again, _, err := cr.Create(ctx, jobs.Request{DeviceID: hosts["ubuntu-host"], TaskDigest: f.Tasks["lab.params"], CreatedBy: "user:" + u.ID, Label: "Check the log folder",
+		OutsideWindow: true, Params: map[string]any{"count": 3, "dry": true, "path": "/var/log/my app", "hosts": []string{"alpha", "beta"}, "note": "a=b"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.DB.Exec("UPDATE jobs SET state = 'finished' WHERE job_id = ?", again)
 	pending, _, st, err := cr.CreateWithState(ctx, jobs.Request{DeviceID: hosts["ubuntu-host"], TaskDigest: f.Tasks["lab.pkg.upgrade"],
 		Params: map[string]any{}, CreatedBy: "user:" + u.ID})
 	if err != nil || st != "awaiting_approval" {
@@ -212,7 +221,7 @@ func TestBrowser(t *testing.T) {
 	os.MkdirAll(shots, 0o755)
 	conf := map[string]any{"base": base, "user": "ada", "credential_id": base64.StdEncoding.EncodeToString(a.CredentialID),
 		"private_key": base64.StdEncoding.EncodeToString(a.PKCS8), "rp_id": "localhost", "approve_job": pending, "device": hosts["WIN11-HOST"], "job_device": hosts["ubuntu-host"],
-		"rhel_device": hosts["rhel-host"], "task": f.Tasks["lab.uptime"], "batch_task": f.Tasks["lab.wua.scan"], "standing": sa.StandingID, "shots": shots}
+		"rhel_device": hosts["rhel-host"], "task": f.Tasks["lab.uptime"], "batch_task": f.Tasks["lab.wua.scan"], "standing": sa.StandingID, "shots": shots, "again_job": again, "again_task": f.Tasks["lab.params"]}
 	cb, _ := json.Marshal(conf)
 	confPath := filepath.Join(dir, "conf.json")
 	os.WriteFile(confPath, cb, 0o600)

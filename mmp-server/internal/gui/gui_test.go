@@ -279,7 +279,7 @@ func (w *world) policyFor(u *user, browser bool, origin string) {
 	w.f.Import(w.t, env)
 }
 
-var pages = []string{"/", "/devices", "/devices/%DEV%", "/devices/%DEV%?tab=updates", "/updates", "/updates?view=update", "/groups", "/jobs", "/jobs/new", "/jobs/%JOB%", "/approvals", "/rollouts", "/rollouts/new",
+var pages = []string{"/", "/devices", "/devices/%DEV%", "/devices/%DEV%?tab=updates", "/updates", "/updates?view=update", "/groups", "/jobs", "/jobs/new", "/jobs/new?again=%JOB%", "/jobs/%JOB%", "/approvals", "/rollouts", "/rollouts/new",
 	"/schedules", "/standing", "/catalog", "/catalog/%TASK%", "/trust", "/logs", "/logs?text=x&level=error", "/alerts", "/audit", "/enrollment", "/users", "/access",
 	"/about"}
 

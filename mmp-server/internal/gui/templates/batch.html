@@ -10,6 +10,7 @@
 {{if $d.Outside}}<div><dt>Windows</dt><dd>May start outside the maintenance windows</dd></div>{{end}}
 </dl>
 {{if eq $d.State "awaiting_approval"}}{{if .Can.approve}}<p><a class="button big" href="/approvals/{{$d.ID}}">Review the approval request</a></p>{{end}}{{end}}
+{{if and $d.CanAgain .Can.run}}<p><a class="button" href="/jobs/new?again_batch={{$d.ID}}">Run again…</a> <span class="sub">Opens the New job form filled in from this batch. Nothing is created until you submit it.</span></p>{{end}}
 <h2>Its {{$d.Count}} jobs</h2>
 <p>{{range $d.Counts}}{{template "pill" .State}} × {{.N}} &nbsp; {{end}}</p>
 {{template "jobtable" $d.Jobs}}

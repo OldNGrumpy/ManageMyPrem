@@ -27,12 +27,20 @@ Decided on 29 Nov 2026 from a mockup. This note says what the GUI does since the
 - Wherever the GUI shows a label next to verified content (the job page, the Approvals page, the review page) it is marked "Label by <user> · not signed".
 - **`mmp-approve` never shows the label.** `approvals.Request` and the request bundle don't carry it, and the admin API doesn't return it. Keep it that way: the workstation tool shows verified information only.
 
+## Run again
+
+A job that has ended (any terminal state) has a "Run again…" button on its page, and a batch whose jobs have all ended has one on the batch page, for users with the `run` permission. It is a link to the New job form, `GET /jobs/new?again=<job id>` or `?again_batch=<batch id>`, filled in from the stored job: task, devices, parameters, label and the "outside the maintenance windows" box. The server only proposes: nothing is created by the link, the user reviews the form and submits it, and the new job is created, approved and audited like any other. The start time, the validity and the standing approval are not carried over. The form is reached by the same permission as the job page, so the prefill shows nothing the page doesn't.
+
+- The task is the job's exact version when it is still active; if not, the only active version of the same task ID, with a note ("the job ran version X; the form has the active version Y"); with none or several active, no task is selected and the form says why. A device that is no longer active isn't ticked and is named.
+- Parameters are written in the params box's own `name=value` format (int and bool as text, a list comma-separated). Each line is read back with `jobs.ParseParams` and the task's specs before it is written, and kept only if it gives exactly the stored value; one that can't be written without changing it (a line break, a comma inside a list item, a trailing space, a name the new version doesn't have) is left out and named on the form, never altered silently.
+- Devices and the task preset share the code of the `device=` and `do=` prefill of the Updates page (`jobNew`); `internal/gui/pages_again.go` holds the rest. An unknown or malformed ID gives the normal form with a plain note.
+
 ## Where it is
 
 - `internal/gui/names.go`: times, short IDs, state phrases, refusal texts, name lookups.
 - `internal/gui/pages_names.go`: the job, approval, rollout, schedule, standing approval, alert, audit, catalog and search pages.
 - `internal/gui/templates/base.html`: the frame and the shared `pill`, `id` and `jobtable` templates.
-- Tests: `TestFlows` (label, search), `TestCleanLabel`, `TestCancelWhereTheRequestIs` (N382), and `TestBrowser` (local times, UTC on hover, ID chips, the label preview, search), which also takes the screenshots.
+- Tests: `again_test.go` (Run again), `TestFlows` (label, search), `TestCleanLabel`, `TestCancelWhereTheRequestIs` (N382), and `TestBrowser` (local times, UTC on hover, ID chips, the label preview, search), which also takes the screenshots.
 
 ## Not done
 
