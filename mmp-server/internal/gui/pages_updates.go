@@ -672,7 +672,7 @@ func humanSize(b int64) string {
 	return fmt.Sprintf("%.1f GB", float64(b)/(1<<30))
 }
 
-// countsText is the one-line summary of a device's scan: "3 · 0 critical, 1 security, 2 other".
+// countsText is the one-line summary of a device's scan: "3 missing · 0 critical, 1 security, 2 other".
 func countsText(sc *patchstate.Scan) string {
 	if sc == nil {
 		return dash
@@ -692,7 +692,7 @@ func countsText(sc *patchstate.Scan) string {
 		parts = append(parts, "security unknown")
 	}
 	parts = append(parts, fmt.Sprintf("%d%s other", sc.Other, plus))
-	return fmt.Sprintf("%d%s · %s", sc.Total, plus, strings.Join(parts, ", "))
+	return fmt.Sprintf("%d%s missing · %s", sc.Total, plus, strings.Join(parts, ", "))
 }
 
 func changeText(c patchstate.OSChange) string {

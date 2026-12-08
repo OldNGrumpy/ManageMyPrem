@@ -135,7 +135,7 @@ func TestUpdatesLowerBound(t *testing.T) {
 		t.Errorf("lower bounds not marked:\n%s", body)
 	}
 	_, body = b.get("/devices/" + p.win + "?tab=updates")
-	if !strings.Contains(body, "100&#43; · 0&#43; critical, 100&#43; security, 0&#43; other") || !strings.Contains(body, "lower bounds") {
+	if !strings.Contains(body, "100&#43; missing · 0&#43; critical, 100&#43; security, 0&#43; other") || !strings.Contains(body, "lower bounds") {
 		t.Error("the device page doesn't mark lower bounds")
 	}
 }

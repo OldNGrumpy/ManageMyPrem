@@ -47,7 +47,7 @@ func TestOverviewPatch(t *testing.T) {
 	for _, want := range []string{"1 of them missing critical", "(configurable)", "No scan for more than 3 days",
 		`<svg class="chart"`, "Devices missing security updates, last 14 days", `class="seg-crit"`, "1 of them critical",
 		"Needs attention", `href="/devices/` + p.win + `?tab=updates">WIN11-HOST</a>`, `href="/devices/` + p.lin + `?tab=updates">ubuntu-host</a>`,
-		"214 · 9 critical", "last scan <time", "Most widespread missing updates", "Cumulative update for the OS", `href="/updates?q=KB5000001&amp;view=update"`,
+		"214 missing · 9 critical", "last scan <time", "Most widespread missing updates", "Cumulative update for the OS", `href="/updates?q=KB5000001&amp;view=update"`,
 		`href="/updates">All devices and updates</a>`, "Waiting for someone", "pending approvals", "Open alerts"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("/ lacks %q", want)
