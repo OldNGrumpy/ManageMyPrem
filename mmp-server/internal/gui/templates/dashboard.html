@@ -1,5 +1,31 @@
 {{define "content"}}<h1>Overview</h1>
 <div id="dash" hx-get="/" hx-trigger="every 30s" hx-select="#dash" hx-target="#dash" hx-swap="outerHTML">
+{{with .Data.Patch}}<h2>Patch status <span class="sub">· {{.Devices}} active device{{if ne .Devices 1}}s{{end}}</span></h2>
+{{if .Unavailable}}<div class="note">The patch status couldn't be read.</div>
+{{else if not .Devices}}<p class="sub">No device is active yet, so there is no patch status to show.</p>
+{{else}}<div class="tiles">{{range .Tiles}}<a class="tile" href="{{.Href}}"><div class="tn"><span class="num">{{.N}}</span>{{template "pill" .Key}}</div><div class="strong">{{.Label}}</div><div class="sub">{{.Sub}}</div></a>{{end}}</div>
+{{if .NeverScanned}}<p class="sub"><a href="/updates?f=never">{{.NeverScanned}} device{{if ne .NeverScanned 1}}s{{end}} {{if eq .NeverScanned 1}}has{{else}}have{{end}} never been scanned</a> and {{if eq .NeverScanned 1}}isn't{{else}}aren't{{end}} counted in the tiles above.</p>{{end}}
+<div class="twocol">
+<section><h3>Devices missing security updates, last 14 days</h3>
+{{if .HasChart}}<p class="sub">One bar per day, from each device's newest scan that day.</p>{{template "fleetchart" .Chart}}
+{{else}}<p class="sub">No scan has finished in the last 14 days, so there is nothing to chart yet.</p>{{end}}</section>
+<section><h3>Needs attention</h3>
+{{if .Attention}}<div class="scroll"><table><tbody>
+{{range .Attention}}<tr><td><a class="strong" href="/devices/{{.DeviceID}}?tab=updates">{{.Host}}</a><div class="sub">{{.OSText}}</div></td>
+<td>{{template "pill" .Status}}<div class="sub">{{if .ScanAt}}{{.Counts}} · last scan {{ts .ScanAt}}{{end}}</div>{{range .Why}}<div class="sub">{{.}}</div>{{end}}</td></tr>
+{{end}}</tbody></table></div>
+{{else}}<p class="sub">Every device is fully patched.</p>{{end}}
+<p>{{if .AttentionMore}}{{.AttentionMore}} more not shown. {{end}}<a href="/updates">All devices and updates</a></p></section>
+</div>
+<h3>Most widespread missing updates</h3>
+{{if .Widespread}}{{if .TooOldDevices}}<p class="sub">Security updates, by the number of devices missing them. {{.TooOldDevices}} device{{if ne .TooOldDevices 1}}s{{end}} with a scan that is too old {{if eq .TooOldDevices 1}}isn't{{else}}aren't{{end}} counted.</p>{{end}}
+<div class="scroll"><table class="updates"><thead><tr><th>Update</th><th>Severity</th><th>Missing on</th><th>Needs restart</th></tr></thead><tbody>
+{{range .Widespread}}<tr><td><a class="strong" href="{{.Href}}">{{.Title}}</a><div class="sub mono">{{.Sub}}</div></td><td>{{template "pill" .SevKey}}</td>
+<td>{{.N}} device{{if ne .N 1}}s{{end}}<div class="sub">{{range $i, $h := .Hosts}}{{if $i}}, {{end}}<a href="/devices/{{$h.ID}}?tab=updates">{{$h.Name}}</a>{{end}}{{if .More}} and {{.More}} more{{end}}</div></td><td>{{.Restart}}</td></tr>
+{{end}}</tbody></table></div>
+{{else}}<p class="sub">No security update is missing on a device with a recent scan.</p>{{end}}
+{{end}}{{end}}
+<h2>Waiting for someone</h2>
 <div class="cards">
   {{if .Can.approve}}<a class="card" href="/approvals">{{else}}<div class="card">{{end}}<div class="n">{{.Data.Approvals}}</div><div class="l">pending approvals</div>{{if .Can.approve}}</a>{{else}}</div>{{end}}
   {{if index .Can "manage-devices"}}<a class="card" href="/enrollment">{{else}}<div class="card">{{end}}<div class="n">{{.Data.Enrollments}}</div><div class="l">pending enrollments</div>{{if index .Can "manage-devices"}}</a>{{else}}</div>{{end}}
@@ -17,3 +43,11 @@
 {{range .}}<tr><td><span class="strong">{{phrase .Kind}}</span><div class="sub mono">{{.Kind}}</div></td><td>{{template "pill" .Severity}}</td><td>{{if .DeviceID}}<a href="/devices/{{.DeviceID}}">{{.Device}}</a>{{else}}–{{end}}</td>
 <td>{{if .RefHref}}<a href="{{.RefHref}}">{{.RefName}}</a>{{else if .RefName}}{{.RefName}}{{else if .Ref}}<span class="mono">{{.Ref}}</span>{{else}}–{{end}}</td><td class="nowrap">{{tss .Created}}</td><td>{{.ID}}</td></tr>
 {{else}}<tr><td colspan="6" class="muted">none</td></tr>{{end}}</tbody></table></div>{{end}}
+
+{{define "fleetchart"}}<svg class="chart" role="img" aria-labelledby="fchart-title fchart-desc" width="{{.W}}" height="{{.H}}" viewBox="0 0 {{.W}} {{.H}}">
+<title id="fchart-title">{{.Title}}</title><desc id="fchart-desc">{{.Desc}}</desc>
+<line class="axis" x1="0" y1="{{.Base}}" x2="{{.W}}" y2="{{.Base}}"/>
+{{range $b := .Bars}}{{with $b}}{{if .HasBar}}<g>{{range .Segs}}<rect class="{{.Class}}" x="{{$b.X}}" y="{{.Y}}" width="{{$b.W}}" height="{{.H}}"/>{{end}}<text class="val" x="{{.LX}}" y="{{.LY}}" text-anchor="middle">{{.Value}}</text><title>{{.Tip}}</title></g>{{end}}
+{{if .Lbl}}<text class="day" x="{{.AxisX}}" y="{{$.LabelY}}" text-anchor="middle">{{.Axis}}</text>{{end}}{{end}}{{end}}
+</svg>
+<p class="legend"><span class="sw seg-crit"></span> Missing critical <span class="sw seg-sec"></span> Missing security only</p>{{end}}

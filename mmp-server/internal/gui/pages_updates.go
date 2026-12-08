@@ -285,7 +285,7 @@ func (s *Server) updates(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if view == "device" {
-		valid := map[string]bool{"": true, "critical": true, "security": true, "restart": true, "old": true, "never": true}
+		valid := map[string]bool{"": true, "critical": true, "security": true, "restart": true, "old": true, "never": true, "uptodate": true, "unknown": true}
 		if !valid[filter] {
 			filter = ""
 		}
@@ -309,6 +309,12 @@ func (s *Server) updates(w http.ResponseWriter, r *http.Request) {
 			if d.Status == patchstate.StatusNeverScanned {
 				counts["never"]++
 			}
+			if d.Status == patchstate.StatusUpToDate {
+				counts["uptodate"]++
+			}
+			if d.Status == patchstate.StatusUnknown {
+				counts["unknown"]++
+			}
 			keep := false
 			switch filter {
 			case "":
@@ -323,6 +329,10 @@ func (s *Server) updates(w http.ResponseWriter, r *http.Request) {
 				keep = d.Status == patchstate.StatusScanTooOld
 			case "never":
 				keep = d.Status == patchstate.StatusNeverScanned
+			case "uptodate":
+				keep = d.Status == patchstate.StatusUpToDate
+			case "unknown":
+				keep = d.Status == patchstate.StatusUnknown
 			}
 			if !keep {
 				continue
@@ -345,7 +355,7 @@ func (s *Server) updates(w http.ResponseWriter, r *http.Request) {
 		sort.SliceStable(all, func(i, j int) bool { return statusOrder[all[i].Status] < statusOrder[all[j].Status] })
 		p.Devices = all
 		for _, c := range []struct{ key, label string }{{"", "All"}, {"critical", "Missing critical"}, {"security", "Missing security"},
-			{"restart", "Restart pending"}, {"old", "Scan too old"}, {"never", "Never scanned"}} {
+			{"restart", "Restart pending"}, {"old", "Scan too old"}, {"never", "Never scanned"}, {"unknown", "Security unknown"}, {"uptodate", "Up to date"}} {
 			p.FilterChips = append(p.FilterChips, chipLink{Label: c.label, Href: chipHref(view, c.key, q), On: c.key == filter, N: counts[c.key]})
 		}
 		p.ViewChips = []chipLink{{Label: "By device", Href: chipHref("device", filter, q), On: true, N: len(fleet)},
@@ -359,10 +369,7 @@ func (s *Server) updates(w http.ResponseWriter, r *http.Request) {
 		counts := map[string]int{}
 		var out []updateView
 		for _, u := range rows {
-			isSec := u.Severity != "" || (u.Security != nil && *u.Security)
-			if u.Kind == patchstate.KindPkg {
-				isSec = u.Security != nil && *u.Security
-			}
+			isSec := isSecurityUpdate(u)
 			counts[""]++
 			if u.Severity == "Critical" {
 				counts["critical"]++
@@ -387,46 +394,7 @@ func (s *Server) updates(w http.ResponseWriter, r *http.Request) {
 					continue
 				}
 			}
-			uv := updateView{N: len(u.Devices), IsPkg: u.Kind == patchstate.KindPkg, Security: isSec}
-			var hay []string
-			if uv.IsPkg {
-				uv.Title, uv.Kind, uv.Restart = u.Name, u.Manager, dash
-				uv.Sub = "to " + u.To
-				if froms := distinctFrom(u.Devices); len(froms) == 1 {
-					uv.Sub = froms[0] + " → " + u.To
-				}
-				switch {
-				case u.Security == nil:
-					uv.SevKey = "unknown"
-				case *u.Security:
-					uv.SevKey = "security"
-				default:
-					uv.SevKey = "other"
-				}
-				hay = append(hay, u.Name, u.To, u.Manager)
-			} else {
-				uv.Title, uv.Kind = u.Title, "Windows"
-				uv.Sub = u.KB
-				if uv.Sub == "" {
-					uv.Sub = u.UpdateID
-				}
-				uv.SevKey = "unrated"
-				if u.Severity != "" {
-					uv.SevKey = strings.ToLower(u.Severity)
-				}
-				uv.Restart = map[string]string{"always": "Yes", "may": "Maybe", "never": "No"}[u.Reboot]
-				if uv.Restart == "" {
-					uv.Restart = dash
-				}
-				hay = append(hay, u.Title, u.KB, u.UpdateID)
-			}
-			for i, d := range u.Devices {
-				hay = append(hay, d.Hostname)
-				if i < 5 {
-					uv.Hosts = append(uv.Hosts, hostLink{d.DeviceID, d.Hostname})
-				}
-			}
-			uv.More = len(u.Devices) - len(uv.Hosts)
+			uv, hay := viewOfUpdate(u, isSec, 5)
 			if q != "" && !containsFold(strings.Join(hay, " "), q) {
 				continue
 			}
@@ -444,6 +412,61 @@ func (s *Server) updates(w http.ResponseWriter, r *http.Request) {
 			{Label: "By update", Href: chipHref("update", filter, q), On: true, N: counts[""]}}
 	}
 	s.render(w, r, "updates", "Updates", "updates", p)
+}
+
+// isSecurityUpdate says whether a missing update counts as a security update: a Windows update with a severity, a
+// package the repositories mark as security.
+func isSecurityUpdate(u patchstate.UpdateRow) bool {
+	if u.Kind == patchstate.KindPkg {
+		return u.Security != nil && *u.Security
+	}
+	return u.Severity != "" || (u.Security != nil && *u.Security)
+}
+
+// viewOfUpdate words one row of the By update table, and returns the text a filter searches; at most maxHosts hosts
+// are linked.
+func viewOfUpdate(u patchstate.UpdateRow, isSec bool, maxHosts int) (updateView, []string) {
+	uv := updateView{N: len(u.Devices), IsPkg: u.Kind == patchstate.KindPkg, Security: isSec}
+	var hay []string
+	if uv.IsPkg {
+		uv.Title, uv.Kind, uv.Restart = u.Name, u.Manager, dash
+		uv.Sub = "to " + u.To
+		if froms := distinctFrom(u.Devices); len(froms) == 1 {
+			uv.Sub = froms[0] + " → " + u.To
+		}
+		switch {
+		case u.Security == nil:
+			uv.SevKey = "unknown"
+		case *u.Security:
+			uv.SevKey = "security"
+		default:
+			uv.SevKey = "other"
+		}
+		hay = append(hay, u.Name, u.To, u.Manager)
+	} else {
+		uv.Title, uv.Kind = u.Title, "Windows"
+		uv.Sub = u.KB
+		if uv.Sub == "" {
+			uv.Sub = u.UpdateID
+		}
+		uv.SevKey = "unrated"
+		if u.Severity != "" {
+			uv.SevKey = strings.ToLower(u.Severity)
+		}
+		uv.Restart = map[string]string{"always": "Yes", "may": "Maybe", "never": "No"}[u.Reboot]
+		if uv.Restart == "" {
+			uv.Restart = dash
+		}
+		hay = append(hay, u.Title, u.KB, u.UpdateID)
+	}
+	for i, d := range u.Devices {
+		hay = append(hay, d.Hostname)
+		if i < maxHosts {
+			uv.Hosts = append(uv.Hosts, hostLink{d.DeviceID, d.Hostname})
+		}
+	}
+	uv.More = len(u.Devices) - len(uv.Hosts)
+	return uv, hay
 }
 
 func distinctFrom(devs []patchstate.DeviceRef) []string {

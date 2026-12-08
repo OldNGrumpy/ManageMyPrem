@@ -25,6 +25,7 @@ import (
 	"mmp/server/internal/jobs"
 	"mmp/server/internal/logquery"
 	"mmp/server/internal/opsview"
+	"mmp/server/internal/patchstate"
 	"mmp/server/internal/rollout"
 	"mmp/server/internal/standingstore"
 )
@@ -784,6 +785,7 @@ type alertRow struct {
 	ID                                          int64
 	Kind, Severity, Device, DeviceID, Ref, Data string
 	RefName, RefHref, State, Created            string
+	Text                                        string // data.text, when the alert has a sentence of its own
 }
 
 func (s *Server) alertRows(ctx context.Context, where string, limit int) []alertRow {
@@ -802,6 +804,15 @@ func (s *Server) alertRows(ctx context.Context, where string, limit int) []alert
 	rows.Close()
 	n := s.names(ctx)
 	for i := range out {
+		var d struct {
+			Text string `json:"text"`
+		}
+		if json.Unmarshal([]byte(out[i].Data), &d) == nil {
+			out[i].Text = d.Text
+		}
+		if k := out[i].Kind; k == patchstate.AlertScanTooOld || k == patchstate.AlertMissingCritical { // object_ref is device:ID@episode
+			out[i].Ref = ""
+		}
 		out[i].RefName, out[i].RefHref = n.ref(out[i].Ref)
 		if rest, ok := strings.CutPrefix(out[i].Ref, "schedule:"); ok && out[i].RefName == "" { // schedule_task_inactive (N385)
 			id, _, _ := strings.Cut(rest, ":")

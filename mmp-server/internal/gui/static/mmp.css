@@ -251,3 +251,13 @@ svg.chart text.day { fill: var(--muted); }
 .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 4px 0 10px; }
 .legend .sw:first-child { margin-left: 0; }
 .btnrow + p.sub { margin-top: 14px; }
+
+/* The Overview's patch status tiles and its two columns. */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 0 0 14px; }
+.tile { display: block; border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; background: var(--pane); color: var(--fg); text-decoration: none; }
+.tile:hover { background: var(--hover); }
+.tile .tn { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.tile .num { font-size: 30px; font-weight: 600; line-height: 1.1; }
+.twocol { display: flex; flex-wrap: wrap; gap: 26px; align-items: flex-start; margin: 0 0 14px; }
+.twocol > section { flex: 1 1 420px; min-width: 0; }
+h3 { font-size: 15px; margin: 14px 0 6px; }

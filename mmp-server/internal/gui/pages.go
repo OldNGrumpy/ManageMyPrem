@@ -84,6 +84,9 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) {
 		"Jobs":        s.jobRows(ctx, "", nil, 10),
 		"Clients":     s.counts(ctx, "SELECT COALESCE(client_version, '?'), COUNT(*) FROM devices WHERE state = 'active' GROUP BY 1 ORDER BY 1"),
 	}
+	if se := session(r); se != nil && s.can(ctx, se, rbac.Run) { // the Updates page needs run, so does its summary
+		data["Patch"] = s.overviewPatch(ctx)
+	}
 	s.render(w, r, "dashboard", "Dashboard", "dashboard", data)
 }
 

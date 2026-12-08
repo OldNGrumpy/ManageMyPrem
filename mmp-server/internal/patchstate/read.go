@@ -527,6 +527,11 @@ func Summary(ctx context.Context, q db.Querier, now time.Time) (*FleetSummary, e
 	if err != nil {
 		return nil, err
 	}
+	return SummaryOf(ctx, q, now, fleet)
+}
+
+// SummaryOf is Summary for a fleet the caller has read already (three queries).
+func SummaryOf(ctx context.Context, q db.Querier, now time.Time, fleet []DeviceRow) (*FleetSummary, error) {
 	maxAge, err := Option(ctx, q)
 	if err != nil {
 		return nil, err

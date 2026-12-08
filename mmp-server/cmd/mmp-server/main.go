@@ -101,6 +101,8 @@ func main() {
 		sched := &scheduler.Engine{DB: d, Creator: eng.Creator, Now: time.Now, Log: logger}
 		// docs/patch-status.md: the scan after an install, wanted at RESULT intake.
 		follow := &patchstate.FollowUps{DB: d, Creator: eng.Creator, Now: time.Now, Log: logger}
+		// docs/patch-status.md: the alerts for a scan that is too old and for missing critical updates.
+		patchAlerts := &patchstate.Alerter{DB: d, Now: time.Now, Log: logger}
 		// N385: the follow-up of a catalog that replaced task versions (schedules moved, old jobs cancelled, moved
 		// schedules planned again), for imports whose path didn't run it (mmp-admin import without the job key, the
 		// admin API) or that failed half-way.
@@ -120,7 +122,7 @@ func main() {
 			}
 			defer rd.Close()
 		}
-		var lastSettings, lastSchedule, lastRetention, lastOIDC time.Time
+		var lastSettings, lastSchedule, lastRetention, lastOIDC, lastPatchAlerts time.Time
 		backfilled := false
 		t := time.NewTicker(time.Duration(cfg.Rollout.TickS) * time.Second)
 		defer t.Stop()
@@ -198,6 +200,14 @@ func main() {
 			}
 			if _, err := follow.Tick(ctx); err != nil { // scan after install, after the sweep ended stale scans; it logs each job
 				logger.Printf("scan after install: %v", err)
+			}
+			if time.Since(lastPatchAlerts) >= time.Minute {
+				lastPatchAlerts = time.Now()
+				if r, x, err := patchAlerts.Tick(ctx); err != nil {
+					logger.Printf("patch alerts: %v", err)
+				} else if r+x > 0 {
+					logger.Printf("patch alerts: %d raised, %d resolved", r, x)
+				}
 			}
 			if n, err := enroll.Sweep(ctx, d, time.Now().Unix()); err != nil { // 5.1 step 6, 5.2
 				logger.Printf("enrollment sweep: %v", err)
