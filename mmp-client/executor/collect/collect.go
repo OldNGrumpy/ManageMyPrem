@@ -5,8 +5,9 @@
 // minimum the rollout gate needs (LLD Server 9.2): a HEALTH sample every 5 minutes and a full INVENTORY every 6 hours,
 // both right after the executor starts in a new boot (R165), and an INVENTORY after each finished wua.install so a
 // "nothing to do" install of named KBs can be checked (N196). Each is signed with the executor key and put in the
-// outbox with its own seq (R164, D7). Inventory deltas, request_full_inventory, collector intervals from SETTINGS,
-// jitter, packages/programs/update_source sections and the outbox buffer caps of the baseline come with slice 6;
+// outbox with its own seq (R164, D7). Each INVENTORY carries the installed software (packages on Linux, programs
+// on Windows; software.go). Inventory deltas, request_full_inventory, collector intervals from SETTINGS,
+// jitter, the update_source section and the outbox buffer caps of the baseline come with slice 6;
 // until then at most 50 HEALTH and 1 INVENTORY wait in the outbox (older ones are dropped).
 package collect
 
@@ -203,8 +204,11 @@ func (c *Collector) inventory(ctx context.Context) {
 		if err != nil {
 			return err
 		}
-		inv := payload.Inventory{DeviceID: dev, Seq: seq, Kind: "full", CollectedAt: c.Now(), Boot: c.Boot(), Sections: sections}
-		env, err := c.Key.Sign("INVENTORY", inv)
+		inv := payload.Inventory{DeviceID: dev, Seq: seq, Kind: "full", CollectedAt: c.Now(), Boot: c.Boot()}
+		env, err := fitInventory(sections, func(s map[string]any) ([]byte, error) { // software lists cut to fit 8 MiB
+			inv.Sections = s
+			return c.Key.Sign("INVENTORY", inv)
+		})
 		if err != nil {
 			return err
 		}

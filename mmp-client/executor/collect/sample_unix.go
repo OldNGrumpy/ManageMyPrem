@@ -77,14 +77,17 @@ func x100(s string) int64 {
 	return w*100 + f
 }
 
-// inventorySections is the Linux minimum: os (os-release ID and version, kernel release).
-func inventorySections(*log.Logger) map[string]any {
+// inventorySections is the Linux minimum: os (os-release ID and version, kernel release), reboot_pending and the
+// installed packages.
+func inventorySections(lg *log.Logger) map[string]any {
 	id, ver := platform.OSRelease()
 	kernel, _ := os.ReadFile("/proc/sys/kernel/osrelease")
 	sources := []any{}
 	if _, err := os.Stat("/var/run/reboot-required"); err == nil { // Debian/Ubuntu (8.6)
 		sources = append(sources, "reboot-required")
 	}
-	return map[string]any{"os": map[string]any{"family": "linux", "id": id, "version": ver, "kernel": strings.TrimSpace(string(kernel))},
+	sec := map[string]any{"os": map[string]any{"family": "linux", "id": id, "version": ver, "kernel": strings.TrimSpace(string(kernel))},
 		"reboot_pending": map[string]any{"pending": len(sources) > 0, "sources": sources}}
+	packagesSection(sec, lg) // installed packages (software_unix.go)
+	return sec
 }

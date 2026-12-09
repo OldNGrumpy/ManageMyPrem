@@ -173,8 +173,8 @@ func qfe() ([]string, error) {
 }
 
 // inventorySections is the Windows minimum (LLD Client 8.1): os with build {major, minor, build, ubr}, edition and
-// display_version from the registry; updates.qfe from WMI. reboot_pending, update_source, programs and the WUA
-// history come with slice 6.
+// display_version from the registry; updates.qfe from WMI; programs from the Uninstall keys. update_source and the
+// WUA history come with slice 6.
 func inventorySections(lg *log.Logger) map[string]any {
 	v := windows.RtlGetVersion()
 	osec := map[string]any{"family": "windows", "build": map[string]any{"major": int64(v.MajorVersion), "minor": int64(v.MinorVersion),
@@ -204,5 +204,6 @@ func inventorySections(lg *log.Logger) map[string]any {
 	} else if lg != nil {
 		lg.Printf("inventory: qfe: %v", err)
 	}
+	programsSection(sec, lg) // installed programs (software_windows.go)
 	return sec
 }
