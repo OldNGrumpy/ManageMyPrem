@@ -50,4 +50,4 @@
 {{range $b := .Bars}}{{with $b}}{{if .HasBar}}<g>{{range .Segs}}<rect class="{{.Class}}" x="{{$b.X}}" y="{{.Y}}" width="{{$b.W}}" height="{{.H}}"/>{{end}}<text class="val" x="{{.LX}}" y="{{.LY}}" text-anchor="middle">{{.Value}}</text><title>{{.Tip}}</title></g>{{end}}
 {{if .Lbl}}<text class="day" x="{{.AxisX}}" y="{{$.LabelY}}" text-anchor="middle">{{.Axis}}</text>{{end}}{{end}}{{end}}
 </svg>
-<p class="legend"><span class="sw seg-crit"></span> Missing critical <span class="sw seg-sec"></span> Missing security only</p>{{end}}
+<p class="legend"><span class="sw seg-crit"></span> Missing critical security <span class="sw seg-sec"></span> Missing security only</p>{{end}}

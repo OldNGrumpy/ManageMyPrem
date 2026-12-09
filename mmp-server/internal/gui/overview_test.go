@@ -44,8 +44,8 @@ func TestOverviewPatch(t *testing.T) {
 			t.Errorf("tile %q = %v, want %v", label, tl[label], want)
 		}
 	}
-	for _, want := range []string{"1 of them missing critical", "(configurable)", "No scan for more than 3 days",
-		`<svg class="chart"`, "Devices missing security updates, last 14 days", `class="seg-crit"`, "1 of them critical",
+	for _, want := range []string{"1 of them missing critical security", "(configurable)", "No scan for more than 3 days",
+		`<svg class="chart"`, "Devices missing security updates, last 14 days", `class="seg-crit"`, "1 of them critical security",
 		"Needs attention", `href="/devices/` + p.win + `?tab=updates">WIN11-HOST</a>`, `href="/devices/` + p.lin + `?tab=updates">ubuntu-host</a>`,
 		"214 missing · 9 critical", "last scan <time", "Most widespread missing updates", "Cumulative update for the OS", `href="/updates?q=KB5000001&amp;view=update"`,
 		`href="/updates">All devices and updates</a>`, "Waiting for someone", "pending approvals", "Open alerts"} {
@@ -155,7 +155,7 @@ func TestOverviewEscapingAndAlerts(t *testing.T) {
 	}
 	// The alert on the Alerts page: its kind in words, severity, the sentence, no internal reference.
 	_, body = b.get("/alerts")
-	for _, want := range []string{"Missing critical", `title="critical"`, "9 critical and 200 security updates missing (214 in all)", "last scan 20", `href="/devices/` + p.win + `"`} {
+	for _, want := range []string{"Missing critical security", `title="critical"`, "9 critical security and 200 security updates missing (214 in all)", "last scan 20", `href="/devices/` + p.win + `"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("Alerts page lacks %q", want)
 		}

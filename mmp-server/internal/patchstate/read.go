@@ -85,6 +85,7 @@ type Update struct {
 	Title      string
 	Severity   string // Critical, Important, Moderate, Low or "" (unrated)
 	Categories []string
+	Class      string // classification key (Class* constants), "" unknown; wua only
 	Size       int64
 	Reboot     string // never, always, may
 	Name       string // pkg
@@ -307,7 +308,7 @@ var severityRank = map[string]int{"Critical": 0, "Important": 1, "Moderate": 2, 
 // (one query): wua updates first, by severity, then by the number of devices; then pkg updates, security first.
 func ByUpdate(ctx context.Context, q db.Querier) ([]UpdateRow, error) {
 	rows, err := q.QueryContext(ctx, `SELECT m.kind, COALESCE(m.update_id, ''), COALESCE(m.kb, ''), COALESCE(m.title, ''),
-		COALESCE(m.severity, ''), m.categories, COALESCE(m.size, 0), COALESCE(m.reboot, ''), COALESCE(m.name, ''),
+		COALESCE(m.severity, ''), m.categories, COALESCE(m.classification, ''), COALESCE(m.size, 0), COALESCE(m.reboot, ''), COALESCE(m.name, ''),
 		COALESCE(m.from_version, ''), COALESCE(m.to_version, ''), m.security, COALESCE(s.source, ''), d.device_id,
 		COALESCE(d.hostname_reported, '')
 		FROM device_missing m JOIN devices d ON d.device_id = m.device_id JOIN device_scan s ON s.device_id = m.device_id
@@ -328,7 +329,7 @@ func ByUpdate(ctx context.Context, q db.Querier) ([]UpdateRow, error) {
 			key = "pkg\x00" + mgr + "\x00" + u.Name + "\x00" + u.To
 		}
 		row := byKey[key]
-		if row == nil {
+		if row == nil { // the first row gives title, classification and the other update fields
 			row = &UpdateRow{Update: u, Manager: mgr}
 			byKey[key] = row
 			order = append(order, row)
@@ -374,7 +375,7 @@ func scanUpdate(rows *sql.Rows) (Update, string, DeviceRef, error) {
 	var sec sql.NullBool
 	var mgr string
 	var ref DeviceRef
-	if err := rows.Scan(&u.Kind, &u.UpdateID, &u.KB, &u.Title, &u.Severity, &cats, &u.Size, &u.Reboot, &u.Name, &u.From, &u.To, &sec,
+	if err := rows.Scan(&u.Kind, &u.UpdateID, &u.KB, &u.Title, &u.Severity, &cats, &u.Class, &u.Size, &u.Reboot, &u.Name, &u.From, &u.To, &sec,
 		&mgr, &ref.DeviceID, &ref.Hostname); err != nil {
 		return u, "", ref, err
 	}
@@ -408,7 +409,7 @@ func Device(ctx context.Context, q db.Querier, deviceID string, now time.Time) (
 	dd := &DeviceDetail{DeviceRow: *r, MaxAgeS: maxAge, Missing: []Update{}, KBs: []KB{}, History: []OSChange{}, Repos: []Repo{}, Days: []Day{}}
 
 	rows, err := q.QueryContext(ctx, `SELECT m.kind, COALESCE(m.update_id, ''), COALESCE(m.kb, ''), COALESCE(m.title, ''),
-		COALESCE(m.severity, ''), m.categories, COALESCE(m.size, 0), COALESCE(m.reboot, ''), COALESCE(m.name, ''),
+		COALESCE(m.severity, ''), m.categories, COALESCE(m.classification, ''), COALESCE(m.size, 0), COALESCE(m.reboot, ''), COALESCE(m.name, ''),
 		COALESCE(m.from_version, ''), COALESCE(m.to_version, ''), m.security, '', m.device_id, ''
 		FROM device_missing m WHERE m.device_id = ? ORDER BY m.ord`, deviceID)
 	if err != nil {

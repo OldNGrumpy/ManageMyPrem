@@ -88,9 +88,9 @@
 {{if .Lbl}}<text class="day" x="{{.AxisX}}" y="{{$.LabelY}}" text-anchor="middle">{{.Axis}}</text>{{end}}{{end}}{{end}}
 </svg>
 {{if .AllEmpty}}<p class="sub">No scan was received in this time.</p>{{end}}
-<p class="legend"><span class="sw seg-crit"></span> Critical <span class="sw seg-sec"></span> Security <span class="sw seg-other"></span> Other</p>{{end}}
-{{define "misstable"}}{{if .IsWin}}<div class="scroll"><table class="updates"><thead><tr><th>Update</th><th>KB</th><th>Severity</th><th>Category</th><th>Size</th><th>Needs restart</th></tr></thead><tbody>
-{{range .Rows}}<tr><td class="strong">{{.Title}}</td><td class="mono">{{.KB}}</td><td>{{template "pill" .SevKey}}</td><td>{{.Categories}}</td><td class="nowrap">{{.Size}}</td><td>{{.Restart}}</td></tr>
+<p class="legend"><span class="sw seg-crit"></span> Critical security <span class="sw seg-sec"></span> Security <span class="sw seg-other"></span> Non-security</p>{{end}}
+{{define "misstable"}}{{if .IsWin}}<div class="scroll"><table class="updates"><thead><tr><th>Update</th><th>KB</th><th>Severity</th><th>Classification</th><th>Size</th><th>Needs restart</th></tr></thead><tbody>
+{{range .Rows}}<tr><td><span class="strong">{{.Title}}</span>{{if .Categories}}<div class="sub">{{.Categories}}</div>{{end}}</td><td class="mono">{{.KB}}</td><td>{{template "pill" .SevKey}}</td><td>{{.Class}}</td><td class="nowrap">{{.Size}}</td><td>{{.Restart}}</td></tr>
 {{else}}<tr><td colspan="6" class="muted">Nothing is missing.</td></tr>{{end}}</tbody></table></div>
 {{else}}<div class="scroll"><table class="updates"><thead><tr><th>Package</th><th>Installed</th><th>Available</th><th>Security</th></tr></thead><tbody>
 {{range .Rows}}<tr><td class="strong">{{.Name}}</td><td class="mono">{{.From}}</td><td class="mono">{{.To}}</td><td>{{.Security}}</td></tr>

@@ -4,11 +4,11 @@
 {{range .Data.ViewChips}}<a class="chip{{if .On}} on{{end}}" href="{{.Href}}">{{.Label}} <strong>{{.N}}</strong></a>{{end}}
 <span class="sub">Show:</span>
 {{range .Data.FilterChips}}<a class="chip{{if .On}} on{{end}}" href="{{.Href}}">{{.Label}} <strong>{{.N}}</strong></a>{{end}}
-<form method="get" action="/updates">{{if eq .Data.View "update"}}<input type="hidden" name="view" value="update">{{end}}{{if .Data.Filter}}<input type="hidden" name="f" value="{{.Data.Filter}}">{{end}}
+<form method="get" action="/updates">{{if eq .Data.View "update"}}<input type="hidden" name="view" value="update">{{end}}{{if .Data.Filter}}<input type="hidden" name="f" value="{{.Data.Filter}}">{{end}}{{if eq .Data.View "update"}}<label class="hide" for="ucls">Classification</label><select id="ucls" name="cls">{{range .Data.ClsOptions}}<option value="{{.Key}}"{{if .On}} selected{{end}}>{{.Label}}</option>{{end}}</select>{{end}}
 <label class="hide" for="uq">Filter</label><input id="uq" type="search" name="q" value="{{.Data.Q}}" placeholder="Filter: device, KB, package…"><button type="submit" class="quiet">Filter</button></form>
 </div>
 {{if eq .Data.View "device"}}<form id="updates-form" method="get" action="/jobs/new">
-<div class="scroll"><table class="updates"><thead><tr><th class="checkcol"><input type="checkbox" class="selall" id="sel-all"><label class="hide" for="sel-all">Select all shown</label></th><th>Device</th><th>Status</th><th>Critical</th><th>Security</th><th>Other</th><th>Restart</th><th>Last scan</th><th>Source</th></tr></thead><tbody>
+<div class="scroll"><table class="updates"><thead><tr><th class="checkcol"><input type="checkbox" class="selall" id="sel-all"><label class="hide" for="sel-all">Select all shown</label></th><th>Device</th><th>Status</th><th>Critical security</th><th>Security</th><th>Non-security</th><th>Restart</th><th>Last scan</th><th>Source</th></tr></thead><tbody>
 {{range $i, $d := .Data.Devices}}<tr><td class="checkcol"><input type="checkbox" name="device" value="{{$d.DeviceID}}" id="sel-{{$i}}"><label class="hide" for="sel-{{$i}}">Select {{$d.Hostname}}</label></td>
 <td><a class="strong" href="/devices/{{$d.DeviceID}}?tab=updates">{{$d.Hostname}}</a><div class="sub">{{$d.OSText}}{{if $d.OSSub}} · {{$d.OSSub}}{{end}}</div></td>
 <td>{{template "pill" $d.Status}}{{range $d.Why}}<div class="sub">{{.}}</div>{{end}}</td>
@@ -23,12 +23,12 @@
 </form>
 {{else}}
 {{if .Data.TooOldDevices}}<p class="sub">{{.Data.TooOldDevices}} device{{if ne .Data.TooOldDevices 1}}s{{end}} with a scan that is too old {{if eq .Data.TooOldDevices 1}}isn't{{else}}aren't{{end}} counted here.</p>{{end}}
-<div class="scroll"><table class="updates"><thead><tr><th>Update</th><th>Severity</th><th>Kind</th><th>Missing on</th><th>Needs restart</th></tr></thead><tbody>
+<div class="scroll"><table class="updates"><thead><tr><th>Update</th><th>Severity</th><th>Classification</th><th>Kind</th><th>Missing on</th><th>Needs restart</th></tr></thead><tbody>
 {{range .Data.Updates}}<tr><td><span class="strong">{{.Title}}</span><div class="sub mono">{{.Sub}}</div></td>
-<td>{{template "pill" .SevKey}}</td><td>{{.Kind}}</td>
+<td>{{template "pill" .SevKey}}</td><td>{{if .Class}}{{.Class}}{{else}}–{{end}}</td><td>{{.Kind}}</td>
 <td>{{.N}} device{{if ne .N 1}}s{{end}}<div class="sub">{{range $i, $h := .Hosts}}{{if $i}}, {{end}}<a href="/devices/{{$h.ID}}?tab=updates">{{$h.Name}}</a>{{end}}{{if .More}} and {{.More}} more{{end}}</div></td>
 <td>{{.Restart}}</td></tr>
-{{else}}<tr><td colspan="5" class="muted">No update matches.</td></tr>{{end}}</tbody></table></div>
+{{else}}<tr><td colspan="6" class="muted">No update matches.</td></tr>{{end}}</tbody></table></div>
 {{if .Data.Truncated}}<p class="sub">The first {{len .Data.Updates}} of {{.Data.UpdatesTotal}} updates are shown; use the filter to find the others.</p>{{end}}
 {{end}}
-<p class="sub">Windows counts come from the scan's own totals, so they are exact even when more than 100 updates are missing; only the first 100 are listed by name. A plus sign means the scan listed only part of its updates and didn't say how many more there are. On Linux, “unknown” means the repositories don't say which updates are security updates.</p>{{end}}
+<p class="sub">Windows counts come from the scan's own totals, so they are exact even when more than 100 updates are missing; only the first 100 are listed by name. A plus sign means the scan listed only part of its updates and didn't say how many more there are. The classification is Microsoft’s own name for the kind of update; it is shown for Windows updates only, and a dash means the scan didn’t say. “Critical security” means Microsoft rates the update Critical; “Security” covers Important, Moderate and Low; “Non-security” are updates without a severity rating (on Linux, packages not marked as security updates). On Linux, “unknown” means the repositories don't say which updates are security updates.</p>{{end}}

@@ -125,6 +125,7 @@ button.copy.done { border-color: var(--ok); color: var(--ok); }
 .chip.on { background: #13202A; border-color: #13202A; color: #fff; }
 .chips form { margin: 0 0 0 auto; display: flex; gap: 6px; flex: 1 1 240px; max-width: 420px; }
 .chips form input[type=search] { flex: 1; min-width: 0; }
+.chips form select { flex: 0 1 190px; min-width: 0; }
 /* Times: the browser's time zone in the text; UTC, marked as UTC, on hover or focus. */
 time.t[data-local] { border-bottom: 1px dotted var(--muted); cursor: help; position: relative; white-space: nowrap; }
 time.t[data-local]:hover::after, time.t[data-local]:focus::after { content: "UTC  " attr(data-utc); position: absolute; left: 0; top: 100%; margin-top: 4px; z-index: 5;

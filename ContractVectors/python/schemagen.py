@@ -1078,6 +1078,24 @@ bad("counts pkg.list_updates without security", PL, mut(PKG_LIST_C, "/counts/sec
 bad("counts pkg.list_updates count above 10000", PL, mut(PKG_CUT, "/counts/other", 10001), "/counts/other")
 bad("counts pkg.list_updates unknown key", PL, mut(PKG_LIST_C, "/counts/critical", 0), "/counts/critical")
 ok("counts failed pkg.list_updates RESULT with its reason and zero counts", BPL, FAIL(PKG_FAILED_C))
+# classification: the Microsoft Update classification per update, optional (older clients' results above have none)
+SCAN_2016_K = muts(SCAN_2016, ("/updates/0/classification", "security"), ("/updates/1/classification", "security"),
+                   ("/updates/2/classification", "definition"), ("/updates/3/classification", "update_rollup"))
+ok("classification wua.scan without classification (a client older than it)", SC, SCAN_2016)
+ok("classification wua.scan every update classified (PoC Result6)", SC, SCAN_2016_K)
+ok("classification wua.scan only some updates classified", SC, mut(SCAN_2016, "/updates/2/classification", "definition"))
+for _k in schemas.SCAN_CLASSIFICATIONS:
+    ok("classification wua.scan " + _k, SC, mut(SCAN_2016, "/updates/0/classification", _k))
+ok("classification wua.scan with counts", SC, mut(SCAN_2016_K, "/counts", dict(Z5, critical=2, unrated=2)))
+bad("classification wua.scan the English name instead of the key", SC, mut(SCAN_2016_K, "/updates/1/classification", "Security Updates"), "/updates/1/classification")
+bad("classification wua.scan key in upper case", SC, mut(SCAN_2016_K, "/updates/0/classification", "SECURITY"), "/updates/0/classification")
+bad("classification wua.scan unknown key", SC, mut(SCAN_2016_K, "/updates/3/classification", "rollup"), "/updates/3/classification")
+bad("classification wua.scan empty string", SC, mut(SCAN_2016_K, "/updates/2/classification", ""), "/updates/2/classification")
+bad("classification wua.scan null", SC, mut(SCAN_2016_K, "/updates/0/classification", None), "/updates/0/classification")
+bad("classification wua.scan as a list", SC, mut(SCAN_2016_K, "/updates/0/classification", ["security"]), "/updates/0/classification")
+bad("classification wua.scan as a number", SC, mut(SCAN_2016_K, "/updates/0/classification", 1), "/updates/0/classification")
+bad("classification wua.install update (wua.scan only)", SI, mut(INST_2016, "/updates/0/classification", "security"), "/updates/0/classification")
+ok("classification finished wua.scan RESULT", "builtin/wua.scan", FIN(SCAN_2016_K, False))
 bad("wua.install missing reboot_required", SI, mut(INST_2016, "/reboot_required"), "/reboot_required")
 bad("wua.install held_back (Client 8.5 lists it, Common 5.14 doesn't; N124)", SI, mut(INST_2016, "/held_back", {"deferral_active": False}), "/held_back")
 bad("wua.install result_code (Client 8.5 lists it, Common 5.14 doesn't; N124)", SI, mut(INST_2016, "/updates/0/result_code", 2), "/updates/0/result_code")
@@ -1099,10 +1117,10 @@ bad("wua.install kb lowercase", SI, mut(INST_2016, "/updates/0/kb", "kb5131291")
 _E = "\U0001F600"
 _WORST = {"source_used": "wsus", "source_endpoint": "http://" + "w" * 505, "truncated": True, "held_back": {"paused_until": 2 ** 53 - 1, "quality_deferral_days": 365, "feature_deferral_days": 365,
           "deferral_active": False}, "updates": [{"update_id": "%08x-0000-4000-8000-000000000000" % i, "kb": "KB12345678", "title": _E * 200,
-          "categories": [_E * 63 + chr(0x41 + j) for j in range(6)], "severity": "Important", "size": 2 ** 53 - 1, "reboot": "always"}
-          for i in range(100)], "counts": {k: 10000 for k in schemas.SCAN_SEVERITIES}}
+          "categories": [_E * 63 + chr(0x41 + j) for j in range(6)], "severity": "Important", "size": 2 ** 53 - 1, "reboot": "always",
+          "classification": "update_rollup"} for i in range(100)], "counts": {k: 10000 for k in schemas.SCAN_SEVERITIES}}
 assert schemas.validate(SC, _WORST) == {"code": "", "path": ""}
-assert ref.jcs_len(_WORST) == 250601 <= 256 * 1024, ref.jcs_len(_WORST)
+assert ref.jcs_len(_WORST) == 253901 <= 256 * 1024, ref.jcs_len(_WORST)
 # slice 9b: the largest pkg.* results fit the 256 KiB structured cap
 _PN, _PV = "a" * 128, "1" * 100
 _PL_WORST = {"manager": "zypper", "updates": [{"name": _PN, "from": _PV, "to": _PV, "security": False}] * 500, "security_known": True,

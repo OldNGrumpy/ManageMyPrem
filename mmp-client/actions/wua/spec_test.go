@@ -32,6 +32,63 @@ func TestTypeUpdate(t *testing.T) {
 	}
 }
 
+func TestClassification(t *testing.T) {
+	const (
+		critical = "e6cf1350-c01b-414d-a61f-263d14d133b4"
+		rollup   = "28bc880e-0592-4cbf-8f95-6d9b44a82b0f"
+		def      = "e0789628-ce08-4437-be74-2495b842f43b"
+	)
+	for _, c := range []struct {
+		ids  []string
+		want string
+	}{
+		{[]string{SecurityCategoryID}, "security"},
+		{[]string{critical}, "critical"},
+		{[]string{def}, "definition"},
+		{[]string{rollup}, "update_rollup"},
+		{[]string{"cd5ffd1e-e932-4e3a-bf74-18bf0b1bbd83"}, "updates"},
+		{[]string{"b54e7d24-7add-428f-8b75-90a396fa584f"}, "feature_pack"},
+		{[]string{"68c5b0a3-d1a6-4553-ae49-01d3a7827828"}, "service_pack"},
+		{[]string{"b4832bd8-e735-4761-8daf-37f882276dab"}, "tools"},
+		{[]string{"ebfc1fc5-71a4-4f7b-9aca-3b9a503104a0"}, "drivers"},
+		{[]string{"3689bdc8-b205-4af4-8d4a-a63924c5e9d5"}, "upgrades"},
+		{[]string{"E6CF1350-C01B-414D-A61F-263D14D133B4"}, "critical"}, // WUA's case doesn't matter
+		{[]string{"00000000-0000-4000-8000-000000000001"}, "other"},    // a classification we don't know
+		{nil, "other"}, // no classification category
+		{[]string{rollup, critical, SecurityCategoryID}, "security"},                // several: security first
+		{[]string{def, rollup}, "definition"},                                       // then the order of the key list
+		{[]string{"00000000-0000-4000-8000-000000000001", rollup}, "update_rollup"}, // a known one beats an unknown one
+	} {
+		if got := Classification(c.ids); got != c.want {
+			t.Errorf("%v: %q, want %q", c.ids, got, c.want)
+		}
+	}
+	if len(classificationIDs) != len(schema.ScanClassifications)-1 {
+		t.Fatalf("%d IDs for %d keys", len(classificationIDs), len(schema.ScanClassifications))
+	}
+	for _, k := range classificationIDs {
+		if !validClass[k] {
+			t.Fatalf("key %q not in the schema", k)
+		}
+	}
+	// Every key the client can send passes the schema; a missing or foreign key becomes "other".
+	for _, k := range append(append([]string{}, schema.ScanClassifications...), "", "Security Updates") {
+		u := raw(1, "Critical")
+		u.Class = k
+		r, err := ScanResult(Source{Used: strp("wu")}, hb, []RawUpdate{u})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if code, path := schema.Structured("wua.scan", r); code != refusal.OK {
+			t.Fatalf("%q: %s at %s", k, code, path)
+		}
+		got := r["updates"].([]any)[0].(map[string]any)["classification"]
+		if want := map[string]string{"": "other", "Security Updates": "other"}[k]; want != "" && got != want || want == "" && got != k {
+			t.Fatalf("%q sent as %v", k, got)
+		}
+	}
+}
+
 func TestScanResultSchema(t *testing.T) {
 	var ups []RawUpdate
 	for i := 0; i < 130; i++ {
@@ -52,6 +109,11 @@ func TestScanResultSchema(t *testing.T) {
 		first := r["updates"].([]any)[0].(map[string]any)
 		if first["severity"] != "Critical" {
 			t.Fatalf("most severe first: %v", first)
+		}
+		for _, u := range r["updates"].([]any) {
+			if _, has := u.(map[string]any)["classification"]; !has {
+				t.Fatalf("no classification: %v", u)
+			}
 		}
 	}
 	small, _ := ScanResult(Source{Used: strp("mu")}, hb, ups[:3])

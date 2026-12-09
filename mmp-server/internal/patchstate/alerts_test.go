@@ -53,7 +53,7 @@ func TestPatchAlerts(t *testing.T) {
 	tick(0, 0) // not again
 	rows := e.alertRows()
 	if len(rows) != 1 || rows[0].kind != "missing_critical" || rows[0].severity != "critical" || rows[0].device != e.win || rows[0].state != "open" ||
-		!strings.Contains(rows[0].text, "WIN11-HOST: 1 critical and 0 security updates missing (2 in all)") || !strings.Contains(rows[0].text, "last scan "+time.Unix(e.now-3000, 0).UTC().Format("2006-01-02 15:04 UTC")) {
+		!strings.Contains(rows[0].text, "WIN11-HOST: 1 critical security and 0 security updates missing (2 in all)") || !strings.Contains(rows[0].text, "last scan "+time.Unix(e.now-3000, 0).UTC().Format("2006-01-02 15:04 UTC")) {
 		t.Fatalf("alert: %+v", rows)
 	}
 	// Acknowledged is still the same episode.

@@ -14,12 +14,19 @@ import (
 // wua.scan and wua.install structured results (Common 5.14; LLD Client 8.5), typed from what WUA returned in
 // PoC-WinUpdate (Result1–Result9). The readings the documents leave open are change list v2.26 N113 onwards.
 
-// WUAMaxUpdates caps the updates of one result: with the string caps below, the worst case is 250,601 JCS bytes (with truncated, source_endpoint and counts),
+// WUAMaxUpdates caps the updates of one result: with the string caps below, the worst case is 253,901 JCS bytes (with truncated, source_endpoint, counts
+// and classification),
 // inside the 256 KiB structured cap (N121).
 const WUAMaxUpdates = 100
 
 // WUAMaxCount bounds each install count (N130) and each scan count.
 const WUAMaxCount = 10000
+
+// ScanClassifications are the values of a wua.scan update's optional classification: the Microsoft Update
+// classification (the category of type UpdateClassification), mapped by its fixed category ID; other for a
+// classification category with another ID or none at all.
+var ScanClassifications = []string{"security", "critical", "definition", "update_rollup", "updates", "feature_pack",
+	"service_pack", "tools", "drivers", "upgrades", "other"}
 
 // ScanSeverities are the keys of wua.scan's counts (JCS order): the MSRC severity of each update the scan returned,
 // unrated for a null severity.
@@ -165,6 +172,8 @@ var wuaScan = obj{members: m(
 		"severity", req(nullable{enum("Critical", "Important", "Moderate", "Low")}), // N116: MsrcSeverity, null if empty
 		"size", req(tNonNeg), // N117: MaxDownloadSize in bytes, 0 = unknown
 		"reboot", req(enum("never", "always", "may")), // N118: RebootBehavior 0, 1, 2
+		// Optional: results of clients older than classification stay valid; a current client always sends it.
+		"classification", opt(enum(ScanClassifications...)),
 	)}}),
 ), rules: []rule{uniqueUpdateIDs, truncatedFull, func(o map[string]any, p string) (string, bool) {
 	if _, has := o["reason"]; has && len(o["updates"].([]any)) > 0 {

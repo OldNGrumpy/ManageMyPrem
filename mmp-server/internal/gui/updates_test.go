@@ -58,7 +58,7 @@ func TestUpdatesPage(t *testing.T) {
 	if resp.StatusCode != 200 {
 		t.Fatalf("/updates: %d\n%s", resp.StatusCode, body)
 	}
-	for _, want := range []string{"WIN11-HOST", "ubuntu-host", "Missing critical", "First 100 of 214 listed", `<td class="num">9</td><td class="num">200</td><td class="num">5</td>`,
+	for _, want := range []string{"WIN11-HOST", "ubuntu-host", "Missing critical security", "Critical security", "Non-security", "First 100 of 214 listed", `<td class="num">9</td><td class="num">200</td><td class="num">5</td>`,
 		`<td class="num">–</td><td class="num">unknown</td><td class="num">2</td>`, "WSUS", "https://wsus.example.test:8531", `action="/jobs/new"`,
 		`name="do" value="install"`, `name="do" value="scan"`, "Windows 11 Pro 24H2", "build 10.0.26100.2000", `<td>Pending</td>`,
 		"The repositories don&#39;t say which updates are security updates", "more than 3 days old"} {
@@ -135,7 +135,7 @@ func TestUpdatesLowerBound(t *testing.T) {
 		t.Errorf("lower bounds not marked:\n%s", body)
 	}
 	_, body = b.get("/devices/" + p.win + "?tab=updates")
-	if !strings.Contains(body, "100&#43; missing · 0&#43; critical, 100&#43; security, 0&#43; other") || !strings.Contains(body, "lower bounds") {
+	if !strings.Contains(body, "100&#43; missing · 0&#43; critical security, 100&#43; security, 0&#43; non-security") || !strings.Contains(body, "lower bounds") {
 		t.Error("the device page doesn't mark lower bounds")
 	}
 }
@@ -163,7 +163,7 @@ func TestDeviceUpdatesTab(t *testing.T) {
 		t.Error("the raw inventory is still a section of the summary")
 	}
 	_, body = b.get("/devices/" + p.win + "?tab=updates")
-	for _, want := range []string{"Cumulative update for the OS", "KB5000001", "Important", "50.0 MB", "Maybe", "214 updates", "9 critical, 200 security, 5 other", "Only the first 100 of 214",
+	for _, want := range []string{"Cumulative update for the OS", "KB5000001", "Important", "50.0 MB", "Maybe", "214 updates", "9 critical security, 200 security, 5 non-security", "Only the first 100 of 214",
 		"Installed updates", "Present at the first inventory", "Job: ", "installed ", "Build 10.0.26100.2000 → 10.0.26100.3000", "<svg", `width="`, `height="`, `role="img"`,
 		"<desc", "Bar chart, one bar per day", "Today", "Scan now", "Install security updates…", `?device=` + p.win + `&amp;do=scan`, "WSUS"} {
 		if !strings.Contains(body, want) {
@@ -364,5 +364,71 @@ func TestJobNewFromUpdates(t *testing.T) {
 	_, body = b.get("/jobs/new?device=" + p.win + "&do=install")
 	if strings.Contains(body, "choose a task") {
 		t.Error("a single match was reported as ambiguous")
+	}
+}
+
+// classRow is a Windows scan row with the classification the client reports.
+func classRow(i int, title, class string) map[string]any {
+	r := wuaRow(i, title, "Important")
+	if class != "" { // the member is optional; "" isn't a value of its enum
+		r["classification"] = class
+	}
+	r["categories"] = []any{"Windows 11", "Some Classification"}
+	return r
+}
+
+// The by-update view has a Classification column and a ?cls= filter that combines with the text filter and is carried
+// by the chips; the device tab shows the classification and the other categories under the title, escaped.
+func TestUpdatesClassification(t *testing.T) {
+	p := newPatchWorld(t)
+	p.postResult("lab.patch.wua.scan", p.win, p.winKey, "finished", time.Now().Unix()-600, wuaScanResult(false, nil,
+		classRow(1, "Monthly security fix", "security"), classRow(2, "Fix for a bug", "critical"),
+		classRow(3, `<script>alert("x")</script> definitions`, "definition"), classRow(4, "Mystery update", "")))
+	p.postResult("lab.patch.pkg.list", p.lin, p.f.ExecutorPriv, "finished", time.Now().Unix()-600, pkgListResult(false, pkgRow("openssl", true)))
+	b := p.signedIn(p.user("olle", "both", "admin"))
+	_, body := b.get("/updates?view=update")
+	for _, want := range []string{"<th>Classification</th>", "Security Updates", "Critical Updates", "Definition Updates", "openssl",
+		"Critical security updates", `<option value="" selected>All classifications</option>`, `<option value="definition">Definition Updates</option>`,
+		"&lt;script&gt;alert(&#34;x&#34;)&lt;/script&gt; definitions"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("by update lacks %q", want)
+		}
+	}
+	if strings.Contains(body, "<script>alert") {
+		t.Error("an update title isn't escaped")
+	}
+	// The filter keeps the matching Windows updates and hides the packages.
+	_, body = b.get("/updates?view=update&cls=critical")
+	if !strings.Contains(body, "Fix for a bug") || strings.Contains(body, "Monthly security fix") || strings.Contains(body, "openssl") ||
+		!strings.Contains(body, `<option value="critical" selected>`) {
+		t.Errorf("the classification filter:\n%s", body)
+	}
+	// An unknown value is no filter.
+	_, body = b.get("/updates?view=update&cls=nonsense")
+	if !strings.Contains(body, "Fix for a bug") || !strings.Contains(body, "openssl") || strings.Contains(body, "nonsense") {
+		t.Error("an unknown classification value filters or is echoed")
+	}
+	// It combines with the text filter and is carried by the chips.
+	_, body = b.get("/updates?view=update&cls=security&q=Monthly")
+	if !strings.Contains(body, "Monthly security fix") || strings.Contains(body, "Fix for a bug") {
+		t.Error("the classification and text filters don't combine")
+	}
+	_, body = b.get("/updates?view=update&cls=security&q=nothing-like-this")
+	if strings.Contains(body, "Monthly security fix") {
+		t.Error("the text filter is ignored next to the classification")
+	}
+	_, body = b.get("/updates?view=update&cls=security")
+	if !strings.Contains(body, "cls=security") {
+		t.Error("the chips don't carry the classification")
+	}
+	// The device tab: a Classification column, the other categories under the title.
+	_, body = b.get("/devices/" + p.win + "?tab=updates")
+	for _, want := range []string{"<th>Classification</th>", "Security Updates", "Critical Updates", "Windows 11, Some Classification", "non-security"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("device tab lacks %q", want)
+		}
+	}
+	if strings.Contains(body, "<th>Category</th>") || strings.Contains(body, "<script>alert") {
+		t.Error("the old Category column or an unescaped title")
 	}
 }

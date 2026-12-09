@@ -152,6 +152,6 @@ func alertText(kind string, r *DeviceRow, maxAge int64) (string, map[string]any)
 		sec = *sc.Security
 	}
 	data["critical"], data["security"] = crit, sec
-	return fmt.Sprintf("%s: %d%s critical and %d%s security updates missing (%d%s in all); last scan %s", host, crit, plus, sec, plus,
+	return fmt.Sprintf("%s: %d%s %s and %d%s %s updates missing (%d%s in all); last scan %s", host, crit, plus, GroupCritical, sec, plus, GroupSecurity,
 		sc.Total, plus, utc(sc.ScannedAt)), data
 }

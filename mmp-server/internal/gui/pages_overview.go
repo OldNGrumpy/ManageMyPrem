@@ -53,7 +53,7 @@ type overviewPatch struct {
 }
 
 // updatesHref links to the Updates page, by device with a filter or by update with a text filter.
-func updatesHref(view, filter, q string) string { return chipHref(view, filter, q) }
+func updatesHref(view, filter, q string) string { return chipHref(view, filter, q, "") }
 
 func (s *Server) overviewPatch(ctx context.Context) *overviewPatch {
 	now := s.now()
@@ -101,7 +101,7 @@ func (s *Server) overviewPatch(ctx context.Context) *overviewPatch {
 	n := strconv.Itoa
 	o.Tiles = []tileView{
 		{patchstate.StatusUpToDate, fmt.Sprintf("%d of %d", by[patchstate.StatusUpToDate], len(fleet)), "Fully patched", "Nothing missing, scan is fresh", updatesHref("device", "uptodate", "")},
-		{patchstate.StatusMissingSecurity, n(secure), "Missing security updates", fmt.Sprintf("%d of them missing critical", critical), updatesHref("device", "security", "")},
+		{patchstate.StatusMissingSecurity, n(secure), "Missing security updates", fmt.Sprintf("%d of them missing %s", critical, patchstate.GroupCritical), updatesHref("device", "security", "")},
 		{patchstate.StatusRestartPending, n(restart), "Restart pending", "Waiting for a restart, whatever else is missing", updatesHref("device", "restart", "")},
 		{patchstate.StatusScanTooOld, n(by[patchstate.StatusScanTooOld]), "Scan too old", "No scan for more than " + o.AgeDays + " days (configurable)", updatesHref("device", "old", "")},
 		{patchstate.StatusUnknown, n(by[patchstate.StatusUnknown]), "Security status unknown", "The repositories don't mark security updates", updatesHref("device", "unknown", "")},
@@ -193,7 +193,7 @@ func critCount(s *patchstate.Scan) int64 {
 }
 
 // buildFleetChart draws devices missing security updates for each of the last 14 days (UTC, as the data is): the
-// bar is split into devices missing critical updates and devices missing only security updates. A day without a
+// bar is split into devices missing critical security updates and devices missing only security updates. A day without a
 // known scan has no bar. Like the device page's chart, sizes are SVG attributes and colours classes of the stylesheet.
 func buildFleetChart(days []patchstate.FleetDay) chartView {
 	const slot, plotH, top, left = 40, 120, 20, 14
@@ -235,7 +235,7 @@ func buildFleetChart(days []patchstate.FleetDay) chartView {
 			if len(b.Segs) == 0 {
 				b.LY = c.Base - 4
 			}
-			b.Tip = fmt.Sprintf("%s: %d of %d scanned devices missing security updates (%d of them critical)", t.Format("2 Jan"), d.MissingSecurity, d.Scanned, d.MissingCritical)
+			b.Tip = fmt.Sprintf("%s: %d of %d scanned devices missing security updates (%d of them %s)", t.Format("2 Jan"), d.MissingSecurity, d.Scanned, d.MissingCritical, patchstate.GroupCritical)
 			desc = append(desc, b.Tip)
 		}
 		c.Bars = append(c.Bars, b)

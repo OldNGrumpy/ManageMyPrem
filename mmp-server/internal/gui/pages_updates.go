@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -173,6 +174,7 @@ type updateView struct {
 	Hosts           []hostLink
 	More            int
 	IsPkg, Security bool
+	Class           string // the classification label of a Windows update; "" unknown or a package
 }
 
 type chipLink struct {
@@ -181,8 +183,16 @@ type chipLink struct {
 	N           int
 }
 
+// clsOption is one entry of the classification filter list; the keys are fixed by the code.
+type clsOption struct {
+	Key, Label string
+	On         bool
+}
+
 type updatesPage struct {
 	View, Filter, Q string
+	Cls             string // the validated classification key of the filter, "" none
+	ClsOptions      []clsOption
 	ViewChips       []chipLink
 	FilterChips     []chipLink
 	Devices         []fleetRow
@@ -193,7 +203,7 @@ type updatesPage struct {
 	AgeDays         string
 }
 
-func chipHref(view, filter, q string) string {
+func chipHref(view, filter, q, cls string) string {
 	v := url.Values{}
 	if view == "update" {
 		v.Set("view", "update")
@@ -203,6 +213,9 @@ func chipHref(view, filter, q string) string {
 	}
 	if q != "" {
 		v.Set("q", q)
+	}
+	if cls != "" {
+		v.Set("cls", cls)
 	}
 	if len(v) == 0 {
 		return "/updates"
@@ -354,21 +367,35 @@ func (s *Server) updates(w http.ResponseWriter, r *http.Request) {
 		}
 		sort.SliceStable(all, func(i, j int) bool { return statusOrder[all[i].Status] < statusOrder[all[j].Status] })
 		p.Devices = all
-		for _, c := range []struct{ key, label string }{{"", "All"}, {"critical", "Missing critical"}, {"security", "Missing security"},
+		for _, c := range []struct{ key, label string }{{"", "All"}, {"critical", "Missing critical security"}, {"security", "Missing security"},
 			{"restart", "Restart pending"}, {"old", "Scan too old"}, {"never", "Never scanned"}, {"unknown", "Security unknown"}, {"uptodate", "Up to date"}} {
-			p.FilterChips = append(p.FilterChips, chipLink{Label: c.label, Href: chipHref(view, c.key, q), On: c.key == filter, N: counts[c.key]})
+			p.FilterChips = append(p.FilterChips, chipLink{Label: c.label, Href: chipHref(view, c.key, q, ""), On: c.key == filter, N: counts[c.key]})
 		}
-		p.ViewChips = []chipLink{{Label: "By device", Href: chipHref("device", filter, q), On: true, N: len(fleet)},
-			{Label: "By update", Href: chipHref("update", "", q), N: len(rows)}}
+		p.ViewChips = []chipLink{{Label: "By device", Href: chipHref("device", filter, q, ""), On: true, N: len(fleet)},
+			{Label: "By update", Href: chipHref("update", "", q, ""), N: len(rows)}}
 	} else {
 		valid := map[string]bool{"": true, "critical": true, "security": true, "restart": true}
 		if !valid[filter] {
 			filter = ""
 		}
 		p.Filter = filter
+		// The classification filter: a value outside the fixed key list is no filter. Packages have no classification,
+		// so they are hidden while one is set.
+		cls := r.URL.Query().Get("cls")
+		if !slices.Contains(patchstate.Classifications, cls) {
+			cls = ""
+		}
+		p.Cls = cls
+		p.ClsOptions = append(p.ClsOptions, clsOption{Label: "All classifications", On: cls == ""})
+		for _, k := range patchstate.Classifications {
+			p.ClsOptions = append(p.ClsOptions, clsOption{Key: k, Label: patchstate.ClassificationLabel(k), On: k == cls})
+		}
 		counts := map[string]int{}
 		var out []updateView
 		for _, u := range rows {
+			if cls != "" && (u.Kind == patchstate.KindPkg || u.Class != cls) {
+				continue
+			}
 			isSec := isSecurityUpdate(u)
 			counts[""]++
 			if u.Severity == "Critical" {
@@ -405,11 +432,11 @@ func (s *Server) updates(w http.ResponseWriter, r *http.Request) {
 			out, p.Truncated = out[:updateMaxRows], true
 		}
 		p.Updates = out
-		for _, c := range []struct{ key, label string }{{"", "All"}, {"critical", "Critical updates"}, {"security", "Security updates"}, {"restart", "Needs restart"}} {
-			p.FilterChips = append(p.FilterChips, chipLink{Label: c.label, Href: chipHref(view, c.key, q), On: c.key == filter, N: counts[c.key]})
+		for _, c := range []struct{ key, label string }{{"", "All"}, {"critical", "Critical security updates"}, {"security", "Security updates"}, {"restart", "Needs restart"}} {
+			p.FilterChips = append(p.FilterChips, chipLink{Label: c.label, Href: chipHref(view, c.key, q, cls), On: c.key == filter, N: counts[c.key]})
 		}
-		p.ViewChips = []chipLink{{Label: "By device", Href: chipHref("device", "", q), N: len(fleet)},
-			{Label: "By update", Href: chipHref("update", filter, q), On: true, N: counts[""]}}
+		p.ViewChips = []chipLink{{Label: "By device", Href: chipHref("device", "", q, ""), N: len(fleet)},
+			{Label: "By update", Href: chipHref("update", filter, q, cls), On: true, N: counts[""]}}
 	}
 	s.render(w, r, "updates", "Updates", "updates", p)
 }
@@ -445,6 +472,7 @@ func viewOfUpdate(u patchstate.UpdateRow, isSec bool, maxHosts int) (updateView,
 		hay = append(hay, u.Name, u.To, u.Manager)
 	} else {
 		uv.Title, uv.Kind = u.Title, "Windows"
+		uv.Class = patchstate.ClassificationLabel(u.Class)
 		uv.Sub = u.KB
 		if uv.Sub == "" {
 			uv.Sub = u.UpdateID
@@ -587,10 +615,22 @@ func taskTraits(t *taskOpt, tk *payload.Task) {
 
 // ---- the device page's Updates tab
 
+// otherCategories joins the category names of a Windows update (products, such as "Windows 11") without the
+// classification's own name; "" when nothing is left.
+func otherCategories(cats []string, classLabel string) string {
+	var out []string
+	for _, c := range cats {
+		if c != classLabel {
+			out = append(out, c)
+		}
+	}
+	return strings.Join(out, ", ")
+}
+
 type missingRow struct {
-	Title, KB, Categories, Size, Restart string
-	SevKey                               string
-	Name, From, To, Security             string
+	Title, KB, Categories, Class, Size, Restart string
+	SevKey                                      string
+	Name, From, To, Security                    string
 }
 
 type kbRow struct {
@@ -672,7 +712,7 @@ func humanSize(b int64) string {
 	return fmt.Sprintf("%.1f GB", float64(b)/(1<<30))
 }
 
-// countsText is the one-line summary of a device's scan: "3 missing · 0 critical, 1 security, 2 other".
+// countsText is the one-line summary of a device's scan: "3 missing · 0 critical security, 1 security, 2 non-security".
 func countsText(sc *patchstate.Scan) string {
 	if sc == nil {
 		return dash
@@ -683,7 +723,7 @@ func countsText(sc *patchstate.Scan) string {
 	}
 	parts := []string{}
 	if sc.Critical != nil {
-		parts = append(parts, fmt.Sprintf("%d%s critical", *sc.Critical, plus))
+		parts = append(parts, fmt.Sprintf("%d%s %s", *sc.Critical, plus, patchstate.GroupCritical))
 	}
 	switch {
 	case sc.Security != nil:
@@ -691,7 +731,7 @@ func countsText(sc *patchstate.Scan) string {
 	case sc.SecurityKnown != nil && !*sc.SecurityKnown:
 		parts = append(parts, "security unknown")
 	}
-	parts = append(parts, fmt.Sprintf("%d%s other", sc.Other, plus))
+	parts = append(parts, fmt.Sprintf("%d%s %s", sc.Other, plus, patchstate.GroupOther))
 	return fmt.Sprintf("%d%s missing · %s", sc.Total, plus, strings.Join(parts, ", "))
 }
 
@@ -758,7 +798,7 @@ func (s *Server) devUpdates(ctx context.Context, d *patchstate.DeviceDetail, fam
 	}
 	u.Missing.IsWin, u.MissingMore.IsWin = u.IsWin, u.IsWin
 	for i, m := range d.Missing {
-		r := missingRow{Title: m.Title, KB: m.KB, Categories: strings.Join(m.Categories, ", "), Size: humanSize(m.Size), Name: m.Name, From: m.From, To: m.To}
+		r := missingRow{Title: m.Title, KB: m.KB, Size: humanSize(m.Size), Name: m.Name, From: m.From, To: m.To}
 		if m.Kind == patchstate.KindPkg {
 			r.Security = "Not known"
 			if m.Security != nil {
@@ -776,9 +816,11 @@ func (s *Server) devUpdates(ctx context.Context, d *patchstate.DeviceDetail, fam
 			if r.KB == "" {
 				r.KB = dash
 			}
-			if r.Categories == "" {
-				r.Categories = dash
+			r.Class = patchstate.ClassificationLabel(m.Class)
+			if r.Class == "" {
+				r.Class = dash
 			}
+			r.Categories = otherCategories(m.Categories, r.Class)
 		}
 		if i < missShown {
 			u.Missing.Rows = append(u.Missing.Rows, r)
@@ -821,8 +863,8 @@ func (s *Server) devUpdates(ctx context.Context, d *patchstate.DeviceDetail, fam
 	return u
 }
 
-// buildChart draws the missing updates per day of the last 14 days (UTC) as stacked bars: critical, security and
-// other. A day without a scan has no bar. Sizes are attributes of the SVG elements, the colours classes of the
+// buildChart draws the missing updates per day of the last 14 days (UTC) as stacked bars: critical security, security and
+// non-security. A day without a scan has no bar. Sizes are attributes of the SVG elements, the colours classes of the
 // stylesheet; the text alternative is the SVG's title and description.
 func buildChart(days []patchstate.Day, now time.Time) chartView {
 	const slot, plotH, top, left = 28, 120, 20, 14
@@ -884,9 +926,9 @@ func buildChart(days []patchstate.Day, now time.Time) chartView {
 			tip := fmt.Sprintf("%s: %s missing", t.Format("2 Jan"), b.Value)
 			switch {
 			case d.Critical != nil && d.Security != nil:
-				tip += fmt.Sprintf(" (%d critical, %d security, %d other)", crit, sec, other)
+				tip += fmt.Sprintf(" (%d critical security, %d security, %d non-security)", crit, sec, other)
 			case d.Security != nil:
-				tip += fmt.Sprintf(" (%d security, %d other)", sec, other)
+				tip += fmt.Sprintf(" (%d security, %d non-security)", sec, other)
 			}
 			b.Tip = tip
 			desc = append(desc, tip)

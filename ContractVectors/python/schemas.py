@@ -781,7 +781,7 @@ HELD_BACK = Obj({"paused_until": opt(TIME), "quality_deferral_days": opt(Int(0, 
 ENDPOINT = Str(r"https?://([a-z0-9]([a-z0-9.-]*[a-z0-9])?|\[[0-9a-f:.]+\])(:[0-9]{1,5})?"
                r"(/[A-Za-z0-9._~!$&'()*+,;=:@%/-]*[A-Za-z0-9._~!$&'()*+,;=:@%-])?", maxlen=512)
 WUA_MAX_COUNT = 10000                                                                # N130: per result type
-WUA_MAX_UPDATES = 100                                                                # N121: worst case 250,601 JCS bytes (with counts)
+WUA_MAX_UPDATES = 100                                                                # N121: worst case 253,901 JCS bytes (with counts, classification)
 
 
 def endpoint_by_source(o, path):
@@ -800,6 +800,10 @@ def unique_update_ids(o, path):
 
 
 SCAN_SEVERITIES = ["critical", "important", "low", "moderate", "unrated"]           # JCS order; unrated = null severity
+# Microsoft Update classification of an update (the category of type UpdateClassification, by its fixed ID; other for
+# another ID or none); optional so results of older clients stay valid
+SCAN_CLASSIFICATIONS = ["security", "critical", "definition", "update_rollup", "updates", "feature_pack", "service_pack",
+                        "tools", "drivers", "upgrades", "other"]
 
 
 def truncated_full(o, path):
@@ -822,6 +826,7 @@ WUA_SCAN = Obj({
         "severity": req(Nullable(Str(enum=["Critical", "Important", "Moderate", "Low"]))),  # N116: MsrcSeverity, null if empty
         "size": req(NONNEG),                                                         # N117: MaxDownloadSize bytes, 0 = unknown
         "reboot": req(Str(enum=["never", "always", "may"])),                         # N118: RebootBehavior 0, 1, 2
+        "classification": opt(Str(enum=SCAN_CLASSIFICATIONS)),                       # absent from older clients' results
     }), maxn=WUA_MAX_UPDATES)),
 }, [unique_update_ids, truncated_full, lambda o, p: p + "/updates" if "reason" in o and o["updates"] else None, endpoint_by_source,
     list_counts(SCAN_SEVERITIES, WUA_MAX_UPDATES, lambda o, u: (u["severity"] or "unrated").lower())])

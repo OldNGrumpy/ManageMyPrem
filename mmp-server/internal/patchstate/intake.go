@@ -165,21 +165,21 @@ func applyScan(ctx context.Context, tx *sql.Tx, r ResultIn, sc *scan) error {
 	if _, err := tx.ExecContext(ctx, "DELETE FROM device_missing WHERE device_id = ?", r.DeviceID); err != nil {
 		return err
 	}
-	const cols = 14
+	const cols = 15
 	for start := 0; start < len(sc.rows); start += 100 {
 		end := min(start+100, len(sc.rows))
 		var q strings.Builder
-		q.WriteString(`INSERT INTO device_missing (device_id, ord, kind, update_id, kb, title, severity, categories, size, reboot, name,
-			from_version, to_version, security) VALUES `)
+		q.WriteString(`INSERT INTO device_missing (device_id, ord, kind, update_id, kb, title, severity, categories, classification, size,
+			reboot, name, from_version, to_version, security) VALUES `)
 		args := make([]any, 0, (end-start)*cols)
 		for i := start; i < end; i++ {
 			m := sc.rows[i]
 			if i > start {
 				q.WriteString(", ")
 			}
-			q.WriteString("(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-			args = append(args, r.DeviceID, i, sc.kind, m.updateID, m.kb, m.title, m.severity, m.categories, m.size, m.reboot, m.name,
-				m.from, m.to, m.security)
+			q.WriteString("(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+			args = append(args, r.DeviceID, i, sc.kind, m.updateID, m.kb, m.title, m.severity, m.categories, m.class, m.size, m.reboot,
+				m.name, m.from, m.to, m.security)
 		}
 		if _, err := tx.ExecContext(ctx, q.String(), args...); err != nil {
 			return err

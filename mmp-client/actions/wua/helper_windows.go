@@ -209,19 +209,25 @@ func describe(u *winole.Dispatch) RawUpdate {
 		d.Reboot = ib.Int("RebootBehavior")
 		ib.Release()
 	}
+	var classIDs []string
 	if cs, err := u.GetDispatch("Categories"); err == nil {
 		n := int(cs.Int("Count"))
 		for i := 0; i < n; i++ {
 			if c, err := cs.GetDispatch("Item", i); err == nil {
 				d.Categories = append(d.Categories, c.String("Name"))
-				if strings.EqualFold(c.String("CategoryID"), SecurityCategoryID) {
+				id := c.String("CategoryID")
+				if strings.EqualFold(id, SecurityCategoryID) {
 					d.Security = true
+				}
+				if c.String("Type") == ClassificationType {
+					classIDs = append(classIDs, id)
 				}
 				c.Release()
 			}
 		}
 		cs.Release()
 	}
+	d.Class = Classification(classIDs)
 	return d
 }
 

@@ -95,6 +95,42 @@ func RebootDecision(installer bool, before, after []string) (bool, []string) {
 	return installer || len(newly) > 0, newly
 }
 
+// ClassificationType is ICategory.Type of a Microsoft Update classification category.
+const ClassificationType = "UpdateClassification"
+
+// classificationIDs maps the fixed category ID (lowercase GUID) of each well-known Microsoft Update classification to
+// its key in wua.scan's classification. Mapped by ID, never by name: names are localized.
+var classificationIDs = map[string]string{
+	SecurityCategoryID:                     "security",
+	"e6cf1350-c01b-414d-a61f-263d14d133b4": "critical",
+	"e0789628-ce08-4437-be74-2495b842f43b": "definition",
+	"28bc880e-0592-4cbf-8f95-6d9b44a82b0f": "update_rollup",
+	"cd5ffd1e-e932-4e3a-bf74-18bf0b1bbd83": "updates",
+	"b54e7d24-7add-428f-8b75-90a396fa584f": "feature_pack",
+	"68c5b0a3-d1a6-4553-ae49-01d3a7827828": "service_pack",
+	"b4832bd8-e735-4761-8daf-37f882276dab": "tools",
+	"ebfc1fc5-71a4-4f7b-9aca-3b9a503104a0": "drivers",
+	"3689bdc8-b205-4af4-8d4a-a63924c5e9d5": "upgrades",
+}
+
+// Classification is the classification key of an update from the category IDs of its categories of type
+// UpdateClassification: with several, the first in the order of schema.ScanClassifications (security first); an
+// unknown ID or none at all is "other".
+func Classification(classIDs []string) string {
+	have := map[string]bool{}
+	for _, id := range classIDs {
+		if k, ok := classificationIDs[strings.ToLower(strings.TrimSpace(id))]; ok {
+			have[k] = true
+		}
+	}
+	for _, k := range schema.ScanClassifications {
+		if have[k] {
+			return k
+		}
+	}
+	return "other"
+}
+
 // RawUpdate is an update as WUA describes it.
 type RawUpdate struct {
 	UpdateID   string   `json:"update_id"`
@@ -105,6 +141,7 @@ type RawUpdate struct {
 	Size       int64    `json:"size"`
 	Reboot     int64    `json:"reboot"` // RebootBehavior: 0 never, 1 always, 2 can request
 	Security   bool     `json:"security"`
+	Class      string   `json:"classification"` // Classification of its UpdateClassification category IDs
 }
 
 // RawRow is one selected update's install outcome.
@@ -165,7 +202,15 @@ func severity(s string) any {
 	return nil // N116
 }
 
-// TypeUpdate turns a raw update into a scan row of Common 5.14.
+var validClass = func() map[string]bool {
+	v := map[string]bool{}
+	for _, k := range schema.ScanClassifications {
+		v[k] = true
+	}
+	return v
+}()
+
+// TypeUpdate turns a raw update into a scan row of Common 5.14 (classification "other" when the helper gave none).
 func TypeUpdate(u RawUpdate) map[string]any {
 	title := clean(u.Title, 200)
 	if title == "" {
@@ -189,8 +234,12 @@ func TypeUpdate(u RawUpdate) map[string]any {
 	if reboot == "" {
 		reboot = "may"
 	}
+	class := u.Class
+	if !validClass[class] {
+		class = "other"
+	}
 	return map[string]any{"update_id": UpdateID(u.UpdateID), "kb": KB(u.KBs), "title": title, "categories": cats,
-		"severity": severity(u.Severity), "size": size, "reboot": reboot}
+		"severity": severity(u.Severity), "size": size, "reboot": reboot, "classification": class}
 }
 
 // Source is the run's source_used and source_endpoint (nil = JSON null).

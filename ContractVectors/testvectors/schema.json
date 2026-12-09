@@ -54743,6 +54743,1714 @@
   },
   {
    "expect": {
+    "code": "",
+    "path": ""
+   },
+   "input": {
+    "payload": {
+     "held_back": {
+      "deferral_active": false
+     },
+     "source_endpoint": null,
+     "source_used": "wu",
+     "truncated": false,
+     "updates": [
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "kb": "KB5131291",
+       "reboot": "may",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Cumulative Update for Windows Server 2016 for x64-based Systems (KB5131291)",
+       "update_id": "563d1041-2048-4977-aadc-614237e30adb"
+      },
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "kb": "KB5131083",
+       "reboot": "never",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Servicing Stack Update for Windows Server 2016 for x64-based Systems (KB5131083)",
+       "update_id": "10d139d8-ce5a-4ba0-a1d7-23f709fc9676"
+      },
+      {
+       "categories": [
+        "Definition Updates",
+        "Microsoft Defender Antivirus"
+       ],
+       "kb": "KB2267602",
+       "reboot": "never",
+       "severity": null,
+       "size": 0,
+       "title": "Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.463.156.0) - Current Channel (Broad)",
+       "update_id": "bd34d991-e127-4e99-87b9-4804e33dd1d9"
+      },
+      {
+       "categories": [
+        "EU Browser Choice Update-For Europe Only",
+        "Update Rollups",
+        "Windows Server 2016"
+       ],
+       "kb": "KB890830",
+       "reboot": "may",
+       "severity": null,
+       "size": 0,
+       "title": "Windows Malicious Software Removal Tool x64 - v5.147 (KB890830)",
+       "update_id": "08488e39-fb0d-47ab-b89c-35ee834dade7"
+      }
+     ]
+    },
+    "type": "structured/wua.scan"
+   },
+   "name": "classification wua.scan without classification (a client older than it)"
+  },
+  {
+   "expect": {
+    "code": "",
+    "path": ""
+   },
+   "input": {
+    "payload": {
+     "held_back": {
+      "deferral_active": false
+     },
+     "source_endpoint": null,
+     "source_used": "wu",
+     "truncated": false,
+     "updates": [
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "classification": "security",
+       "kb": "KB5131291",
+       "reboot": "may",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Cumulative Update for Windows Server 2016 for x64-based Systems (KB5131291)",
+       "update_id": "563d1041-2048-4977-aadc-614237e30adb"
+      },
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "classification": "security",
+       "kb": "KB5131083",
+       "reboot": "never",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Servicing Stack Update for Windows Server 2016 for x64-based Systems (KB5131083)",
+       "update_id": "10d139d8-ce5a-4ba0-a1d7-23f709fc9676"
+      },
+      {
+       "categories": [
+        "Definition Updates",
+        "Microsoft Defender Antivirus"
+       ],
+       "classification": "definition",
+       "kb": "KB2267602",
+       "reboot": "never",
+       "severity": null,
+       "size": 0,
+       "title": "Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.463.156.0) - Current Channel (Broad)",
+       "update_id": "bd34d991-e127-4e99-87b9-4804e33dd1d9"
+      },
+      {
+       "categories": [
+        "EU Browser Choice Update-For Europe Only",
+        "Update Rollups",
+        "Windows Server 2016"
+       ],
+       "classification": "update_rollup",
+       "kb": "KB890830",
+       "reboot": "may",
+       "severity": null,
+       "size": 0,
+       "title": "Windows Malicious Software Removal Tool x64 - v5.147 (KB890830)",
+       "update_id": "08488e39-fb0d-47ab-b89c-35ee834dade7"
+      }
+     ]
+    },
+    "type": "structured/wua.scan"
+   },
+   "name": "classification wua.scan every update classified (PoC Result6)"
+  },
+  {
+   "expect": {
+    "code": "",
+    "path": ""
+   },
+   "input": {
+    "payload": {
+     "held_back": {
+      "deferral_active": false
+     },
+     "source_endpoint": null,
+     "source_used": "wu",
+     "truncated": false,
+     "updates": [
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "kb": "KB5131291",
+       "reboot": "may",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Cumulative Update for Windows Server 2016 for x64-based Systems (KB5131291)",
+       "update_id": "563d1041-2048-4977-aadc-614237e30adb"
+      },
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "kb": "KB5131083",
+       "reboot": "never",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Servicing Stack Update for Windows Server 2016 for x64-based Systems (KB5131083)",
+       "update_id": "10d139d8-ce5a-4ba0-a1d7-23f709fc9676"
+      },
+      {
+       "categories": [
+        "Definition Updates",
+        "Microsoft Defender Antivirus"
+       ],
+       "classification": "definition",
+       "kb": "KB2267602",
+       "reboot": "never",
+       "severity": null,
+       "size": 0,
+       "title": "Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.463.156.0) - Current Channel (Broad)",
+       "update_id": "bd34d991-e127-4e99-87b9-4804e33dd1d9"
+      },
+      {
+       "categories": [
+        "EU Browser Choice Update-For Europe Only",
+        "Update Rollups",
+        "Windows Server 2016"
+       ],
+       "kb": "KB890830",
+       "reboot": "may",
+       "severity": null,
+       "size": 0,
+       "title": "Windows Malicious Software Removal Tool x64 - v5.147 (KB890830)",
+       "update_id": "08488e39-fb0d-47ab-b89c-35ee834dade7"
+      }
+     ]
+    },
+    "type": "structured/wua.scan"
+   },
+   "name": "classification wua.scan only some updates classified"
+  },
+  {
+   "expect": {
+    "code": "",
+    "path": ""
+   },
+   "input": {
+    "payload": {
+     "held_back": {
+      "deferral_active": false
+     },
+     "source_endpoint": null,
+     "source_used": "wu",
+     "truncated": false,
+     "updates": [
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "classification": "security",
+       "kb": "KB5131291",
+       "reboot": "may",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Cumulative Update for Windows Server 2016 for x64-based Systems (KB5131291)",
+       "update_id": "563d1041-2048-4977-aadc-614237e30adb"
+      },
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "kb": "KB5131083",
+       "reboot": "never",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Servicing Stack Update for Windows Server 2016 for x64-based Systems (KB5131083)",
+       "update_id": "10d139d8-ce5a-4ba0-a1d7-23f709fc9676"
+      },
+      {
+       "categories": [
+        "Definition Updates",
+        "Microsoft Defender Antivirus"
+       ],
+       "kb": "KB2267602",
+       "reboot": "never",
+       "severity": null,
+       "size": 0,
+       "title": "Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.463.156.0) - Current Channel (Broad)",
+       "update_id": "bd34d991-e127-4e99-87b9-4804e33dd1d9"
+      },
+      {
+       "categories": [
+        "EU Browser Choice Update-For Europe Only",
+        "Update Rollups",
+        "Windows Server 2016"
+       ],
+       "kb": "KB890830",
+       "reboot": "may",
+       "severity": null,
+       "size": 0,
+       "title": "Windows Malicious Software Removal Tool x64 - v5.147 (KB890830)",
+       "update_id": "08488e39-fb0d-47ab-b89c-35ee834dade7"
+      }
+     ]
+    },
+    "type": "structured/wua.scan"
+   },
+   "name": "classification wua.scan security"
+  },
+  {
+   "expect": {
+    "code": "",
+    "path": ""
+   },
+   "input": {
+    "payload": {
+     "held_back": {
+      "deferral_active": false
+     },
+     "source_endpoint": null,
+     "source_used": "wu",
+     "truncated": false,
+     "updates": [
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "classification": "critical",
+       "kb": "KB5131291",
+       "reboot": "may",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Cumulative Update for Windows Server 2016 for x64-based Systems (KB5131291)",
+       "update_id": "563d1041-2048-4977-aadc-614237e30adb"
+      },
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "kb": "KB5131083",
+       "reboot": "never",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Servicing Stack Update for Windows Server 2016 for x64-based Systems (KB5131083)",
+       "update_id": "10d139d8-ce5a-4ba0-a1d7-23f709fc9676"
+      },
+      {
+       "categories": [
+        "Definition Updates",
+        "Microsoft Defender Antivirus"
+       ],
+       "kb": "KB2267602",
+       "reboot": "never",
+       "severity": null,
+       "size": 0,
+       "title": "Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.463.156.0) - Current Channel (Broad)",
+       "update_id": "bd34d991-e127-4e99-87b9-4804e33dd1d9"
+      },
+      {
+       "categories": [
+        "EU Browser Choice Update-For Europe Only",
+        "Update Rollups",
+        "Windows Server 2016"
+       ],
+       "kb": "KB890830",
+       "reboot": "may",
+       "severity": null,
+       "size": 0,
+       "title": "Windows Malicious Software Removal Tool x64 - v5.147 (KB890830)",
+       "update_id": "08488e39-fb0d-47ab-b89c-35ee834dade7"
+      }
+     ]
+    },
+    "type": "structured/wua.scan"
+   },
+   "name": "classification wua.scan critical"
+  },
+  {
+   "expect": {
+    "code": "",
+    "path": ""
+   },
+   "input": {
+    "payload": {
+     "held_back": {
+      "deferral_active": false
+     },
+     "source_endpoint": null,
+     "source_used": "wu",
+     "truncated": false,
+     "updates": [
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "classification": "definition",
+       "kb": "KB5131291",
+       "reboot": "may",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Cumulative Update for Windows Server 2016 for x64-based Systems (KB5131291)",
+       "update_id": "563d1041-2048-4977-aadc-614237e30adb"
+      },
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "kb": "KB5131083",
+       "reboot": "never",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Servicing Stack Update for Windows Server 2016 for x64-based Systems (KB5131083)",
+       "update_id": "10d139d8-ce5a-4ba0-a1d7-23f709fc9676"
+      },
+      {
+       "categories": [
+        "Definition Updates",
+        "Microsoft Defender Antivirus"
+       ],
+       "kb": "KB2267602",
+       "reboot": "never",
+       "severity": null,
+       "size": 0,
+       "title": "Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.463.156.0) - Current Channel (Broad)",
+       "update_id": "bd34d991-e127-4e99-87b9-4804e33dd1d9"
+      },
+      {
+       "categories": [
+        "EU Browser Choice Update-For Europe Only",
+        "Update Rollups",
+        "Windows Server 2016"
+       ],
+       "kb": "KB890830",
+       "reboot": "may",
+       "severity": null,
+       "size": 0,
+       "title": "Windows Malicious Software Removal Tool x64 - v5.147 (KB890830)",
+       "update_id": "08488e39-fb0d-47ab-b89c-35ee834dade7"
+      }
+     ]
+    },
+    "type": "structured/wua.scan"
+   },
+   "name": "classification wua.scan definition"
+  },
+  {
+   "expect": {
+    "code": "",
+    "path": ""
+   },
+   "input": {
+    "payload": {
+     "held_back": {
+      "deferral_active": false
+     },
+     "source_endpoint": null,
+     "source_used": "wu",
+     "truncated": false,
+     "updates": [
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "classification": "update_rollup",
+       "kb": "KB5131291",
+       "reboot": "may",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Cumulative Update for Windows Server 2016 for x64-based Systems (KB5131291)",
+       "update_id": "563d1041-2048-4977-aadc-614237e30adb"
+      },
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "kb": "KB5131083",
+       "reboot": "never",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Servicing Stack Update for Windows Server 2016 for x64-based Systems (KB5131083)",
+       "update_id": "10d139d8-ce5a-4ba0-a1d7-23f709fc9676"
+      },
+      {
+       "categories": [
+        "Definition Updates",
+        "Microsoft Defender Antivirus"
+       ],
+       "kb": "KB2267602",
+       "reboot": "never",
+       "severity": null,
+       "size": 0,
+       "title": "Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.463.156.0) - Current Channel (Broad)",
+       "update_id": "bd34d991-e127-4e99-87b9-4804e33dd1d9"
+      },
+      {
+       "categories": [
+        "EU Browser Choice Update-For Europe Only",
+        "Update Rollups",
+        "Windows Server 2016"
+       ],
+       "kb": "KB890830",
+       "reboot": "may",
+       "severity": null,
+       "size": 0,
+       "title": "Windows Malicious Software Removal Tool x64 - v5.147 (KB890830)",
+       "update_id": "08488e39-fb0d-47ab-b89c-35ee834dade7"
+      }
+     ]
+    },
+    "type": "structured/wua.scan"
+   },
+   "name": "classification wua.scan update_rollup"
+  },
+  {
+   "expect": {
+    "code": "",
+    "path": ""
+   },
+   "input": {
+    "payload": {
+     "held_back": {
+      "deferral_active": false
+     },
+     "source_endpoint": null,
+     "source_used": "wu",
+     "truncated": false,
+     "updates": [
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "classification": "updates",
+       "kb": "KB5131291",
+       "reboot": "may",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Cumulative Update for Windows Server 2016 for x64-based Systems (KB5131291)",
+       "update_id": "563d1041-2048-4977-aadc-614237e30adb"
+      },
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "kb": "KB5131083",
+       "reboot": "never",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Servicing Stack Update for Windows Server 2016 for x64-based Systems (KB5131083)",
+       "update_id": "10d139d8-ce5a-4ba0-a1d7-23f709fc9676"
+      },
+      {
+       "categories": [
+        "Definition Updates",
+        "Microsoft Defender Antivirus"
+       ],
+       "kb": "KB2267602",
+       "reboot": "never",
+       "severity": null,
+       "size": 0,
+       "title": "Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.463.156.0) - Current Channel (Broad)",
+       "update_id": "bd34d991-e127-4e99-87b9-4804e33dd1d9"
+      },
+      {
+       "categories": [
+        "EU Browser Choice Update-For Europe Only",
+        "Update Rollups",
+        "Windows Server 2016"
+       ],
+       "kb": "KB890830",
+       "reboot": "may",
+       "severity": null,
+       "size": 0,
+       "title": "Windows Malicious Software Removal Tool x64 - v5.147 (KB890830)",
+       "update_id": "08488e39-fb0d-47ab-b89c-35ee834dade7"
+      }
+     ]
+    },
+    "type": "structured/wua.scan"
+   },
+   "name": "classification wua.scan updates"
+  },
+  {
+   "expect": {
+    "code": "",
+    "path": ""
+   },
+   "input": {
+    "payload": {
+     "held_back": {
+      "deferral_active": false
+     },
+     "source_endpoint": null,
+     "source_used": "wu",
+     "truncated": false,
+     "updates": [
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "classification": "feature_pack",
+       "kb": "KB5131291",
+       "reboot": "may",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Cumulative Update for Windows Server 2016 for x64-based Systems (KB5131291)",
+       "update_id": "563d1041-2048-4977-aadc-614237e30adb"
+      },
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "kb": "KB5131083",
+       "reboot": "never",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Servicing Stack Update for Windows Server 2016 for x64-based Systems (KB5131083)",
+       "update_id": "10d139d8-ce5a-4ba0-a1d7-23f709fc9676"
+      },
+      {
+       "categories": [
+        "Definition Updates",
+        "Microsoft Defender Antivirus"
+       ],
+       "kb": "KB2267602",
+       "reboot": "never",
+       "severity": null,
+       "size": 0,
+       "title": "Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.463.156.0) - Current Channel (Broad)",
+       "update_id": "bd34d991-e127-4e99-87b9-4804e33dd1d9"
+      },
+      {
+       "categories": [
+        "EU Browser Choice Update-For Europe Only",
+        "Update Rollups",
+        "Windows Server 2016"
+       ],
+       "kb": "KB890830",
+       "reboot": "may",
+       "severity": null,
+       "size": 0,
+       "title": "Windows Malicious Software Removal Tool x64 - v5.147 (KB890830)",
+       "update_id": "08488e39-fb0d-47ab-b89c-35ee834dade7"
+      }
+     ]
+    },
+    "type": "structured/wua.scan"
+   },
+   "name": "classification wua.scan feature_pack"
+  },
+  {
+   "expect": {
+    "code": "",
+    "path": ""
+   },
+   "input": {
+    "payload": {
+     "held_back": {
+      "deferral_active": false
+     },
+     "source_endpoint": null,
+     "source_used": "wu",
+     "truncated": false,
+     "updates": [
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "classification": "service_pack",
+       "kb": "KB5131291",
+       "reboot": "may",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Cumulative Update for Windows Server 2016 for x64-based Systems (KB5131291)",
+       "update_id": "563d1041-2048-4977-aadc-614237e30adb"
+      },
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "kb": "KB5131083",
+       "reboot": "never",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Servicing Stack Update for Windows Server 2016 for x64-based Systems (KB5131083)",
+       "update_id": "10d139d8-ce5a-4ba0-a1d7-23f709fc9676"
+      },
+      {
+       "categories": [
+        "Definition Updates",
+        "Microsoft Defender Antivirus"
+       ],
+       "kb": "KB2267602",
+       "reboot": "never",
+       "severity": null,
+       "size": 0,
+       "title": "Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.463.156.0) - Current Channel (Broad)",
+       "update_id": "bd34d991-e127-4e99-87b9-4804e33dd1d9"
+      },
+      {
+       "categories": [
+        "EU Browser Choice Update-For Europe Only",
+        "Update Rollups",
+        "Windows Server 2016"
+       ],
+       "kb": "KB890830",
+       "reboot": "may",
+       "severity": null,
+       "size": 0,
+       "title": "Windows Malicious Software Removal Tool x64 - v5.147 (KB890830)",
+       "update_id": "08488e39-fb0d-47ab-b89c-35ee834dade7"
+      }
+     ]
+    },
+    "type": "structured/wua.scan"
+   },
+   "name": "classification wua.scan service_pack"
+  },
+  {
+   "expect": {
+    "code": "",
+    "path": ""
+   },
+   "input": {
+    "payload": {
+     "held_back": {
+      "deferral_active": false
+     },
+     "source_endpoint": null,
+     "source_used": "wu",
+     "truncated": false,
+     "updates": [
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "classification": "tools",
+       "kb": "KB5131291",
+       "reboot": "may",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Cumulative Update for Windows Server 2016 for x64-based Systems (KB5131291)",
+       "update_id": "563d1041-2048-4977-aadc-614237e30adb"
+      },
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "kb": "KB5131083",
+       "reboot": "never",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Servicing Stack Update for Windows Server 2016 for x64-based Systems (KB5131083)",
+       "update_id": "10d139d8-ce5a-4ba0-a1d7-23f709fc9676"
+      },
+      {
+       "categories": [
+        "Definition Updates",
+        "Microsoft Defender Antivirus"
+       ],
+       "kb": "KB2267602",
+       "reboot": "never",
+       "severity": null,
+       "size": 0,
+       "title": "Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.463.156.0) - Current Channel (Broad)",
+       "update_id": "bd34d991-e127-4e99-87b9-4804e33dd1d9"
+      },
+      {
+       "categories": [
+        "EU Browser Choice Update-For Europe Only",
+        "Update Rollups",
+        "Windows Server 2016"
+       ],
+       "kb": "KB890830",
+       "reboot": "may",
+       "severity": null,
+       "size": 0,
+       "title": "Windows Malicious Software Removal Tool x64 - v5.147 (KB890830)",
+       "update_id": "08488e39-fb0d-47ab-b89c-35ee834dade7"
+      }
+     ]
+    },
+    "type": "structured/wua.scan"
+   },
+   "name": "classification wua.scan tools"
+  },
+  {
+   "expect": {
+    "code": "",
+    "path": ""
+   },
+   "input": {
+    "payload": {
+     "held_back": {
+      "deferral_active": false
+     },
+     "source_endpoint": null,
+     "source_used": "wu",
+     "truncated": false,
+     "updates": [
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "classification": "drivers",
+       "kb": "KB5131291",
+       "reboot": "may",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Cumulative Update for Windows Server 2016 for x64-based Systems (KB5131291)",
+       "update_id": "563d1041-2048-4977-aadc-614237e30adb"
+      },
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "kb": "KB5131083",
+       "reboot": "never",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Servicing Stack Update for Windows Server 2016 for x64-based Systems (KB5131083)",
+       "update_id": "10d139d8-ce5a-4ba0-a1d7-23f709fc9676"
+      },
+      {
+       "categories": [
+        "Definition Updates",
+        "Microsoft Defender Antivirus"
+       ],
+       "kb": "KB2267602",
+       "reboot": "never",
+       "severity": null,
+       "size": 0,
+       "title": "Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.463.156.0) - Current Channel (Broad)",
+       "update_id": "bd34d991-e127-4e99-87b9-4804e33dd1d9"
+      },
+      {
+       "categories": [
+        "EU Browser Choice Update-For Europe Only",
+        "Update Rollups",
+        "Windows Server 2016"
+       ],
+       "kb": "KB890830",
+       "reboot": "may",
+       "severity": null,
+       "size": 0,
+       "title": "Windows Malicious Software Removal Tool x64 - v5.147 (KB890830)",
+       "update_id": "08488e39-fb0d-47ab-b89c-35ee834dade7"
+      }
+     ]
+    },
+    "type": "structured/wua.scan"
+   },
+   "name": "classification wua.scan drivers"
+  },
+  {
+   "expect": {
+    "code": "",
+    "path": ""
+   },
+   "input": {
+    "payload": {
+     "held_back": {
+      "deferral_active": false
+     },
+     "source_endpoint": null,
+     "source_used": "wu",
+     "truncated": false,
+     "updates": [
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "classification": "upgrades",
+       "kb": "KB5131291",
+       "reboot": "may",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Cumulative Update for Windows Server 2016 for x64-based Systems (KB5131291)",
+       "update_id": "563d1041-2048-4977-aadc-614237e30adb"
+      },
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "kb": "KB5131083",
+       "reboot": "never",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Servicing Stack Update for Windows Server 2016 for x64-based Systems (KB5131083)",
+       "update_id": "10d139d8-ce5a-4ba0-a1d7-23f709fc9676"
+      },
+      {
+       "categories": [
+        "Definition Updates",
+        "Microsoft Defender Antivirus"
+       ],
+       "kb": "KB2267602",
+       "reboot": "never",
+       "severity": null,
+       "size": 0,
+       "title": "Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.463.156.0) - Current Channel (Broad)",
+       "update_id": "bd34d991-e127-4e99-87b9-4804e33dd1d9"
+      },
+      {
+       "categories": [
+        "EU Browser Choice Update-For Europe Only",
+        "Update Rollups",
+        "Windows Server 2016"
+       ],
+       "kb": "KB890830",
+       "reboot": "may",
+       "severity": null,
+       "size": 0,
+       "title": "Windows Malicious Software Removal Tool x64 - v5.147 (KB890830)",
+       "update_id": "08488e39-fb0d-47ab-b89c-35ee834dade7"
+      }
+     ]
+    },
+    "type": "structured/wua.scan"
+   },
+   "name": "classification wua.scan upgrades"
+  },
+  {
+   "expect": {
+    "code": "",
+    "path": ""
+   },
+   "input": {
+    "payload": {
+     "held_back": {
+      "deferral_active": false
+     },
+     "source_endpoint": null,
+     "source_used": "wu",
+     "truncated": false,
+     "updates": [
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "classification": "other",
+       "kb": "KB5131291",
+       "reboot": "may",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Cumulative Update for Windows Server 2016 for x64-based Systems (KB5131291)",
+       "update_id": "563d1041-2048-4977-aadc-614237e30adb"
+      },
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "kb": "KB5131083",
+       "reboot": "never",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Servicing Stack Update for Windows Server 2016 for x64-based Systems (KB5131083)",
+       "update_id": "10d139d8-ce5a-4ba0-a1d7-23f709fc9676"
+      },
+      {
+       "categories": [
+        "Definition Updates",
+        "Microsoft Defender Antivirus"
+       ],
+       "kb": "KB2267602",
+       "reboot": "never",
+       "severity": null,
+       "size": 0,
+       "title": "Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.463.156.0) - Current Channel (Broad)",
+       "update_id": "bd34d991-e127-4e99-87b9-4804e33dd1d9"
+      },
+      {
+       "categories": [
+        "EU Browser Choice Update-For Europe Only",
+        "Update Rollups",
+        "Windows Server 2016"
+       ],
+       "kb": "KB890830",
+       "reboot": "may",
+       "severity": null,
+       "size": 0,
+       "title": "Windows Malicious Software Removal Tool x64 - v5.147 (KB890830)",
+       "update_id": "08488e39-fb0d-47ab-b89c-35ee834dade7"
+      }
+     ]
+    },
+    "type": "structured/wua.scan"
+   },
+   "name": "classification wua.scan other"
+  },
+  {
+   "expect": {
+    "code": "",
+    "path": ""
+   },
+   "input": {
+    "payload": {
+     "counts": {
+      "critical": 2,
+      "important": 0,
+      "low": 0,
+      "moderate": 0,
+      "unrated": 2
+     },
+     "held_back": {
+      "deferral_active": false
+     },
+     "source_endpoint": null,
+     "source_used": "wu",
+     "truncated": false,
+     "updates": [
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "classification": "security",
+       "kb": "KB5131291",
+       "reboot": "may",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Cumulative Update for Windows Server 2016 for x64-based Systems (KB5131291)",
+       "update_id": "563d1041-2048-4977-aadc-614237e30adb"
+      },
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "classification": "security",
+       "kb": "KB5131083",
+       "reboot": "never",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Servicing Stack Update for Windows Server 2016 for x64-based Systems (KB5131083)",
+       "update_id": "10d139d8-ce5a-4ba0-a1d7-23f709fc9676"
+      },
+      {
+       "categories": [
+        "Definition Updates",
+        "Microsoft Defender Antivirus"
+       ],
+       "classification": "definition",
+       "kb": "KB2267602",
+       "reboot": "never",
+       "severity": null,
+       "size": 0,
+       "title": "Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.463.156.0) - Current Channel (Broad)",
+       "update_id": "bd34d991-e127-4e99-87b9-4804e33dd1d9"
+      },
+      {
+       "categories": [
+        "EU Browser Choice Update-For Europe Only",
+        "Update Rollups",
+        "Windows Server 2016"
+       ],
+       "classification": "update_rollup",
+       "kb": "KB890830",
+       "reboot": "may",
+       "severity": null,
+       "size": 0,
+       "title": "Windows Malicious Software Removal Tool x64 - v5.147 (KB890830)",
+       "update_id": "08488e39-fb0d-47ab-b89c-35ee834dade7"
+      }
+     ]
+    },
+    "type": "structured/wua.scan"
+   },
+   "name": "classification wua.scan with counts"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/updates/1/classification"
+   },
+   "input": {
+    "payload": {
+     "held_back": {
+      "deferral_active": false
+     },
+     "source_endpoint": null,
+     "source_used": "wu",
+     "truncated": false,
+     "updates": [
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "classification": "security",
+       "kb": "KB5131291",
+       "reboot": "may",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Cumulative Update for Windows Server 2016 for x64-based Systems (KB5131291)",
+       "update_id": "563d1041-2048-4977-aadc-614237e30adb"
+      },
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "classification": "Security Updates",
+       "kb": "KB5131083",
+       "reboot": "never",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Servicing Stack Update for Windows Server 2016 for x64-based Systems (KB5131083)",
+       "update_id": "10d139d8-ce5a-4ba0-a1d7-23f709fc9676"
+      },
+      {
+       "categories": [
+        "Definition Updates",
+        "Microsoft Defender Antivirus"
+       ],
+       "classification": "definition",
+       "kb": "KB2267602",
+       "reboot": "never",
+       "severity": null,
+       "size": 0,
+       "title": "Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.463.156.0) - Current Channel (Broad)",
+       "update_id": "bd34d991-e127-4e99-87b9-4804e33dd1d9"
+      },
+      {
+       "categories": [
+        "EU Browser Choice Update-For Europe Only",
+        "Update Rollups",
+        "Windows Server 2016"
+       ],
+       "classification": "update_rollup",
+       "kb": "KB890830",
+       "reboot": "may",
+       "severity": null,
+       "size": 0,
+       "title": "Windows Malicious Software Removal Tool x64 - v5.147 (KB890830)",
+       "update_id": "08488e39-fb0d-47ab-b89c-35ee834dade7"
+      }
+     ]
+    },
+    "type": "structured/wua.scan"
+   },
+   "name": "classification wua.scan the English name instead of the key"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/updates/0/classification"
+   },
+   "input": {
+    "payload": {
+     "held_back": {
+      "deferral_active": false
+     },
+     "source_endpoint": null,
+     "source_used": "wu",
+     "truncated": false,
+     "updates": [
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "classification": "SECURITY",
+       "kb": "KB5131291",
+       "reboot": "may",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Cumulative Update for Windows Server 2016 for x64-based Systems (KB5131291)",
+       "update_id": "563d1041-2048-4977-aadc-614237e30adb"
+      },
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "classification": "security",
+       "kb": "KB5131083",
+       "reboot": "never",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Servicing Stack Update for Windows Server 2016 for x64-based Systems (KB5131083)",
+       "update_id": "10d139d8-ce5a-4ba0-a1d7-23f709fc9676"
+      },
+      {
+       "categories": [
+        "Definition Updates",
+        "Microsoft Defender Antivirus"
+       ],
+       "classification": "definition",
+       "kb": "KB2267602",
+       "reboot": "never",
+       "severity": null,
+       "size": 0,
+       "title": "Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.463.156.0) - Current Channel (Broad)",
+       "update_id": "bd34d991-e127-4e99-87b9-4804e33dd1d9"
+      },
+      {
+       "categories": [
+        "EU Browser Choice Update-For Europe Only",
+        "Update Rollups",
+        "Windows Server 2016"
+       ],
+       "classification": "update_rollup",
+       "kb": "KB890830",
+       "reboot": "may",
+       "severity": null,
+       "size": 0,
+       "title": "Windows Malicious Software Removal Tool x64 - v5.147 (KB890830)",
+       "update_id": "08488e39-fb0d-47ab-b89c-35ee834dade7"
+      }
+     ]
+    },
+    "type": "structured/wua.scan"
+   },
+   "name": "classification wua.scan key in upper case"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/updates/3/classification"
+   },
+   "input": {
+    "payload": {
+     "held_back": {
+      "deferral_active": false
+     },
+     "source_endpoint": null,
+     "source_used": "wu",
+     "truncated": false,
+     "updates": [
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "classification": "security",
+       "kb": "KB5131291",
+       "reboot": "may",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Cumulative Update for Windows Server 2016 for x64-based Systems (KB5131291)",
+       "update_id": "563d1041-2048-4977-aadc-614237e30adb"
+      },
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "classification": "security",
+       "kb": "KB5131083",
+       "reboot": "never",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Servicing Stack Update for Windows Server 2016 for x64-based Systems (KB5131083)",
+       "update_id": "10d139d8-ce5a-4ba0-a1d7-23f709fc9676"
+      },
+      {
+       "categories": [
+        "Definition Updates",
+        "Microsoft Defender Antivirus"
+       ],
+       "classification": "definition",
+       "kb": "KB2267602",
+       "reboot": "never",
+       "severity": null,
+       "size": 0,
+       "title": "Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.463.156.0) - Current Channel (Broad)",
+       "update_id": "bd34d991-e127-4e99-87b9-4804e33dd1d9"
+      },
+      {
+       "categories": [
+        "EU Browser Choice Update-For Europe Only",
+        "Update Rollups",
+        "Windows Server 2016"
+       ],
+       "classification": "rollup",
+       "kb": "KB890830",
+       "reboot": "may",
+       "severity": null,
+       "size": 0,
+       "title": "Windows Malicious Software Removal Tool x64 - v5.147 (KB890830)",
+       "update_id": "08488e39-fb0d-47ab-b89c-35ee834dade7"
+      }
+     ]
+    },
+    "type": "structured/wua.scan"
+   },
+   "name": "classification wua.scan unknown key"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/updates/2/classification"
+   },
+   "input": {
+    "payload": {
+     "held_back": {
+      "deferral_active": false
+     },
+     "source_endpoint": null,
+     "source_used": "wu",
+     "truncated": false,
+     "updates": [
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "classification": "security",
+       "kb": "KB5131291",
+       "reboot": "may",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Cumulative Update for Windows Server 2016 for x64-based Systems (KB5131291)",
+       "update_id": "563d1041-2048-4977-aadc-614237e30adb"
+      },
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "classification": "security",
+       "kb": "KB5131083",
+       "reboot": "never",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Servicing Stack Update for Windows Server 2016 for x64-based Systems (KB5131083)",
+       "update_id": "10d139d8-ce5a-4ba0-a1d7-23f709fc9676"
+      },
+      {
+       "categories": [
+        "Definition Updates",
+        "Microsoft Defender Antivirus"
+       ],
+       "classification": "",
+       "kb": "KB2267602",
+       "reboot": "never",
+       "severity": null,
+       "size": 0,
+       "title": "Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.463.156.0) - Current Channel (Broad)",
+       "update_id": "bd34d991-e127-4e99-87b9-4804e33dd1d9"
+      },
+      {
+       "categories": [
+        "EU Browser Choice Update-For Europe Only",
+        "Update Rollups",
+        "Windows Server 2016"
+       ],
+       "classification": "update_rollup",
+       "kb": "KB890830",
+       "reboot": "may",
+       "severity": null,
+       "size": 0,
+       "title": "Windows Malicious Software Removal Tool x64 - v5.147 (KB890830)",
+       "update_id": "08488e39-fb0d-47ab-b89c-35ee834dade7"
+      }
+     ]
+    },
+    "type": "structured/wua.scan"
+   },
+   "name": "classification wua.scan empty string"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/updates/0/classification"
+   },
+   "input": {
+    "payload": {
+     "held_back": {
+      "deferral_active": false
+     },
+     "source_endpoint": null,
+     "source_used": "wu",
+     "truncated": false,
+     "updates": [
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "classification": null,
+       "kb": "KB5131291",
+       "reboot": "may",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Cumulative Update for Windows Server 2016 for x64-based Systems (KB5131291)",
+       "update_id": "563d1041-2048-4977-aadc-614237e30adb"
+      },
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "classification": "security",
+       "kb": "KB5131083",
+       "reboot": "never",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Servicing Stack Update for Windows Server 2016 for x64-based Systems (KB5131083)",
+       "update_id": "10d139d8-ce5a-4ba0-a1d7-23f709fc9676"
+      },
+      {
+       "categories": [
+        "Definition Updates",
+        "Microsoft Defender Antivirus"
+       ],
+       "classification": "definition",
+       "kb": "KB2267602",
+       "reboot": "never",
+       "severity": null,
+       "size": 0,
+       "title": "Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.463.156.0) - Current Channel (Broad)",
+       "update_id": "bd34d991-e127-4e99-87b9-4804e33dd1d9"
+      },
+      {
+       "categories": [
+        "EU Browser Choice Update-For Europe Only",
+        "Update Rollups",
+        "Windows Server 2016"
+       ],
+       "classification": "update_rollup",
+       "kb": "KB890830",
+       "reboot": "may",
+       "severity": null,
+       "size": 0,
+       "title": "Windows Malicious Software Removal Tool x64 - v5.147 (KB890830)",
+       "update_id": "08488e39-fb0d-47ab-b89c-35ee834dade7"
+      }
+     ]
+    },
+    "type": "structured/wua.scan"
+   },
+   "name": "classification wua.scan null"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/updates/0/classification"
+   },
+   "input": {
+    "payload": {
+     "held_back": {
+      "deferral_active": false
+     },
+     "source_endpoint": null,
+     "source_used": "wu",
+     "truncated": false,
+     "updates": [
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "classification": [
+        "security"
+       ],
+       "kb": "KB5131291",
+       "reboot": "may",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Cumulative Update for Windows Server 2016 for x64-based Systems (KB5131291)",
+       "update_id": "563d1041-2048-4977-aadc-614237e30adb"
+      },
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "classification": "security",
+       "kb": "KB5131083",
+       "reboot": "never",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Servicing Stack Update for Windows Server 2016 for x64-based Systems (KB5131083)",
+       "update_id": "10d139d8-ce5a-4ba0-a1d7-23f709fc9676"
+      },
+      {
+       "categories": [
+        "Definition Updates",
+        "Microsoft Defender Antivirus"
+       ],
+       "classification": "definition",
+       "kb": "KB2267602",
+       "reboot": "never",
+       "severity": null,
+       "size": 0,
+       "title": "Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.463.156.0) - Current Channel (Broad)",
+       "update_id": "bd34d991-e127-4e99-87b9-4804e33dd1d9"
+      },
+      {
+       "categories": [
+        "EU Browser Choice Update-For Europe Only",
+        "Update Rollups",
+        "Windows Server 2016"
+       ],
+       "classification": "update_rollup",
+       "kb": "KB890830",
+       "reboot": "may",
+       "severity": null,
+       "size": 0,
+       "title": "Windows Malicious Software Removal Tool x64 - v5.147 (KB890830)",
+       "update_id": "08488e39-fb0d-47ab-b89c-35ee834dade7"
+      }
+     ]
+    },
+    "type": "structured/wua.scan"
+   },
+   "name": "classification wua.scan as a list"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/updates/0/classification"
+   },
+   "input": {
+    "payload": {
+     "held_back": {
+      "deferral_active": false
+     },
+     "source_endpoint": null,
+     "source_used": "wu",
+     "truncated": false,
+     "updates": [
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "classification": 1,
+       "kb": "KB5131291",
+       "reboot": "may",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Cumulative Update for Windows Server 2016 for x64-based Systems (KB5131291)",
+       "update_id": "563d1041-2048-4977-aadc-614237e30adb"
+      },
+      {
+       "categories": [
+        "Security Updates",
+        "Windows Server 2016"
+       ],
+       "classification": "security",
+       "kb": "KB5131083",
+       "reboot": "never",
+       "severity": "Critical",
+       "size": 0,
+       "title": "2026-11 Servicing Stack Update for Windows Server 2016 for x64-based Systems (KB5131083)",
+       "update_id": "10d139d8-ce5a-4ba0-a1d7-23f709fc9676"
+      },
+      {
+       "categories": [
+        "Definition Updates",
+        "Microsoft Defender Antivirus"
+       ],
+       "classification": "definition",
+       "kb": "KB2267602",
+       "reboot": "never",
+       "severity": null,
+       "size": 0,
+       "title": "Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.463.156.0) - Current Channel (Broad)",
+       "update_id": "bd34d991-e127-4e99-87b9-4804e33dd1d9"
+      },
+      {
+       "categories": [
+        "EU Browser Choice Update-For Europe Only",
+        "Update Rollups",
+        "Windows Server 2016"
+       ],
+       "classification": "update_rollup",
+       "kb": "KB890830",
+       "reboot": "may",
+       "severity": null,
+       "size": 0,
+       "title": "Windows Malicious Software Removal Tool x64 - v5.147 (KB890830)",
+       "update_id": "08488e39-fb0d-47ab-b89c-35ee834dade7"
+      }
+     ]
+    },
+    "type": "structured/wua.scan"
+   },
+   "name": "classification wua.scan as a number"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/updates/0/classification"
+   },
+   "input": {
+    "payload": {
+     "counts": {
+      "failed": 0,
+      "installed": 2,
+      "not_applicable": 0,
+      "staged_by_os": 0
+     },
+     "reboot_required": true,
+     "source_endpoint": null,
+     "source_used": "wu",
+     "truncated": false,
+     "updates": [
+      {
+       "classification": "security",
+       "kb": "KB5131291",
+       "result": "installed",
+       "update_id": "563d1041-2048-4977-aadc-614237e30adb"
+      },
+      {
+       "kb": "KB5131083",
+       "result": "installed",
+       "update_id": "10d139d8-ce5a-4ba0-a1d7-23f709fc9676"
+      }
+     ]
+    },
+    "type": "structured/wua.install"
+   },
+   "name": "classification wua.install update (wua.scan only)"
+  },
+  {
+   "expect": {
+    "code": "",
+    "path": ""
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "device_id": "0193f0a2-0000-7000-8000-000000000001",
+     "exit_code": 0,
+     "finished_at": 1763450005,
+     "job_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "job_id": "0193f0a2-0000-7000-8000-000000000064",
+     "output_reduced": false,
+     "reboot_required": false,
+     "run_id": "0193f0a2-0000-7000-8000-000000000190",
+     "started_at": 1763450000,
+     "started_boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "state": "finished",
+     "stderr": "",
+     "stderr_truncated": false,
+     "stdout": "ok\n",
+     "stdout_truncated": false,
+     "structured": {
+      "held_back": {
+       "deferral_active": false
+      },
+      "source_endpoint": null,
+      "source_used": "wu",
+      "truncated": false,
+      "updates": [
+       {
+        "categories": [
+         "Security Updates",
+         "Windows Server 2016"
+        ],
+        "classification": "security",
+        "kb": "KB5131291",
+        "reboot": "may",
+        "severity": "Critical",
+        "size": 0,
+        "title": "2026-11 Cumulative Update for Windows Server 2016 for x64-based Systems (KB5131291)",
+        "update_id": "563d1041-2048-4977-aadc-614237e30adb"
+       },
+       {
+        "categories": [
+         "Security Updates",
+         "Windows Server 2016"
+        ],
+        "classification": "security",
+        "kb": "KB5131083",
+        "reboot": "never",
+        "severity": "Critical",
+        "size": 0,
+        "title": "2026-11 Servicing Stack Update for Windows Server 2016 for x64-based Systems (KB5131083)",
+        "update_id": "10d139d8-ce5a-4ba0-a1d7-23f709fc9676"
+       },
+       {
+        "categories": [
+         "Definition Updates",
+         "Microsoft Defender Antivirus"
+        ],
+        "classification": "definition",
+        "kb": "KB2267602",
+        "reboot": "never",
+        "severity": null,
+        "size": 0,
+        "title": "Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.463.156.0) - Current Channel (Broad)",
+        "update_id": "bd34d991-e127-4e99-87b9-4804e33dd1d9"
+       },
+       {
+        "categories": [
+         "EU Browser Choice Update-For Europe Only",
+         "Update Rollups",
+         "Windows Server 2016"
+        ],
+        "classification": "update_rollup",
+        "kb": "KB890830",
+        "reboot": "may",
+        "severity": null,
+        "size": 0,
+        "title": "Windows Malicious Software Removal Tool x64 - v5.147 (KB890830)",
+        "update_id": "08488e39-fb0d-47ab-b89c-35ee834dade7"
+       }
+      ]
+     },
+     "task_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "type": "builtin/wua.scan"
+   },
+   "name": "classification finished wua.scan RESULT"
+  },
+  {
+   "expect": {
     "code": "E_SCHEMA",
     "path": "/reboot_required"
    },

@@ -550,3 +550,93 @@ func TestScanCountsThroughIntake(t *testing.T) {
 		t.Fatalf("pkg list with counts: %+v", s)
 	}
 }
+
+// TestClassificationThroughIntake: a current client's wua.scan with classification per update and an older client's
+// without it (derived from the English names; NULL for a localized one) go through the real intake, schema check
+// included; Device and ByUpdate read it into Update.Class. The status and counts stay by severity.
+func TestClassificationThroughIntake(t *testing.T) {
+	e := newEnv(t)
+	t0 := e.now - 1000
+	r1, r2, r3 := wuRow(1, nil), wuRow(2, "Important"), wuRow(3, nil)
+	r1["categories"], r1["classification"] = []any{"Definitionsuppdateringar", "Microsoft Defender Antivirus"}, "definition"
+	r2["classification"] = "security"
+	r3["categories"], r3["classification"] = []any{"Windows 11"}, "other"
+	e.result("lab.wua.scan", e.win, "finished", t0, wuaScan(false, r1, r2, r3))
+	classes := func(dev string) string {
+		var s sql.NullString
+		e.f.DB.QueryRow("SELECT GROUP_CONCAT(COALESCE(classification, '-') ORDER BY ord) FROM device_missing WHERE device_id = ?", dev).Scan(&s)
+		return s.String
+	}
+	if got := classes(e.win); got != "definition,security,other" {
+		t.Fatalf("new client: %s", got)
+	}
+	if s := e.scan(e.win); s.crit != n(0) || s.sec != n(1) || s.other != n(2) {
+		t.Fatalf("counts: %+v", s)
+	}
+	d, err := patchstate.Device(e.ctx, e.f.DB, e.win, time.Unix(e.now, 0))
+	if err != nil || len(d.Missing) != 3 || d.Missing[0].Class != patchstate.ClassDefinition || d.Missing[1].Class != patchstate.ClassSecurity ||
+		d.Missing[2].Class != patchstate.ClassOther || d.Status != patchstate.StatusMissingSecurity {
+		t.Fatalf("device: %v %+v", err, d)
+	}
+
+	// An older client: no classification member.
+	o1, o2, o3 := wuRow(4, nil), wuRow(5, "Critical"), wuRow(6, nil)
+	o1["categories"] = []any{"EU Browser Choice Update-For Europe Only", "Update Rollups", "Windows Server 2016"}
+	o3["categories"] = []any{"Säkerhetsuppdateringar", "Windows 10"}
+	e.result("lab.wua.scan", e.win, "finished", t0+100, wuaScan(false, o1, o2, o3))
+	if got := classes(e.win); got != "update_rollup,security,-" {
+		t.Fatalf("old client: %s", got)
+	}
+	ups, err := patchstate.ByUpdate(e.ctx, e.f.DB)
+	if err != nil || len(ups) != 3 {
+		t.Fatalf("by update: %v %+v", err, ups)
+	}
+	got := map[string]string{}
+	for _, u := range ups {
+		got[u.KB] = u.Class
+	}
+	if got["KB5000004"] != patchstate.ClassUpdateRollup || got["KB5000005"] != patchstate.ClassSecurity || got["KB5000006"] != "" {
+		t.Fatalf("by update classes: %v", got)
+	}
+	// pkg rows have none.
+	e.result("lab.pkg.list", e.lin, "finished", t0, pkgList(true, pkgRow("openssl", true)))
+	if got := classes(e.lin); got != "-" {
+		t.Fatalf("pkg: %s", got)
+	}
+}
+
+// TestClassificationMigrationBackfill: the one-time UPDATE of migration 0025 fills stored wua rows from their English
+// category names (the first in the order of Classifications, as parseScan does) and leaves localized names and pkg
+// rows NULL.
+func TestClassificationMigrationBackfill(t *testing.T) {
+	e := newEnv(t)
+	admin := adminDB(t, e.f.DSN) // the migration runs with the migration account, not the run-time one
+	b, err := os.ReadFile("../db/migrations/0025_update_classification.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	i := strings.Index(string(b), "UPDATE device_missing")
+	if i < 0 {
+		t.Fatal("no UPDATE in migration 0025")
+	}
+	update := strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(string(b[i:])), ";"))
+	for j, c := range []string{`["Security Updates","Windows Server 2016"]`, `["Definition Updates","Microsoft Defender Antivirus"]`,
+		`["EU Browser Choice Update-For Europe Only","Update Rollups","Windows Server 2016"]`, `["Säkerhetsuppdateringar","Windows 10"]`,
+		`["Updates","Critical Updates"]`, `[]`, `["Drivers"]`} {
+		if _, err := admin.Exec(`INSERT INTO device_missing (device_id, ord, kind, update_id, title, categories) VALUES (?, ?, 'wua', ?, 't', ?)`,
+			e.win, j, fmt.Sprintf("%08x-0000-4000-8000-000000000000", j), c); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := admin.Exec(`INSERT INTO device_missing (device_id, ord, kind, name, to_version) VALUES (?, 0, 'pkg', 'vim', '2')`, e.lin); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := admin.Exec(update); err != nil {
+		t.Fatalf("backfill: %v", err)
+	}
+	var got string
+	admin.QueryRow("SELECT GROUP_CONCAT(COALESCE(classification, '-') ORDER BY device_id = ?, ord) FROM device_missing", e.lin).Scan(&got)
+	if got != "security,definition,update_rollup,-,critical,-,drivers,-" {
+		t.Fatalf("backfill: %s", got)
+	}
+}

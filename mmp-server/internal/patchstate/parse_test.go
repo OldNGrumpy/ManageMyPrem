@@ -104,3 +104,59 @@ func TestStatusOf(t *testing.T) {
 		}
 	}
 }
+
+// TestParseClassification: the classification member of a current client's row is taken as is; an older client's row
+// gets it from the English category names (the first in the order of Classifications); a localized or missing name
+// gives NULL. It never changes the counts.
+func TestParseClassification(t *testing.T) {
+	row := func(cats []any, class any) map[string]any {
+		m := map[string]any{"update_id": "00000000-0000-4000-8000-000000000000", "kb": nil, "title": "t", "severity": nil,
+			"categories": cats, "size": int64(0), "reboot": "never"}
+		if class != nil {
+			m["classification"] = class
+		}
+		return m
+	}
+	for _, c := range []struct {
+		name string
+		row  map[string]any
+		want sql.NullString
+	}{
+		{"new client", row([]any{"Säkerhetsuppdateringar", "Windows 10"}, "security"), sql.NullString{String: "security", Valid: true}},
+		{"new client other", row([]any{}, "other"), sql.NullString{String: "other", Valid: true}},
+		{"new client wins over the names", row([]any{"Update Rollups"}, "definition"), sql.NullString{String: "definition", Valid: true}},
+		{"old client, English name", row([]any{"EU Browser Choice Update-For Europe Only", "Update Rollups", "Windows Server 2016"}, nil),
+			sql.NullString{String: ClassUpdateRollup, Valid: true}},
+		{"old client, two names: Classifications order", row([]any{"Updates", "Critical Updates"}, nil),
+			sql.NullString{String: ClassCritical, Valid: true}},
+		{"old client, definition", row([]any{"Definition Updates", "Microsoft Defender Antivirus"}, nil),
+			sql.NullString{String: ClassDefinition, Valid: true}},
+		{"old client, localized name", row([]any{"Säkerhetsuppdateringar", "Windows 10"}, nil), sql.NullString{}},
+		{"old client, product only", row([]any{"Windows Updates"}, nil), sql.NullString{}},
+		{"old client, no categories", row([]any{}, nil), sql.NullString{}},
+		{"unknown key: from the names", row([]any{"Drivers"}, "bogus"), sql.NullString{String: ClassDrivers, Valid: true}},
+	} {
+		sc, err := parseScan("wua.scan", map[string]any{"truncated": false, "updates": []any{c.row}})
+		if err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		if got := sc.rows[0].class; got != c.want {
+			t.Errorf("%s: %+v, want %+v", c.name, got, c.want)
+		}
+		if sc.other != 1 || sc.total != 1 || sc.critical.Int64 != 0 || sc.security.Int64 != 0 {
+			t.Errorf("%s: counts changed: %+v", c.name, sc)
+		}
+	}
+	for _, k := range Classifications {
+		if ClassificationLabel(k) == "" {
+			t.Errorf("no label for %s", k)
+		}
+		if k != ClassOther && classFromName[ClassificationLabel(k)] != k {
+			t.Errorf("%s: its label doesn't map back", k)
+		}
+	}
+	sc, _ := parseScan("pkg.list_updates", map[string]any{"security_known": true, "truncated": false, "updates": pkgs(true)})
+	if sc.rows[0].class.Valid {
+		t.Error("pkg row with a classification")
+	}
+}

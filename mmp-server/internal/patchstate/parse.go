@@ -23,6 +23,7 @@ type scan struct {
 
 type missing struct {
 	updateID, kb, title, severity, categories, reboot, name, from, to sql.NullString
+	class                                                             sql.NullString // wua classification key; NULL unknown
 	size                                                              sql.NullInt64
 	security                                                          sql.NullBool
 }
@@ -59,9 +60,11 @@ func parseScan(action string, s map[string]any) (*scan, error) {
 			row.kb = str(m, "kb", 10)
 			row.title = str(m, "title", 200)
 			row.severity = str(m, "severity", 16)
-			if c, ok := m["categories"].([]any); ok {
-				row.categories = jsonOf(c)
+			cats, _ := m["categories"].([]any)
+			if cats != nil {
+				row.categories = jsonOf(cats)
 			}
+			row.class = wuaClass(m, cats)
 			if n, ok := m["size"].(int64); ok {
 				row.size = sql.NullInt64{Int64: n, Valid: true}
 			}
@@ -120,6 +123,36 @@ func parseScan(action string, s map[string]any) (*scan, error) {
 		return nil, errors.New("patchstate: not a scan action")
 	}
 	return sc, nil
+}
+
+// wuaClass is a wua.scan row's classification key: the classification member (clients from the classification
+// change on), else derived from the English category names (the first match in the order of Classifications), else
+// NULL (an older client on a localized system, or no classification category).
+func wuaClass(m map[string]any, cats []any) sql.NullString {
+	if k, ok := m["classification"].(string); ok && classLabels[k] != "" {
+		return sql.NullString{String: k, Valid: true}
+	}
+	if k := classOfNames(cats); k != "" {
+		return sql.NullString{String: k, Valid: true}
+	}
+	return sql.NullString{}
+}
+
+// classOfNames maps English classification category names to a key, the first in the order of Classifications; ""
+// when no name is known.
+func classOfNames(cats []any) string {
+	have := map[string]bool{}
+	for _, c := range cats {
+		if n, ok := c.(string); ok && classFromName[n] != "" {
+			have[classFromName[n]] = true
+		}
+	}
+	for _, k := range Classifications {
+		if have[k] {
+			return k
+		}
+	}
+	return ""
 }
 
 // str is o[k] when it is a string, clipped to n characters; NULL otherwise.
