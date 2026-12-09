@@ -30,6 +30,7 @@
   {{if .Can.run}}<div class="grp">Operate</div>
   <a href="/devices" class="{{if eq .Nav "devices"}}on{{end}}">Devices</a>
   <a href="/updates" class="{{if eq .Nav "updates"}}on{{end}}">Updates{{with index .Counts "updates"}} <span class="cnt">{{.}}</span>{{end}}</a>
+  <a href="/software" class="{{if eq .Nav "software"}}on{{end}}">Software</a>
   <a href="/jobs" class="{{if eq .Nav "jobs"}}on{{end}}">Jobs</a>
   <a href="/rollouts" class="{{if eq .Nav "rollouts"}}on{{end}}">Rollouts</a>
   <a href="/schedules" class="{{if eq .Nav "schedules"}}on{{end}}">Schedules</a>{{end}}
@@ -75,3 +76,11 @@
 <td>{{template "pill" .State}}{{if .Outcome}}<div class="sub">{{.Outcome}}</div>{{end}}</td><td>{{.By}}</td><td class="nowrap">{{ts .At}}</td>
 <td class="nowrap"><a href="{{.Href}}">{{if eq .State "draft"}}Continue{{else if eq .State "requested"}}Open the request{{else}}Show{{end}}</a></td></tr>
 {{else}}<tr><td colspan="5" class="muted">none</td></tr>{{end}}</tbody></table></div>{{end}}
+{{define "swchanges"}}<div class="scroll"><table class="software"><thead><tr><th>Seen</th>{{if .Host}}<th>Device</th>{{end}}{{if .Name}}<th>Software</th>{{end}}<th>Change</th><th>Version</th><th>Likely cause</th></tr></thead><tbody>
+{{range .Rows}}<tr><td class="nowrap">{{ts .SeenAt}}</td>{{if $.Host}}<td><a href="{{.DevHref}}">{{.Host}}</a></td>{{end}}{{if $.Name}}<td><a class="strong" href="{{.Href}}">{{.Name}}</a>{{if .Arch}}<div class="sub">{{.Arch}}</div>{{end}}</td>{{end}}
+<td><span class="pill tone-{{.Tone}}">{{.Verb}}</span></td>
+<td class="mono">{{if eq .Change.Change "installed"}}{{.ToText}}{{else if eq .Change.Change "removed"}}{{.FromText}}{{else}}{{.FromText}} → {{.ToText}}{{end}}</td>
+<td>{{if .LikelyJob}}likely by <a href="/jobs/{{.LikelyJob}}">{{.LikelyText}}</a>{{else}}<span class="muted">not tied to a job</span>{{end}}<div class="sub">happened between {{ts .PrevSeenAt}} and the list that showed it</div></td></tr>
+{{else}}<tr><td colspan="6" class="muted">{{$.Empty}}</td></tr>{{end}}</tbody></table></div>{{end}}
+{{define "swinstalled"}}{{if .Baseline}}Already there when MMP first listed it<div class="sub">{{ts .FirstSeenAt}}</div>{{else}}{{ts .VersionSince}}{{if ne .VersionSince .FirstSeenAt}}<div class="sub">first seen {{ts .FirstSeenAt}}</div>{{end}}{{end}}{{end}}
+{{define "switems"}}{{range .}}<tr><td><a class="strong" href="{{.Href}}">{{.Name}}</a>{{if .Publisher}}<div class="sub">{{.Publisher}}</div>{{end}}</td><td>{{.KindText}}{{if .Arch}}<div class="sub">{{.Arch}}</div>{{end}}</td><td class="mono">{{if .Version}}{{.Version}}{{else}}–{{end}}</td><td>{{template "swinstalled" .}}</td></tr>{{end}}{{end}}

@@ -1,8 +1,8 @@
 {{define "content"}}{{$d := .Data.Dev}}<nav class="crumbs" aria-label="Breadcrumb"><a href="/devices">Devices</a> › {{$d.Hostname}}</nav>
 <div class="titlebar"><h1>{{$d.Hostname}}</h1>{{template "pill" $d.State}}<a class="button big right" href="/jobs/new?device={{$d.DeviceID}}">New job for this device</a></div>
 <p class="sub">Device {{template "id" $d.DeviceID}} · <a href="/jobs?device={{$d.DeviceID}}">All its jobs</a> · <a href="/logs?device={{$d.DeviceID}}">Its logs</a></p>
-{{if .Data.Patch}}<nav class="tabs" aria-label="Device pages"><a href="/devices/{{$d.DeviceID}}"{{if eq .Data.Tab "summary"}} class="on" aria-current="page"{{end}}>Summary</a><a href="/devices/{{$d.DeviceID}}?tab=updates"{{if eq .Data.Tab "updates"}} class="on" aria-current="page"{{end}}>Updates</a></nav>{{end}}
-{{if eq .Data.Tab "updates"}}{{template "devupdates" .}}{{else}}{{if $d.IsolationReasons}}<div class="note">Isolation checks that failed: {{join $d.IsolationReasons ", "}}</div>{{end}}
+{{if .Data.Patch}}<nav class="tabs" aria-label="Device pages"><a href="/devices/{{$d.DeviceID}}"{{if eq .Data.Tab "summary"}} class="on" aria-current="page"{{end}}>Summary</a><a href="/devices/{{$d.DeviceID}}?tab=updates"{{if eq .Data.Tab "updates"}} class="on" aria-current="page"{{end}}>Updates</a><a href="/devices/{{$d.DeviceID}}?tab=software"{{if eq .Data.Tab "software"}} class="on" aria-current="page"{{end}}>Software</a></nav>{{end}}
+{{if eq .Data.Tab "updates"}}{{template "devupdates" .}}{{else if eq .Data.Tab "software"}}{{template "devsoftware" .}}{{else}}{{if $d.IsolationReasons}}<div class="note">Isolation checks that failed: {{join $d.IsolationReasons ", "}}</div>{{end}}
 {{if eq $d.KeyStorage "software"}}<div class="note">This device keeps its executor key in software, not in a TPM.</div>{{end}}
 <dl class="kvs">
 <div><dt>OS</dt><dd>{{$d.OSFamily}}</dd></div>
@@ -95,3 +95,16 @@
 {{else}}<div class="scroll"><table class="updates"><thead><tr><th>Package</th><th>Installed</th><th>Available</th><th>Security</th></tr></thead><tbody>
 {{range .Rows}}<tr><td class="strong">{{.Name}}</td><td class="mono">{{.From}}</td><td class="mono">{{.To}}</td><td>{{.Security}}</td></tr>
 {{else}}<tr><td colspan="4" class="muted">Nothing is missing.</td></tr>{{end}}</tbody></table></div>{{end}}{{end}}
+{{define "devsoftware"}}{{$d := .Data.Dev}}{{with .Data.SW}}
+<h2>Installed software</h2>
+{{if .NoList}}<div class="note">This device hasn't sent a software list. Clients from {{.ClientVersion}} send it with the inventory; this device's client is older, or its next inventory hasn't arrived yet.</div>
+{{else}}{{range .Lists}}<p class="sub">{{.Label}}: {{.Items}} listed, from the inventory of {{ts .SeenAt}}; kept since {{ts .BaselineAt}}.</p>
+{{if .Truncated}}<div class="note">The client cut the list of {{.Label}}: some software may be missing here, and nothing was marked removed because of it.</div>{{end}}{{end}}
+<div class="scroll"><table class="software"><thead><tr><th>Name</th><th>Kind</th><th>Version</th><th>Installed</th></tr></thead><tbody>
+{{template "switems" .Items}}{{if not .Items}}<tr><td colspan="4" class="muted">Nothing is installed according to the newest list.</td></tr>{{end}}</tbody></table></div>
+{{if .More}}<details class="tech"><summary>Show all {{.Total}}</summary><div class="scroll"><table class="software"><thead><tr><th>Name</th><th>Kind</th><th>Version</th><th>Installed</th></tr></thead><tbody>{{template "switems" .More}}</tbody></table></div></details>{{end}}
+<h2>Changes</h2>
+{{template "swchanges" .History}}
+{{if .HistoryCapped}}<p class="sub">Only the newest {{.HistoryMax}} are shown.</p>{{end}}
+<p class="sub">“Likely by” means a job of that kind finished on the device between the two lists; MMP doesn't know which job changed what.</p>
+{{end}}{{end}}{{end}}

@@ -281,14 +281,14 @@ func seedBrowserPatch(w *world, hosts map[string]string, keys map[string]ed25519
 	}
 	row := func(i int, sev any, title string) map[string]any { return wuaRow(i, title, sev) }
 	// WIN11-HOST: a month of life in a few objects.
-	w.postInventory(win, keys["WIN11-HOST"], 1, now-9*day, winInventory(1000, false, "KB5000001", "KB5000002"))
+	w.postInventory(win, keys["WIN11-HOST"], 1, now-9*day, withSections(winInventory(1000, false, "KB5000001", "KB5000002"), swProgs("7-Zip", "23.01", "Igor Pavlov", "Contoso Agent", "1.0", "Contoso")))
 	scan("lab.patch.wua.scan", "WIN11-HOST", "finished", now-9*day, wuaScanResult(false, map[string]any{"critical": 0, "important": 2, "moderate": 1, "low": 0, "unrated": 0},
 		row(3, "Important", "2026-11 Security Update for Windows 11 24H2"), row(4, "Important", "2026-11 .NET Security Update"), row(5, "Moderate", "Servicing stack update")))
 	scan("lab.patch.wua.scan", "WIN11-HOST", "finished", now-6*day, wuaScanResult(false, map[string]any{"critical": 1, "important": 2, "moderate": 1, "low": 0, "unrated": 1},
 		row(3, "Important", "2026-11 Security Update for Windows 11 24H2"), row(4, "Important", "2026-11 .NET Security Update"), row(5, "Moderate", "Servicing stack update"),
 		row(6, "Critical", "2026-12 Cumulative Update for Windows 11 24H2"), row(7, nil, "Microsoft Defender definition update")))
 	scan("lab.patch.wua.install", "WIN11-HOST", "finished", now-5*day, wuaInstallResult("KB5000003", "KB5000004"))
-	w.postInventory(win, keys["WIN11-HOST"], 2, now-4*day, winInventory(2000, false, "KB5000001", "KB5000002", "KB5000003", "KB5000004"))
+	w.postInventory(win, keys["WIN11-HOST"], 2, now-4*day, withSections(winInventory(2000, false, "KB5000001", "KB5000002", "KB5000003", "KB5000004"), swProgs("7-Zip", "24.08", "Igor Pavlov", "Contoso Agent", "1.0", "Contoso", "Fabrikam Editor", "3.2", "Fabrikam")))
 	scan("lab.patch.wua.scan", "WIN11-HOST", "finished", now-2*day, wuaScanResult(false, map[string]any{"critical": 1, "important": 0, "moderate": 1, "low": 0, "unrated": 1},
 		row(6, "Critical", "2026-12 Cumulative Update for Windows 11 24H2"), row(5, "Moderate", "Servicing stack update"), row(7, nil, "Microsoft Defender definition update")))
 	var rows []map[string]any
@@ -314,7 +314,7 @@ func seedBrowserPatch(w *world, hosts map[string]string, keys map[string]ed25519
 	rep := func(id, url, class string, age int) map[string]any {
 		return map[string]any{"id": id, "manager": "apt", "url": url, "revision": 1, "revision_source": "date", "signed_metadata": true, "class": class, "age_s": age}
 	}
-	w.postInventory(ub, keys["ubuntu-host"], 1, now-9*day, linInventory("ubuntu", "24.04", "6.8.0-40-generic", false))
+	w.postInventory(ub, keys["ubuntu-host"], 1, now-9*day, withSections(linInventory("ubuntu", "24.04", "6.8.0-40-generic", false), swPkgs("openssl", "3.0.13-0ubuntu3.4", "libssl3t64", "3.0.13-0ubuntu3.4", "vim", "9.1")))
 	var pk []map[string]any
 	for _, n := range []string{"openssl", "libssl3t64", "linux-image-generic", "linux-headers-generic"} {
 		pk = append(pk, pkgRow(n, true))

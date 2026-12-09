@@ -116,8 +116,9 @@ type deviceView struct {
 	Jobs      []jobRow
 	Logs      []logquery.Entry
 	Gaps      string
-	Tab       string // summary or updates
+	Tab       string // summary, updates or software
 	Patch     *devUpdates
+	SW        *devSoftware
 }
 
 func (s *Server) devices(w http.ResponseWriter, r *http.Request) {
@@ -184,6 +185,15 @@ func (s *Server) device(w http.ResponseWriter, r *http.Request) {
 	v.Tab = "summary"
 	if r.URL.Query().Get("tab") == "updates" {
 		v.Tab = "updates"
+	}
+	if r.URL.Query().Get("tab") == "software" {
+		v.Tab = "software"
+		if sw, err := s.devSoftware(ctx, id); err == nil {
+			v.SW = sw
+		} else {
+			s.Log.Printf("gui: software of %s: %v", id, err)
+			v.Tab = "summary"
+		}
 	}
 	if pd, err := patchstate.Device(ctx, s.DB, id, s.now()); err == nil {
 		v.Patch = s.devUpdates(ctx, pd, d.OSFamily)

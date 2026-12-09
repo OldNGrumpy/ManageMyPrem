@@ -398,6 +398,21 @@ with sync_playwright() as p:
     assert p2.url.startswith(base + "/login"), p2.url
     ctx2.close()
 
+    # Software: the page, a title, the device tab; every link of the tab works and nothing is escaped wrongly.
+    page.goto(base + "/software")
+    assert page.locator("nav.side a.on:has-text('Software')").count() == 1
+    assert "openssl" in page.inner_text("table.software") and "7-Zip" in page.inner_text("table.software")
+    shot(page, "24-software")
+    page.click("table.software a:has-text('7-Zip')")
+    page.wait_for_url("**/software/title?**")
+    assert "WIN11-HOST" in page.inner_text("table.software") and "Upgraded" in page.inner_text("main"), page.inner_text("main")
+    shot(page, "24b-software-title")
+    page.goto(base + "/devices/" + conf["device"] + "?tab=software")
+    assert page.locator("nav.tabs a.on").inner_text() == "Software"
+    assert "Already there when MMP first listed it" in page.inner_text("main")
+    shot(page, "24c-device-software")
+    page.click("nav.tabs a:has-text('Updates')")
+    assert page.locator("nav.tabs a.on").inner_text() == "Updates"
     browser.close()
 
 if problems:

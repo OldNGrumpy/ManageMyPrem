@@ -1,0 +1,21 @@
+{{define "content"}}<h1>Software</h1>
+<p class="sub">Installed programs (Windows) and packages (Linux), from each device's inventory. The server keeps what changed and when. Only active devices are counted.</p>
+{{if .Data.NoLists}}<div class="note">No device has sent a software list yet. Clients from {{.Data.ClientVersion}} send it with their inventory (every 6 hours by default, and after a finished update job); older clients don't, so nothing is shown until a device is updated and has sent its next inventory.</div>
+{{else}}{{if .Data.NotSent}}<p class="sub">{{.Data.NotSent}} of {{.Data.ActiveDevices}} active device{{if ne .Data.ActiveDevices 1}}s{{end}} {{if eq .Data.NotSent 1}}hasn't{{else}}haven't{{end}} sent a software list yet (clients from {{.Data.ClientVersion}} send it), so {{if eq .Data.NotSent 1}}it is{{else}}they are{{end}} missing below.</p>{{end}}
+{{if .Data.TruncatedDevices}}<p class="sub">{{.Data.TruncatedDevices}} device{{if ne .Data.TruncatedDevices 1}}s{{end}} sent a list cut by the client, so some of its software may be missing here.</p>{{end}}{{end}}
+<div class="chips">
+{{range .Data.Chips}}<a class="chip{{if .On}} on{{end}}" href="{{.Href}}">{{.Label}} <strong>{{.N}}</strong></a>{{end}}
+<form method="get" action="/software">{{if .Data.Kind}}<input type="hidden" name="kind" value="{{.Data.Kind}}">{{end}}
+<label class="hide" for="swq">Find software</label><input id="swq" type="search" name="q" value="{{.Data.Q}}" placeholder="Find software by name"><button type="submit" class="quiet">Find</button></form>
+</div>
+<div class="scroll"><table class="software"><thead><tr><th>Name</th><th>Kind</th><th>Devices</th><th>Versions</th><th>First seen</th></tr></thead><tbody>
+{{range .Data.Titles}}<tr><td><a class="strong" href="{{.Href}}">{{.Name}}</a>{{if .Publisher}}<div class="sub">{{.Publisher}}</div>{{end}}</td><td>{{.KindText}}</td><td class="num">{{.Devices}}</td>
+<td>{{range .Versions}}<div><span class="mono">{{.Text}}</span> <span class="sub">on {{.Devices}}</span></div>{{end}}{{if .MoreVersions}}<div class="sub">and {{.MoreVersions}} more version{{if ne .MoreVersions 1}}s{{end}}</div>{{end}}</td>
+<td class="nowrap">{{ts .FirstSeenAt}}</td></tr>
+{{else}}<tr><td colspan="5" class="muted">{{if .Data.Filtered}}No software matches.{{else}}No software listed.{{end}}</td></tr>{{end}}</tbody></table></div>
+{{if .Data.More}}<p class="sub">The first {{len .Data.Titles}} of {{.Data.Total}} are shown; {{.Data.More}} more. Use the search or the kind chips to find the others.</p>{{end}}
+<p class="sub">“First seen” is the earliest time any device was seen with it; software that was already installed when MMP first listed a device counts from that first list, not from its real install date.</p>
+<h2>Changes in the last 7 days</h2>
+{{template "swchanges" .Data.Recent}}
+{{if .Data.RecentFull}}<p class="sub">Only the newest {{.Data.RecentMax}} are shown.</p>{{end}}
+{{end}}

@@ -1,0 +1,13 @@
+{{define "content"}}<nav class="crumbs" aria-label="Breadcrumb"><a href="/software">Software</a> › {{.Data.Name}}</nav>
+<h1>{{.Data.Name}}</h1>
+<p class="sub">{{.Data.KindText}}{{if .Data.Publisher}} · {{.Data.Publisher}}{{end}} · on {{.Data.DeviceCount}} device{{if ne .Data.DeviceCount 1}}s{{end}} · {{.Data.VersionCount}} version{{if ne .Data.VersionCount 1}}s{{end}}</p>
+{{if .Data.Versions}}<p>{{range .Data.Versions}}<span class="pill tone-idle"><span class="mono">{{.Text}}</span> · {{.Devices}}</span> {{end}}</p>{{else}}<p class="muted">No active device has it installed now.</p>{{end}}
+<h2>Devices</h2>
+<div class="scroll"><table class="software"><thead><tr><th>Device</th><th>Version</th><th>{{if eq .Data.Kind "pkg"}}Architecture{{else}}Registry view{{end}}</th><th>Installed</th></tr></thead><tbody>
+{{range .Data.Installs}}<tr><td><a class="strong" href="{{.DevHref}}">{{.Host}}</a></td><td class="mono">{{if .Version}}{{.Version}}{{else}}–{{end}}</td><td>{{if .Arch}}{{.Arch}}{{else}}–{{end}}</td><td>{{template "swinstalled" .}}</td></tr>
+{{else}}<tr><td colspan="4" class="muted">No active device has it installed now.</td></tr>{{end}}</tbody></table></div>
+<h2>Changes</h2>
+{{template "swchanges" .Data.History}}
+{{if .Data.HistoryCapped}}<p class="sub">Only the newest {{.Data.HistoryMax}} are shown.</p>{{end}}
+<p class="sub">“Likely by” means a job of that kind finished on the device between the two lists; MMP doesn't know which job changed what, and the system or a user may have as well.</p>
+{{end}}

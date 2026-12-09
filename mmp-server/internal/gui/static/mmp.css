@@ -236,6 +236,8 @@ nav.tabs a:hover { background: var(--hover); }
 nav.tabs a.on { font-weight: 600; border-bottom-color: #13202A; }
 table.updates { min-width: 860px; }
 table.updates td.num { font-weight: 600; white-space: nowrap; }
+table.software { min-width: 640px; }
+table.software td.num { font-weight: 600; white-space: nowrap; }
 th.checkcol, td.checkcol { width: 34px; padding-right: 0; }
 th.checkcol input, td.checkcol input { width: 16px; height: 16px; margin: 2px 0 0; }
 .btnrow .sub { flex: 1 1 280px; }

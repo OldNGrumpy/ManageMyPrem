@@ -436,6 +436,8 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /devices", s.wrap(rbac.Run, s.devices))
 	m.HandleFunc("GET /devices/{id}", s.wrap(rbac.Run, s.device))
 	m.HandleFunc("GET /updates", s.wrap(rbac.Run, s.updates))
+	m.HandleFunc("GET /software", s.wrap(rbac.Run, s.softwarePage))
+	m.HandleFunc("GET /software/title", s.wrap(rbac.Run, s.softwareTitle))
 	m.HandleFunc("GET /groups", s.wrap(rbac.Run, s.groups))
 	m.HandleFunc("GET /jobs", s.wrap(rbac.Run, s.jobList))
 	m.HandleFunc("GET /jobs/new", s.wrap(rbac.Run, s.jobNew))

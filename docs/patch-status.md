@@ -118,7 +118,7 @@ The text names the host, the counts and the time of the newest scan (UTC), for e
 
 ## Installed software
 
-Step 4 of the patch status plan, the data side: which packages (Linux) and programs (Windows) each device has, since when, and what changed. Package `mmp-server/internal/software`, migration 0026. There is no GUI for it yet; the read functions below are what it will use.
+Step 4 of the patch status plan, the data side: which packages (Linux) and programs (Windows) each device has, since when, and what changed. Package `mmp-server/internal/software`, migration 0026. The GUI is described under "The GUI" below; it uses the read functions below.
 
 ### What the client sends
 
@@ -182,6 +182,11 @@ All in `mmp-server/internal/software/read.go`. Each is a fixed number of indexed
 - No alerts and nothing on the Overview yet.
 - Install date and publisher changes have no history.
 - The run-time account gets INSERT on all four tables, UPDATE only on `device_software` (`removed_at`, `version_since`, `publisher`, `install_date`) and `device_software_state` (`inventory_seq`, `seen_at`, `baseline_at`, `truncated`, `items`), and no DELETE.
+
+
+### The GUI
+
+Everything needs the `run` permission, like Updates. **Software** (sidebar, under Operate) lists each title installed on an active device: devices, the newest versions with their device counts, and the earliest first seen, with kind chips (Windows programs, Linux packages) and a name search; 200 titles are listed and the rest is counted ("N more"). Under it are the changes of the last 7 days (the newest 50). A title opens `/software/title?kind=&name=`: the devices that have it, its versions, and its change history. A device's **Software** tab (`/devices/ID?tab=software`) lists what it has installed, with the time each version came and its change history; changes say "likely by" and link the job when a pkg.upgrade or wua.install finished between the two lists. Software that was in the device's first list shows "Already there when MMP first listed it" instead of an install time. A device that never sent a list (clients before 0.15.0-alpha.12) and a list cut by the client are said so on the page. Names, versions and publishers are escaped as text.
 
 ## needrestart and package jobs
 
