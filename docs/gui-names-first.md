@@ -35,6 +35,10 @@ A job that has ended (any terminal state) has a "Run again…" button on its pag
 - Parameters are written in the params box's own `name=value` format (int and bool as text, a list comma-separated). Each line is read back with `jobs.ParseParams` and the task's specs before it is written, and kept only if it gives exactly the stored value; one that can't be written without changing it (a line break, a comma inside a list item, a trailing space, a name the new version doesn't have) is left out and named on the form, never altered silently.
 - Devices and the task preset share the code of the `device=` and `do=` prefill of the Updates page (`jobNew`); `internal/gui/pages_again.go` holds the rest. An unknown or malformed ID gives the normal form with a plain note.
 
+## Option forms
+
+Each option on Groups and settings is a `.setting` block: the name as a `<label class="setting-name">` of the control, a `.setting-row` with the control (a number input is 6em wide), its unit word and the one Save button, then the help text in `.sub`. A tick box is a `label.check` on the row and is its own name. Blocks are separated by a thin line, and a Pruning-is-off `warnbox` sits inside the block it belongs to. `form.filters` stays for filter bars.
+
 ## Where it is
 
 - `internal/gui/names.go`: times, short IDs, state phrases, refusal texts, name lookups.
