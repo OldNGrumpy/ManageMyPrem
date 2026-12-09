@@ -170,6 +170,19 @@ func main() {
 						break
 					}
 				}
+				for { // installed-software history: the software_retention_s option (default 180 days), current versions stay
+					pr, err := software.Prune(ctx, rd, time.Now(), 10000)
+					if err != nil {
+						logger.Printf("retention: installed software: %v", err)
+						break
+					}
+					if pr.Total() > 0 {
+						logger.Printf("retention: installed software history removed: %s", pr)
+					}
+					if pr.Changes < 10000 && pr.Versions < 10000 && pr.Jobs < 10000 {
+						break
+					}
+				}
 			}
 			if time.Since(lastOIDC) >= oidc.SyncInterval {
 				lastOIDC = time.Now()
@@ -268,7 +281,7 @@ func main() {
 			// The GUI (12.2) on the same listener; it creates and cancels jobs with the job key when this node has it.
 			g := &gui.Server{DB: d, Auth: as.Auth, Approvals: as.Approvals, Rollouts: as.Rollouts, Enroll: as.Enroll,
 				InstallationID: cfg.InstallationID, TrustRoots: cfg.TrustRootKeyIDs, Origins: cfg.Admin.Origins, SourceURL: cfg.About.SourceURL, Log: logger,
-				OIDC: oidc.New(cfg.Auth.OIDC, d, as.Auth, logger)}
+				OIDC: oidc.New(cfg.Auth.OIDC, d, as.Auth, logger), SoftwarePruning: cfg.DB.RetentionDSN != ""}
 			for _, p := range g.OIDC.Providers {
 				logger.Printf("GUI: OIDC provider %s (%s), redirect %s", p.Cfg.Name, p.Cfg.Issuer, p.Cfg.RedirectURL)
 			}

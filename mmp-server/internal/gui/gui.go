@@ -77,6 +77,9 @@ type Server struct {
 	Log            *log.Logger
 	Now            func() time.Time
 	OIDC           *oidc.Service // sign-in providers (slice 11b); nil = local sign-in only
+	// SoftwarePruning is whether the worker has a retention account (config db.retention_dsn): without one the
+	// installed-software history is never pruned, and the settings page says so.
+	SoftwarePruning bool
 
 	pages map[string]*template.Template
 	mux   *http.ServeMux // resumes a pending action through the normal route (N336)
@@ -482,6 +485,7 @@ func (s *Server) Handler() http.Handler {
 	// Devices and enrollment (manage-devices)
 	m.HandleFunc("POST /devices/{id}/tags", s.wrap(rbac.ManageDevices, s.deviceTag))
 	m.HandleFunc("POST /options/scan-age", s.wrap(rbac.ManageDevices, s.optionScanAge))
+	m.HandleFunc("POST /options/software-retention", s.wrap(rbac.ManageDevices, s.optionSoftwareRetention))
 	m.HandleFunc("POST /options/scan-after-install", s.wrap(rbac.ManageDevices, s.optionScanAfterInstall))
 	m.HandleFunc("GET /enrollment", s.wrap(rbac.ManageDevices, s.enrollment))
 	m.HandleFunc("POST /enrollment/tokens", s.wrap(rbac.ManageDevices, s.tokenCreate))

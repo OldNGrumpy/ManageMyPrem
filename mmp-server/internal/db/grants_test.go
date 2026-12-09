@@ -156,6 +156,22 @@ func TestForbiddenWrites(t *testing.T) {
 	mustWork(t, ret, "retention", "UPDATE devices SET log_retired_seq = 1 WHERE device_id = 'none'")
 	mustFail(t, ret, "retention", "INSERT INTO sessions (session_id) VALUES ('x')")
 	mustFail(t, ret, "retention", "DELETE FROM jobs")
+	// Installed-software history: the retention account deletes it (the rows exist as the run-time account wrote them)
+	// and can neither add nor change any.
+	mustWork(t, ret, "retention", "DELETE FROM software_changes WHERE seen_at < 0")
+	mustWork(t, ret, "retention", "DELETE FROM software_jobs WHERE finished_at < 0")
+	mustWork(t, ret, "retention", "DELETE FROM device_software WHERE removed_at IS NOT NULL AND removed_at < 0")
+	mustWork(t, ret, "retention", "DELETE FROM device_software WHERE removed_at IS NOT NULL AND removed_at < 3")
+	var left int
+	if err := full.QueryRow("SELECT COUNT(*) FROM device_software").Scan(&left); err != nil || left != 0 {
+		t.Errorf("retention account left %d removed rows %v", left, err)
+	}
+	mustWork(t, ret, "retention", "SELECT value FROM server_options")
+	mustFail(t, ret, "retention", "DELETE FROM device_software_state")
+	mustFail(t, ret, "retention", "UPDATE device_software SET removed_at = NULL")
+	mustFail(t, ret, "retention", "UPDATE software_changes SET seen_at = 0")
+	mustFail(t, ret, "retention", "INSERT INTO software_jobs (job_id, device_id, kind, action, finished_at) VALUES ('x', 'd', 'pkg', 'a', 1)")
+	mustFail(t, ret, "retention", "DELETE FROM server_options")
 	mustFail(t, ret, "retention", "DELETE FROM audit_log")
 	mustFail(t, ret, "retention", "UPDATE devices SET state = 'active'")
 	if err := ret.QueryRow("SELECT COUNT(*) FROM audit_log").Scan(&n); err == nil {

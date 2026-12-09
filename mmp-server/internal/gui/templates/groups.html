@@ -13,4 +13,12 @@
 <label><input type="checkbox" name="on" value="1"{{if .Data.ScanAfter}} checked{{end}}> Scan a device after an update install</label>
 <button type="submit">Save</button></form>
 {{else}}<p>Scan a device after an update install: <strong>{{if .Data.ScanAfter}}on{{else}}off{{end}}</strong>.</p>{{end}}
-<p class="sub">After an update install has run on a device (and after a restart that completes one), the server creates a scan job for that device by itself, so the Updates page shows the state after the install. Only a read-only scan task that needs no approval is used; the change is written to the audit log.</p>{{end}}
+<p class="sub">After an update install has run on a device (and after a restart that completes one), the server creates a scan job for that device by itself, so the Updates page shows the state after the install. Only a read-only scan task that needs no approval is used; the change is written to the audit log.</p>
+<h2>Installed software</h2>
+{{if index .Can "manage-devices"}}<form class="filters" method="post" action="/options/software-retention"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<label for="software-days">Keep the history for (days)</label>
+<input id="software-days" type="number" name="days" value="{{.Data.RetentionDays}}" min="30" max="3650" step="any" size="5" required>
+<button type="submit">Save</button></form>
+{{else}}<p>The installed-software history is kept for <strong>{{.Data.RetentionDays}} days</strong>.</p>{{end}}
+<p class="sub">Changes, versions that are no longer installed and the update jobs that explain them are removed once they are older than this. What a device has installed now, and when it first had it, is never removed. From 30 to 3650 days; the change is written to the audit log.</p>
+{{if not .Data.PruningOn}}<p class="warnbox">Pruning is off: no retention account is configured (db.retention_dsn), so nothing is removed yet.</p>{{end}}{{end}}

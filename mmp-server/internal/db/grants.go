@@ -15,7 +15,8 @@ import (
 //   - run time (mmp-server serve and worker, mmp-admin): SELECT on every table; INSERT where rows are added;
 //     column-level UPDATE only on the columns that change; DELETE only on working tables. It can't change or remove
 //     audit rows, job results or trust objects, and can't run DDL;
-//   - retention (the worker's retention role): DELETE only on the tables with retention (raw logs), plus what the
+//   - retention (the worker's retention role): DELETE only on the tables with retention (raw logs, installed-software
+//     history), plus what the
 //     prune needs to read and the devices.log_retired_seq mark (R147);
 //   - migration (mmp-server migrate): DDL on the MMP schema, triggers included.
 //
@@ -122,15 +123,22 @@ var RunTime = []TableGrant{
 	{Table: "webauthn_credentials", Insert: true, Delete: true, Update: []string{"in_policy_version", "sign_count"}},
 }
 
-// Retention is the retention account's grants: raw logs (3.6) and what the prune reads (ingest.PruneLogs).
+// Retention is the retention account's grants: raw logs (3.6) and what the prune reads (ingest.PruneLogs), and the
+// installed-software history (software.Prune).
 var Retention = []TableGrant{
 	{Table: "log_batches", Delete: true},
 	{Table: "log_entries", Delete: true},
 	{Table: "devices", Update: []string{"log_retired_seq"}},
+	// Installed-software history (software.Prune): old changes, versions no longer installed, jobs no longer needed.
+	// device_software gets DELETE for the removed rows only by the prune's WHERE; the account has no INSERT or UPDATE.
+	{Table: "software_changes", Delete: true},
+	{Table: "device_software", Delete: true},
+	{Table: "software_jobs", Delete: true},
 }
 
 // RetentionSelect are the tables the retention account may read.
-var RetentionSelect = []string{"devices", "log_batches", "log_entries", "schema_version"}
+var RetentionSelect = []string{"device_software", "device_software_state", "devices", "log_batches", "log_entries", "schema_version",
+	"server_options", "software_changes", "software_jobs"}
 
 var account = regexp.MustCompile(`^'?([A-Za-z0-9_]{1,32})'?@'?([A-Za-z0-9_.%:-]{1,255})'?$`)
 var schemaName = regexp.MustCompile(`^[A-Za-z0-9_]{1,64}$`)
@@ -195,7 +203,7 @@ func GrantsSQL(schema, runTime, retention, migrate string) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		fmt.Fprintf(&b, "\n-- Retention: raw logs only.\n")
+		fmt.Fprintf(&b, "\n-- Retention: raw logs and installed-software history only.\n")
 		revoke(acc)
 		for _, t := range RetentionSelect {
 			fmt.Fprintf(&b, "GRANT SELECT ON %s.`%s` TO %s;\n", q, t, acc)

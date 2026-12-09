@@ -18,6 +18,7 @@ import (
 	"mmp/common/payload"
 	"mmp/server/internal/devlist"
 	"mmp/server/internal/patchstate"
+	"mmp/server/internal/software"
 )
 
 // The patch status pages: Updates (the fleet by device and by update), the device page's Updates tab and the
@@ -964,6 +965,27 @@ func (s *Server) optionScanAge(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	done(w, r, "/groups", "A scan is now too old after "+daysText(secs)+" days")
+}
+
+// optionSoftwareRetention sets software's software_retention_s from a number of days (manage-devices; audited by
+// software).
+func (s *Server) optionSoftwareRetention(w http.ResponseWriter, r *http.Request) {
+	raw := strings.TrimSpace(r.PostFormValue("days"))
+	days, err := strconv.ParseFloat(raw, 64)
+	if err != nil || days < software.MinRetention/86400 || days > software.MaxRetention/86400 {
+		s.fail(w, r, http.StatusBadRequest, errors.New("enter the number of days as a number from 30 to 3650"))
+		return
+	}
+	secs := int64(days*86400 + 0.5)
+	if err := software.SetRetention(r.Context(), s.DB, actor(r), secs); err != nil {
+		code := http.StatusInternalServerError
+		if errors.Is(err, software.ErrRetentionRange) {
+			code = http.StatusBadRequest
+		}
+		s.fail(w, r, code, err)
+		return
+	}
+	done(w, r, "/groups", "Installed-software history is now kept for "+daysText(secs)+" days")
 }
 
 // ---- scan after install

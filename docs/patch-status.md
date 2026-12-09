@@ -176,9 +176,21 @@ All in `mmp-server/internal/software/read.go`. Each is a fixed number of indexed
 
 `limit` ≤ 0 means 200, and it is capped at 1,000. A `Change` carries `LikelyJob` and `LikelyAction` ("" when no job is in the window).
 
+### Retention
+
+The history is kept for the server option `software_retention_s` (seconds in `server_options`, set in the GUI on "Groups and settings" under "Installed software" in days; default 180 days, range 30 days to 10 years; manage-devices permission; each change is an `option.set` audit row with the old and new value). `software.Prune(ctx, d, now, limit)` removes, with the cut at now minus the option:
+
+- `software_changes` rows with `seen_at` before the cut;
+- `device_software` rows of versions that are no longer installed (`removed_at` set) and were removed before the cut;
+- `software_jobs` rows finished before the cut that no stored change needs: a job stays while it is inside the window (`prev_seen_at`, `seen_at`] of a change that is still stored, so a retained change keeps its "likely by" job however long the gap between its two inventories was, and while it is later than the device's newest processed inventory of that kind (the window of the device's next change starts there, however old that is).
+
+What a device has installed now (`removed_at` NULL) is never removed, however old, nor is `device_software_state`; the `first_seen_at` of current rows stays because it is on the row. A version removed and pruned, whose name and architecture have no row left, is a new first sighting if it comes back. Rows of retired devices follow the same age rule.
+
+The worker runs the prune every hour in the retention block, with the retention account (`db.retention_dsn`), at most 10,000 rows of each kind per call and repeating until a call removes less, and logs the counts. The retention account has DELETE on the three tables and SELECT on them, on `device_software_state` and on `server_options` (to read the option); it has no INSERT or UPDATE there. The run-time account still has no DELETE. Without `retention_dsn` nothing is pruned (the settings page says so); no migration was needed.
+
 ### Limits and what is not done
 
-- No retention: device rows (removed ones included) and change rows are kept. A device that upgrades often accumulates one removed row per replaced version. Retention is to be decided.
+- Retention is described below ("Retention"). Without a retention account nothing is pruned, and a device that upgrades often accumulates one removed row per replaced version.
 - No alerts and nothing on the Overview yet.
 - Install date and publisher changes have no history.
 - The run-time account gets INSERT on all four tables, UPDATE only on `device_software` (`removed_at`, `version_since`, `publisher`, `install_date`) and `device_software_state` (`inventory_seq`, `seen_at`, `baseline_at`, `truncated`, `items`), and no DELETE.

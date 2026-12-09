@@ -32,6 +32,7 @@ import (
 	"mmp/server/internal/rbac"
 	"mmp/server/internal/rollout"
 	"mmp/server/internal/settings"
+	"mmp/server/internal/software"
 )
 
 func pretty(b []byte) string {
@@ -256,7 +257,13 @@ func (s *Server) groups(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, http.StatusInternalServerError, err)
 		return
 	}
-	s.render(w, r, "groups", "Groups and settings", "groups", map[string]any{"Groups": out, "AgeDays": daysText(age), "ScanAfter": after})
+	ret, err := software.Retention(r.Context(), s.DB)
+	if err != nil {
+		s.fail(w, r, http.StatusInternalServerError, err)
+		return
+	}
+	s.render(w, r, "groups", "Groups and settings", "groups", map[string]any{"Groups": out, "AgeDays": daysText(age), "ScanAfter": after,
+		"RetentionDays": daysText(ret), "PruningOn": s.SoftwarePruning})
 }
 
 // ---- jobs
