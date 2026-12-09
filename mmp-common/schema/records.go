@@ -243,9 +243,14 @@ var inventory = obj{members: m(
 	"base_seq", only(is("kind", "delta"), tPos),
 	"collected_at", req(tTime), "boot", req(tBoot),
 	"sections", req(obj{members: m( // N67: only the shapes the spec gives are checked
-		"os", opt(anyObj{}), "packages", opt(list(anyT{})), "updates", opt(anyObj{}),
+		"os", opt(anyObj{}), "updates", opt(anyObj{}),
 		"reboot_pending", opt(obj{members: m("pending", req(tBool), "sources", req(list(tName)))}),
-		"update_source", opt(anyObj{}), "repos", opt(list(repo)), "programs", opt(list(anyT{})), "services", opt(list(anyT{})),
+		"update_source", opt(anyObj{}), "repos", opt(list(repo)), "services", opt(list(anyT{})),
+		// Installed software (software.go): optional lists with their caps; <list>_truncated only next to its list.
+		"packages", opt(arr{max: SoftwareMaxPackages, item: swPackage}),
+		"packages_truncated", onlyOpt(has("packages"), tBool),
+		"programs", opt(arr{max: SoftwareMaxPrograms, item: swProgram}),
+		"programs_truncated", onlyOpt(has("programs"), tBool),
 	)}),
 ), rules: []rule{func(o map[string]any, p string) (string, bool) {
 	if o["kind"] == "delta" && num(o, "base_seq") >= num(o, "seq") {

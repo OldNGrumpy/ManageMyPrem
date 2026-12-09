@@ -16966,12 +16966,18 @@
        "version": "24.04"
       },
       "packages": [
-       [
-        "bash",
-        "5.2",
-        "amd64"
-       ]
+       {
+        "arch": "amd64",
+        "name": "bash",
+        "version": "5.2.21-2ubuntu4"
+       },
+       {
+        "arch": "all",
+        "name": "tzdata",
+        "version": "2024a-3ubuntu1.1"
+       }
       ],
+      "packages_truncated": false,
       "reboot_pending": {
        "pending": false,
        "sources": []
@@ -17083,12 +17089,18 @@
        "version": "24.04"
       },
       "packages": [
-       [
-        "bash",
-        "5.2",
-        "amd64"
-       ]
+       {
+        "arch": "amd64",
+        "name": "bash",
+        "version": "5.2.21-2ubuntu4"
+       },
+       {
+        "arch": "all",
+        "name": "tzdata",
+        "version": "2024a-3ubuntu1.1"
+       }
       ],
+      "packages_truncated": false,
       "reboot_pending": {
        "pending": false,
        "sources": []
@@ -17171,12 +17183,18 @@
        "version": "24.04"
       },
       "packages": [
-       [
-        "bash",
-        "5.2",
-        "amd64"
-       ]
+       {
+        "arch": "amd64",
+        "name": "bash",
+        "version": "5.2.21-2ubuntu4"
+       },
+       {
+        "arch": "all",
+        "name": "tzdata",
+        "version": "2024a-3ubuntu1.1"
+       }
       ],
+      "packages_truncated": false,
       "reboot_pending": {
        "pending": false,
        "sources": []
@@ -17231,12 +17249,18 @@
        "version": "24.04"
       },
       "packages": [
-       [
-        "bash",
-        "5.2",
-        "amd64"
-       ]
+       {
+        "arch": "amd64",
+        "name": "bash",
+        "version": "5.2.21-2ubuntu4"
+       },
+       {
+        "arch": "all",
+        "name": "tzdata",
+        "version": "2024a-3ubuntu1.1"
+       }
       ],
+      "packages_truncated": false,
       "reboot_pending": {
        "pending": false,
        "sources": []
@@ -17290,12 +17314,18 @@
        "version": "24.04"
       },
       "packages": [
-       [
-        "bash",
-        "5.2",
-        "amd64"
-       ]
+       {
+        "arch": "amd64",
+        "name": "bash",
+        "version": "5.2.21-2ubuntu4"
+       },
+       {
+        "arch": "all",
+        "name": "tzdata",
+        "version": "2024a-3ubuntu1.1"
+       }
       ],
+      "packages_truncated": false,
       "reboot_pending": {
        "pending": false,
        "sources": []
@@ -17348,12 +17378,18 @@
        "version": "24.04"
       },
       "packages": [
-       [
-        "bash",
-        "5.2",
-        "amd64"
-       ]
+       {
+        "arch": "amd64",
+        "name": "bash",
+        "version": "5.2.21-2ubuntu4"
+       },
+       {
+        "arch": "all",
+        "name": "tzdata",
+        "version": "2024a-3ubuntu1.1"
+       }
       ],
+      "packages_truncated": false,
       "reboot_pending": {
        "pending": false,
        "sources": []
@@ -17434,12 +17470,18 @@
        "version": "24.04"
       },
       "packages": [
-       [
-        "bash",
-        "5.2",
-        "amd64"
-       ]
+       {
+        "arch": "amd64",
+        "name": "bash",
+        "version": "5.2.21-2ubuntu4"
+       },
+       {
+        "arch": "all",
+        "name": "tzdata",
+        "version": "2024a-3ubuntu1.1"
+       }
       ],
+      "packages_truncated": false,
       "reboot_pending": {
        "pending": false,
        "sources": []
@@ -17472,6 +17514,2326 @@
     "type": "INVENTORY"
    },
    "name": "INVENTORY missing collected_at"
+  },
+  {
+   "expect": {
+    "code": "",
+    "path": ""
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000001",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "name": "Ubuntu",
+       "version": "24.04"
+      },
+      "reboot_pending": {
+       "pending": false,
+       "sources": []
+      },
+      "repos": [
+       {
+        "age_s": 3600,
+        "class": "update",
+        "freshness_flags": [],
+        "id": "noble-updates",
+        "manager": "apt",
+        "revision": 1763446400,
+        "revision_source": "date",
+        "signed_metadata": true,
+        "url": "https://archive.ubuntu.com/ubuntu"
+       }
+      ],
+      "services": [
+       {
+        "name": "sshd.service",
+        "state": "running"
+       }
+      ],
+      "updates": {
+       "pending": []
+      }
+     },
+     "seq": 41
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software INVENTORY without packages or programs (a client older than them)"
+  },
+  {
+   "expect": {
+    "code": "",
+    "path": ""
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000001",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "name": "Ubuntu",
+       "version": "24.04"
+      },
+      "packages": [
+       {
+        "arch": "amd64",
+        "name": "bash",
+        "version": "5.2.21-2ubuntu4"
+       },
+       {
+        "arch": "all",
+        "name": "tzdata",
+        "version": "2024a-3ubuntu1.1"
+       }
+      ],
+      "reboot_pending": {
+       "pending": false,
+       "sources": []
+      },
+      "repos": [
+       {
+        "age_s": 3600,
+        "class": "update",
+        "freshness_flags": [],
+        "id": "noble-updates",
+        "manager": "apt",
+        "revision": 1763446400,
+        "revision_source": "date",
+        "signed_metadata": true,
+        "url": "https://archive.ubuntu.com/ubuntu"
+       }
+      ],
+      "services": [
+       {
+        "name": "sshd.service",
+        "state": "running"
+       }
+      ],
+      "updates": {
+       "pending": []
+      }
+     },
+     "seq": 41
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software packages without packages_truncated"
+  },
+  {
+   "expect": {
+    "code": "",
+    "path": ""
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000001",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "name": "Ubuntu",
+       "version": "24.04"
+      },
+      "packages": [
+       {
+        "arch": "amd64",
+        "name": "bash",
+        "version": "5.2.21-2ubuntu4"
+       },
+       {
+        "arch": "all",
+        "name": "tzdata",
+        "version": "2024a-3ubuntu1.1"
+       }
+      ],
+      "packages_truncated": true,
+      "reboot_pending": {
+       "pending": false,
+       "sources": []
+      },
+      "repos": [
+       {
+        "age_s": 3600,
+        "class": "update",
+        "freshness_flags": [],
+        "id": "noble-updates",
+        "manager": "apt",
+        "revision": 1763446400,
+        "revision_source": "date",
+        "signed_metadata": true,
+        "url": "https://archive.ubuntu.com/ubuntu"
+       }
+      ],
+      "services": [
+       {
+        "name": "sshd.service",
+        "state": "running"
+       }
+      ],
+      "updates": {
+       "pending": []
+      }
+     },
+     "seq": 41
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software packages cut, truncated"
+  },
+  {
+   "expect": {
+    "code": "",
+    "path": ""
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000001",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "name": "Ubuntu",
+       "version": "24.04"
+      },
+      "packages": [],
+      "packages_truncated": false,
+      "reboot_pending": {
+       "pending": false,
+       "sources": []
+      },
+      "repos": [
+       {
+        "age_s": 3600,
+        "class": "update",
+        "freshness_flags": [],
+        "id": "noble-updates",
+        "manager": "apt",
+        "revision": 1763446400,
+        "revision_source": "date",
+        "signed_metadata": true,
+        "url": "https://archive.ubuntu.com/ubuntu"
+       }
+      ],
+      "services": [
+       {
+        "name": "sshd.service",
+        "state": "running"
+       }
+      ],
+      "updates": {
+       "pending": []
+      }
+     },
+     "seq": 41
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software empty packages list"
+  },
+  {
+   "expect": {
+    "code": "",
+    "path": ""
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000001",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "name": "Ubuntu",
+       "version": "24.04"
+      },
+      "packages": [
+       {
+        "arch": "x86_64",
+        "name": "NetworkManager",
+        "version": "1:1.46.0-26.el9_4"
+       },
+       {
+        "arch": "all",
+        "name": "tzdata",
+        "version": "2024a-3ubuntu1.1"
+       }
+      ],
+      "packages_truncated": false,
+      "reboot_pending": {
+       "pending": false,
+       "sources": []
+      },
+      "repos": [
+       {
+        "age_s": 3600,
+        "class": "update",
+        "freshness_flags": [],
+        "id": "noble-updates",
+        "manager": "apt",
+        "revision": 1763446400,
+        "revision_source": "date",
+        "signed_metadata": true,
+        "url": "https://archive.ubuntu.com/ubuntu"
+       }
+      ],
+      "services": [
+       {
+        "name": "sshd.service",
+        "state": "running"
+       }
+      ],
+      "updates": {
+       "pending": []
+      }
+     },
+     "seq": 41
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software rpm package with epoch and an upper-case name"
+  },
+  {
+   "expect": {
+    "code": "",
+    "path": ""
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000001",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "name": "Ubuntu",
+       "version": "24.04"
+      },
+      "packages": [
+       {
+        "arch": "amd64",
+        "name": "bash",
+        "version": "5.2.21-2ubuntu4"
+       },
+       {
+        "arch": "i386",
+        "name": "bash",
+        "version": "5.2.21-2ubuntu4"
+       }
+      ],
+      "packages_truncated": false,
+      "reboot_pending": {
+       "pending": false,
+       "sources": []
+      },
+      "repos": [
+       {
+        "age_s": 3600,
+        "class": "update",
+        "freshness_flags": [],
+        "id": "noble-updates",
+        "manager": "apt",
+        "revision": 1763446400,
+        "revision_source": "date",
+        "signed_metadata": true,
+        "url": "https://archive.ubuntu.com/ubuntu"
+       }
+      ],
+      "services": [
+       {
+        "name": "sshd.service",
+        "state": "running"
+       }
+      ],
+      "updates": {
+       "pending": []
+      }
+     },
+     "seq": 41
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software same name in two architectures"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/sections/packages/0"
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000001",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "name": "Ubuntu",
+       "version": "24.04"
+      },
+      "packages": [
+       [
+        "bash",
+        "5.2",
+        "amd64"
+       ],
+       {
+        "arch": "all",
+        "name": "tzdata",
+        "version": "2024a-3ubuntu1.1"
+       }
+      ],
+      "packages_truncated": false,
+      "reboot_pending": {
+       "pending": false,
+       "sources": []
+      },
+      "repos": [
+       {
+        "age_s": 3600,
+        "class": "update",
+        "freshness_flags": [],
+        "id": "noble-updates",
+        "manager": "apt",
+        "revision": 1763446400,
+        "revision_source": "date",
+        "signed_metadata": true,
+        "url": "https://archive.ubuntu.com/ubuntu"
+       }
+      ],
+      "services": [
+       {
+        "name": "sshd.service",
+        "state": "running"
+       }
+      ],
+      "updates": {
+       "pending": []
+      }
+     },
+     "seq": 41
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software package as an array (the earlier free-form shape)"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/sections/packages/0/arch"
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000001",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "name": "Ubuntu",
+       "version": "24.04"
+      },
+      "packages": [
+       {
+        "name": "bash",
+        "version": "5.2.21-2ubuntu4"
+       },
+       {
+        "arch": "all",
+        "name": "tzdata",
+        "version": "2024a-3ubuntu1.1"
+       }
+      ],
+      "packages_truncated": false,
+      "reboot_pending": {
+       "pending": false,
+       "sources": []
+      },
+      "repos": [
+       {
+        "age_s": 3600,
+        "class": "update",
+        "freshness_flags": [],
+        "id": "noble-updates",
+        "manager": "apt",
+        "revision": 1763446400,
+        "revision_source": "date",
+        "signed_metadata": true,
+        "url": "https://archive.ubuntu.com/ubuntu"
+       }
+      ],
+      "services": [
+       {
+        "name": "sshd.service",
+        "state": "running"
+       }
+      ],
+      "updates": {
+       "pending": []
+      }
+     },
+     "seq": 41
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software package without arch"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/sections/packages/1/version"
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000001",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "name": "Ubuntu",
+       "version": "24.04"
+      },
+      "packages": [
+       {
+        "arch": "amd64",
+        "name": "bash",
+        "version": "5.2.21-2ubuntu4"
+       },
+       {
+        "arch": "all",
+        "name": "tzdata"
+       }
+      ],
+      "packages_truncated": false,
+      "reboot_pending": {
+       "pending": false,
+       "sources": []
+      },
+      "repos": [
+       {
+        "age_s": 3600,
+        "class": "update",
+        "freshness_flags": [],
+        "id": "noble-updates",
+        "manager": "apt",
+        "revision": 1763446400,
+        "revision_source": "date",
+        "signed_metadata": true,
+        "url": "https://archive.ubuntu.com/ubuntu"
+       }
+      ],
+      "services": [
+       {
+        "name": "sshd.service",
+        "state": "running"
+       }
+      ],
+      "updates": {
+       "pending": []
+      }
+     },
+     "seq": 41
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software package without version"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/sections/packages/0/status"
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000001",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "name": "Ubuntu",
+       "version": "24.04"
+      },
+      "packages": [
+       {
+        "arch": "amd64",
+        "name": "bash",
+        "status": "installed",
+        "version": "5.2.21-2ubuntu4"
+       },
+       {
+        "arch": "all",
+        "name": "tzdata",
+        "version": "2024a-3ubuntu1.1"
+       }
+      ],
+      "packages_truncated": false,
+      "reboot_pending": {
+       "pending": false,
+       "sources": []
+      },
+      "repos": [
+       {
+        "age_s": 3600,
+        "class": "update",
+        "freshness_flags": [],
+        "id": "noble-updates",
+        "manager": "apt",
+        "revision": 1763446400,
+        "revision_source": "date",
+        "signed_metadata": true,
+        "url": "https://archive.ubuntu.com/ubuntu"
+       }
+      ],
+      "services": [
+       {
+        "name": "sshd.service",
+        "state": "running"
+       }
+      ],
+      "updates": {
+       "pending": []
+      }
+     },
+     "seq": 41
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software package unknown member"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/sections/packages/0/name"
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000001",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "name": "Ubuntu",
+       "version": "24.04"
+      },
+      "packages": [
+       {
+        "arch": "amd64",
+        "name": "bash completion",
+        "version": "5.2.21-2ubuntu4"
+       },
+       {
+        "arch": "all",
+        "name": "tzdata",
+        "version": "2024a-3ubuntu1.1"
+       }
+      ],
+      "packages_truncated": false,
+      "reboot_pending": {
+       "pending": false,
+       "sources": []
+      },
+      "repos": [
+       {
+        "age_s": 3600,
+        "class": "update",
+        "freshness_flags": [],
+        "id": "noble-updates",
+        "manager": "apt",
+        "revision": 1763446400,
+        "revision_source": "date",
+        "signed_metadata": true,
+        "url": "https://archive.ubuntu.com/ubuntu"
+       }
+      ],
+      "services": [
+       {
+        "name": "sshd.service",
+        "state": "running"
+       }
+      ],
+      "updates": {
+       "pending": []
+      }
+     },
+     "seq": 41
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software package name with a space"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/sections/packages/0/name"
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000001",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "name": "Ubuntu",
+       "version": "24.04"
+      },
+      "packages": [
+       {
+        "arch": "amd64",
+        "name": "-bash",
+        "version": "5.2.21-2ubuntu4"
+       },
+       {
+        "arch": "all",
+        "name": "tzdata",
+        "version": "2024a-3ubuntu1.1"
+       }
+      ],
+      "packages_truncated": false,
+      "reboot_pending": {
+       "pending": false,
+       "sources": []
+      },
+      "repos": [
+       {
+        "age_s": 3600,
+        "class": "update",
+        "freshness_flags": [],
+        "id": "noble-updates",
+        "manager": "apt",
+        "revision": 1763446400,
+        "revision_source": "date",
+        "signed_metadata": true,
+        "url": "https://archive.ubuntu.com/ubuntu"
+       }
+      ],
+      "services": [
+       {
+        "name": "sshd.service",
+        "state": "running"
+       }
+      ],
+      "updates": {
+       "pending": []
+      }
+     },
+     "seq": 41
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software package name starting with a dash"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/sections/packages/0/name"
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000001",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "name": "Ubuntu",
+       "version": "24.04"
+      },
+      "packages": [
+       {
+        "arch": "amd64",
+        "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "version": "5.2.21-2ubuntu4"
+       },
+       {
+        "arch": "all",
+        "name": "tzdata",
+        "version": "2024a-3ubuntu1.1"
+       }
+      ],
+      "packages_truncated": false,
+      "reboot_pending": {
+       "pending": false,
+       "sources": []
+      },
+      "repos": [
+       {
+        "age_s": 3600,
+        "class": "update",
+        "freshness_flags": [],
+        "id": "noble-updates",
+        "manager": "apt",
+        "revision": 1763446400,
+        "revision_source": "date",
+        "signed_metadata": true,
+        "url": "https://archive.ubuntu.com/ubuntu"
+       }
+      ],
+      "services": [
+       {
+        "name": "sshd.service",
+        "state": "running"
+       }
+      ],
+      "updates": {
+       "pending": []
+      }
+     },
+     "seq": 41
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software package name of 129 characters"
+  },
+  {
+   "expect": {
+    "code": "",
+    "path": ""
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000001",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "name": "Ubuntu",
+       "version": "24.04"
+      },
+      "packages": [
+       {
+        "arch": "amd64",
+        "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "version": "5.2.21-2ubuntu4"
+       },
+       {
+        "arch": "all",
+        "name": "tzdata",
+        "version": "2024a-3ubuntu1.1"
+       }
+      ],
+      "packages_truncated": false,
+      "reboot_pending": {
+       "pending": false,
+       "sources": []
+      },
+      "repos": [
+       {
+        "age_s": 3600,
+        "class": "update",
+        "freshness_flags": [],
+        "id": "noble-updates",
+        "manager": "apt",
+        "revision": 1763446400,
+        "revision_source": "date",
+        "signed_metadata": true,
+        "url": "https://archive.ubuntu.com/ubuntu"
+       }
+      ],
+      "services": [
+       {
+        "name": "sshd.service",
+        "state": "running"
+       }
+      ],
+      "updates": {
+       "pending": []
+      }
+     },
+     "seq": 41
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software package name of 128 characters"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/sections/packages/0/version"
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000001",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "name": "Ubuntu",
+       "version": "24.04"
+      },
+      "packages": [
+       {
+        "arch": "amd64",
+        "name": "bash",
+        "version": ""
+       },
+       {
+        "arch": "all",
+        "name": "tzdata",
+        "version": "2024a-3ubuntu1.1"
+       }
+      ],
+      "packages_truncated": false,
+      "reboot_pending": {
+       "pending": false,
+       "sources": []
+      },
+      "repos": [
+       {
+        "age_s": 3600,
+        "class": "update",
+        "freshness_flags": [],
+        "id": "noble-updates",
+        "manager": "apt",
+        "revision": 1763446400,
+        "revision_source": "date",
+        "signed_metadata": true,
+        "url": "https://archive.ubuntu.com/ubuntu"
+       }
+      ],
+      "services": [
+       {
+        "name": "sshd.service",
+        "state": "running"
+       }
+      ],
+      "updates": {
+       "pending": []
+      }
+     },
+     "seq": 41
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software package empty version"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/sections/packages/0/version"
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000001",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "name": "Ubuntu",
+       "version": "24.04"
+      },
+      "packages": [
+       {
+        "arch": "amd64",
+        "name": "bash",
+        "version": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+       },
+       {
+        "arch": "all",
+        "name": "tzdata",
+        "version": "2024a-3ubuntu1.1"
+       }
+      ],
+      "packages_truncated": false,
+      "reboot_pending": {
+       "pending": false,
+       "sources": []
+      },
+      "repos": [
+       {
+        "age_s": 3600,
+        "class": "update",
+        "freshness_flags": [],
+        "id": "noble-updates",
+        "manager": "apt",
+        "revision": 1763446400,
+        "revision_source": "date",
+        "signed_metadata": true,
+        "url": "https://archive.ubuntu.com/ubuntu"
+       }
+      ],
+      "services": [
+       {
+        "name": "sshd.service",
+        "state": "running"
+       }
+      ],
+      "updates": {
+       "pending": []
+      }
+     },
+     "seq": 41
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software package version of 129 characters"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/sections/packages/0/arch"
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000001",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "name": "Ubuntu",
+       "version": "24.04"
+      },
+      "packages": [
+       {
+        "arch": "(none)",
+        "name": "bash",
+        "version": "5.2.21-2ubuntu4"
+       },
+       {
+        "arch": "all",
+        "name": "tzdata",
+        "version": "2024a-3ubuntu1.1"
+       }
+      ],
+      "packages_truncated": false,
+      "reboot_pending": {
+       "pending": false,
+       "sources": []
+      },
+      "repos": [
+       {
+        "age_s": 3600,
+        "class": "update",
+        "freshness_flags": [],
+        "id": "noble-updates",
+        "manager": "apt",
+        "revision": 1763446400,
+        "revision_source": "date",
+        "signed_metadata": true,
+        "url": "https://archive.ubuntu.com/ubuntu"
+       }
+      ],
+      "services": [
+       {
+        "name": "sshd.service",
+        "state": "running"
+       }
+      ],
+      "updates": {
+       "pending": []
+      }
+     },
+     "seq": 41
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software package arch (none) as rpm prints it"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/sections/packages/0/arch"
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000001",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "name": "Ubuntu",
+       "version": "24.04"
+      },
+      "packages": [
+       {
+        "arch": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "name": "bash",
+        "version": "5.2.21-2ubuntu4"
+       },
+       {
+        "arch": "all",
+        "name": "tzdata",
+        "version": "2024a-3ubuntu1.1"
+       }
+      ],
+      "packages_truncated": false,
+      "reboot_pending": {
+       "pending": false,
+       "sources": []
+      },
+      "repos": [
+       {
+        "age_s": 3600,
+        "class": "update",
+        "freshness_flags": [],
+        "id": "noble-updates",
+        "manager": "apt",
+        "revision": 1763446400,
+        "revision_source": "date",
+        "signed_metadata": true,
+        "url": "https://archive.ubuntu.com/ubuntu"
+       }
+      ],
+      "services": [
+       {
+        "name": "sshd.service",
+        "state": "running"
+       }
+      ],
+      "updates": {
+       "pending": []
+      }
+     },
+     "seq": 41
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software package arch of 33 characters"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/sections/packages_truncated"
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000001",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "name": "Ubuntu",
+       "version": "24.04"
+      },
+      "packages_truncated": false,
+      "reboot_pending": {
+       "pending": false,
+       "sources": []
+      },
+      "repos": [
+       {
+        "age_s": 3600,
+        "class": "update",
+        "freshness_flags": [],
+        "id": "noble-updates",
+        "manager": "apt",
+        "revision": 1763446400,
+        "revision_source": "date",
+        "signed_metadata": true,
+        "url": "https://archive.ubuntu.com/ubuntu"
+       }
+      ],
+      "services": [
+       {
+        "name": "sshd.service",
+        "state": "running"
+       }
+      ],
+      "updates": {
+       "pending": []
+      }
+     },
+     "seq": 41
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software packages_truncated without packages"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/sections/packages_truncated"
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000001",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "name": "Ubuntu",
+       "version": "24.04"
+      },
+      "packages": [
+       {
+        "arch": "amd64",
+        "name": "bash",
+        "version": "5.2.21-2ubuntu4"
+       },
+       {
+        "arch": "all",
+        "name": "tzdata",
+        "version": "2024a-3ubuntu1.1"
+       }
+      ],
+      "packages_truncated": "no",
+      "reboot_pending": {
+       "pending": false,
+       "sources": []
+      },
+      "repos": [
+       {
+        "age_s": 3600,
+        "class": "update",
+        "freshness_flags": [],
+        "id": "noble-updates",
+        "manager": "apt",
+        "revision": 1763446400,
+        "revision_source": "date",
+        "signed_metadata": true,
+        "url": "https://archive.ubuntu.com/ubuntu"
+       }
+      ],
+      "services": [
+       {
+        "name": "sshd.service",
+        "state": "running"
+       }
+      ],
+      "updates": {
+       "pending": []
+      }
+     },
+     "seq": 41
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software packages_truncated as a string"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/sections/packages"
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000001",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "name": "Ubuntu",
+       "version": "24.04"
+      },
+      "packages": {
+       "bash": "5.2"
+      },
+      "packages_truncated": false,
+      "reboot_pending": {
+       "pending": false,
+       "sources": []
+      },
+      "repos": [
+       {
+        "age_s": 3600,
+        "class": "update",
+        "freshness_flags": [],
+        "id": "noble-updates",
+        "manager": "apt",
+        "revision": 1763446400,
+        "revision_source": "date",
+        "signed_metadata": true,
+        "url": "https://archive.ubuntu.com/ubuntu"
+       }
+      ],
+      "services": [
+       {
+        "name": "sshd.service",
+        "state": "running"
+       }
+      ],
+      "updates": {
+       "pending": []
+      }
+     },
+     "seq": 41
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software packages not a list"
+  },
+  {
+   "expect": {
+    "code": "",
+    "path": ""
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000002",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "family": "windows"
+      },
+      "programs": [
+       {
+        "name": "7-Zip 24.08 (x64)",
+        "publisher": "Igor Pavlov",
+        "source": "hklm",
+        "version": "24.08"
+       },
+       {
+        "install_date": "20240611",
+        "name": "Microsoft Visual C++ 2015-2022 Redistributable (x86) - 14.40.33810",
+        "publisher": "Microsoft Corporation",
+        "source": "hklm_wow6432",
+        "version": "14.40.33810.0"
+       },
+       {
+        "name": "Notepad++ (64-bit x64)",
+        "source": "hklm"
+       }
+      ],
+      "programs_truncated": false,
+      "updates": {
+       "qfe": [
+        "KB5034441"
+       ]
+      }
+     },
+     "seq": 7
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software Windows programs"
+  },
+  {
+   "expect": {
+    "code": "",
+    "path": ""
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000002",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "family": "windows"
+      },
+      "programs": [
+       {
+        "name": "7-Zip 24.08 (x64)",
+        "publisher": "Igor Pavlov",
+        "source": "hklm",
+        "version": "24.08"
+       },
+       {
+        "install_date": "20240611",
+        "name": "Microsoft Visual C++ 2015-2022 Redistributable (x86) - 14.40.33810",
+        "publisher": "Microsoft Corporation",
+        "source": "hklm_wow6432",
+        "version": "14.40.33810.0"
+       },
+       {
+        "name": "Notepad++ (64-bit x64)",
+        "source": "hklm"
+       }
+      ],
+      "programs_truncated": true,
+      "updates": {
+       "qfe": [
+        "KB5034441"
+       ]
+      }
+     },
+     "seq": 7
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software programs cut, truncated"
+  },
+  {
+   "expect": {
+    "code": "",
+    "path": ""
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000002",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "family": "windows"
+      },
+      "programs": [
+       {
+        "name": "7-Zip 24.08 (x64)",
+        "publisher": "Igor Pavlov",
+        "source": "hklm",
+        "version": "24.08"
+       },
+       {
+        "install_date": "20240611",
+        "name": "Microsoft Visual C++ 2015-2022 Redistributable (x86) - 14.40.33810",
+        "publisher": "Microsoft Corporation",
+        "source": "hklm_wow6432",
+        "version": "14.40.33810.0"
+       },
+       {
+        "name": "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+        "source": "hklm"
+       }
+      ],
+      "programs_truncated": false,
+      "updates": {
+       "qfe": [
+        "KB5034441"
+       ]
+      }
+     },
+     "seq": 7
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software program name of 256 bytes (64 four-byte code points)"
+  },
+  {
+   "expect": {
+    "code": "",
+    "path": ""
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000002",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "family": "windows"
+      },
+      "programs": [
+       {
+        "name": "\"Tool\" \\ Verktyg \u00e5\u00e4\u00f6",
+        "publisher": "F\u00f6retaget AB",
+        "source": "hklm",
+        "version": "1.0 (build 7)"
+       },
+       {
+        "install_date": "20240611",
+        "name": "Microsoft Visual C++ 2015-2022 Redistributable (x86) - 14.40.33810",
+        "publisher": "Microsoft Corporation",
+        "source": "hklm_wow6432",
+        "version": "14.40.33810.0"
+       },
+       {
+        "name": "Notepad++ (64-bit x64)",
+        "source": "hklm"
+       }
+      ],
+      "programs_truncated": false,
+      "updates": {
+       "qfe": [
+        "KB5034441"
+       ]
+      }
+     },
+     "seq": 7
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software program texts with quotes, backslashes and non-ASCII"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/sections/programs/2/name"
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000002",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "family": "windows"
+      },
+      "programs": [
+       {
+        "name": "7-Zip 24.08 (x64)",
+        "publisher": "Igor Pavlov",
+        "source": "hklm",
+        "version": "24.08"
+       },
+       {
+        "install_date": "20240611",
+        "name": "Microsoft Visual C++ 2015-2022 Redistributable (x86) - 14.40.33810",
+        "publisher": "Microsoft Corporation",
+        "source": "hklm_wow6432",
+        "version": "14.40.33810.0"
+       },
+       {
+        "name": "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00a",
+        "source": "hklm"
+       }
+      ],
+      "programs_truncated": false,
+      "updates": {
+       "qfe": [
+        "KB5034441"
+       ]
+      }
+     },
+     "seq": 7
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software program name of 257 bytes"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/sections/programs/0/name"
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000002",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "family": "windows"
+      },
+      "programs": [
+       {
+        "name": "",
+        "publisher": "Igor Pavlov",
+        "source": "hklm",
+        "version": "24.08"
+       },
+       {
+        "install_date": "20240611",
+        "name": "Microsoft Visual C++ 2015-2022 Redistributable (x86) - 14.40.33810",
+        "publisher": "Microsoft Corporation",
+        "source": "hklm_wow6432",
+        "version": "14.40.33810.0"
+       },
+       {
+        "name": "Notepad++ (64-bit x64)",
+        "source": "hklm"
+       }
+      ],
+      "programs_truncated": false,
+      "updates": {
+       "qfe": [
+        "KB5034441"
+       ]
+      }
+     },
+     "seq": 7
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software program empty name"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/sections/programs/0/name"
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000002",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "family": "windows"
+      },
+      "programs": [
+       {
+        "publisher": "Igor Pavlov",
+        "source": "hklm",
+        "version": "24.08"
+       },
+       {
+        "install_date": "20240611",
+        "name": "Microsoft Visual C++ 2015-2022 Redistributable (x86) - 14.40.33810",
+        "publisher": "Microsoft Corporation",
+        "source": "hklm_wow6432",
+        "version": "14.40.33810.0"
+       },
+       {
+        "name": "Notepad++ (64-bit x64)",
+        "source": "hklm"
+       }
+      ],
+      "programs_truncated": false,
+      "updates": {
+       "qfe": [
+        "KB5034441"
+       ]
+      }
+     },
+     "seq": 7
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software program without name"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/sections/programs/0/name"
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000002",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "family": "windows"
+      },
+      "programs": [
+       {
+        "name": "7-Zip\t24.08",
+        "publisher": "Igor Pavlov",
+        "source": "hklm",
+        "version": "24.08"
+       },
+       {
+        "install_date": "20240611",
+        "name": "Microsoft Visual C++ 2015-2022 Redistributable (x86) - 14.40.33810",
+        "publisher": "Microsoft Corporation",
+        "source": "hklm_wow6432",
+        "version": "14.40.33810.0"
+       },
+       {
+        "name": "Notepad++ (64-bit x64)",
+        "source": "hklm"
+       }
+      ],
+      "programs_truncated": false,
+      "updates": {
+       "qfe": [
+        "KB5034441"
+       ]
+      }
+     },
+     "seq": 7
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software program name with a tab"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/sections/programs/0/name"
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000002",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "family": "windows"
+      },
+      "programs": [
+       {
+        "name": "7-Zip\u007f",
+        "publisher": "Igor Pavlov",
+        "source": "hklm",
+        "version": "24.08"
+       },
+       {
+        "install_date": "20240611",
+        "name": "Microsoft Visual C++ 2015-2022 Redistributable (x86) - 14.40.33810",
+        "publisher": "Microsoft Corporation",
+        "source": "hklm_wow6432",
+        "version": "14.40.33810.0"
+       },
+       {
+        "name": "Notepad++ (64-bit x64)",
+        "source": "hklm"
+       }
+      ],
+      "programs_truncated": false,
+      "updates": {
+       "qfe": [
+        "KB5034441"
+       ]
+      }
+     },
+     "seq": 7
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software program name with DEL"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/sections/programs/0/version"
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000002",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "family": "windows"
+      },
+      "programs": [
+       {
+        "name": "7-Zip 24.08 (x64)",
+        "publisher": "Igor Pavlov",
+        "source": "hklm",
+        "version": "11111111111111111111111111111111111111111111111111111111111111111"
+       },
+       {
+        "install_date": "20240611",
+        "name": "Microsoft Visual C++ 2015-2022 Redistributable (x86) - 14.40.33810",
+        "publisher": "Microsoft Corporation",
+        "source": "hklm_wow6432",
+        "version": "14.40.33810.0"
+       },
+       {
+        "name": "Notepad++ (64-bit x64)",
+        "source": "hklm"
+       }
+      ],
+      "programs_truncated": false,
+      "updates": {
+       "qfe": [
+        "KB5034441"
+       ]
+      }
+     },
+     "seq": 7
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software program version of 65 bytes"
+  },
+  {
+   "expect": {
+    "code": "",
+    "path": ""
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000002",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "family": "windows"
+      },
+      "programs": [
+       {
+        "name": "7-Zip 24.08 (x64)",
+        "publisher": "Igor Pavlov",
+        "source": "hklm",
+        "version": "1111111111111111111111111111111111111111111111111111111111111111"
+       },
+       {
+        "install_date": "20240611",
+        "name": "Microsoft Visual C++ 2015-2022 Redistributable (x86) - 14.40.33810",
+        "publisher": "Microsoft Corporation",
+        "source": "hklm_wow6432",
+        "version": "14.40.33810.0"
+       },
+       {
+        "name": "Notepad++ (64-bit x64)",
+        "source": "hklm"
+       }
+      ],
+      "programs_truncated": false,
+      "updates": {
+       "qfe": [
+        "KB5034441"
+       ]
+      }
+     },
+     "seq": 7
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software program version of 64 bytes"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/sections/programs/0/version"
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000002",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "family": "windows"
+      },
+      "programs": [
+       {
+        "name": "7-Zip 24.08 (x64)",
+        "publisher": "Igor Pavlov",
+        "source": "hklm",
+        "version": ""
+       },
+       {
+        "install_date": "20240611",
+        "name": "Microsoft Visual C++ 2015-2022 Redistributable (x86) - 14.40.33810",
+        "publisher": "Microsoft Corporation",
+        "source": "hklm_wow6432",
+        "version": "14.40.33810.0"
+       },
+       {
+        "name": "Notepad++ (64-bit x64)",
+        "source": "hklm"
+       }
+      ],
+      "programs_truncated": false,
+      "updates": {
+       "qfe": [
+        "KB5034441"
+       ]
+      }
+     },
+     "seq": 7
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software program empty version"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/sections/programs/0/publisher"
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000002",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "family": "windows"
+      },
+      "programs": [
+       {
+        "name": "7-Zip 24.08 (x64)",
+        "publisher": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9a",
+        "source": "hklm",
+        "version": "24.08"
+       },
+       {
+        "install_date": "20240611",
+        "name": "Microsoft Visual C++ 2015-2022 Redistributable (x86) - 14.40.33810",
+        "publisher": "Microsoft Corporation",
+        "source": "hklm_wow6432",
+        "version": "14.40.33810.0"
+       },
+       {
+        "name": "Notepad++ (64-bit x64)",
+        "source": "hklm"
+       }
+      ],
+      "programs_truncated": false,
+      "updates": {
+       "qfe": [
+        "KB5034441"
+       ]
+      }
+     },
+     "seq": 7
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software program publisher of 129 bytes"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/sections/programs/1/install_date"
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000002",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "family": "windows"
+      },
+      "programs": [
+       {
+        "name": "7-Zip 24.08 (x64)",
+        "publisher": "Igor Pavlov",
+        "source": "hklm",
+        "version": "24.08"
+       },
+       {
+        "install_date": "2024-06-11",
+        "name": "Microsoft Visual C++ 2015-2022 Redistributable (x86) - 14.40.33810",
+        "publisher": "Microsoft Corporation",
+        "source": "hklm_wow6432",
+        "version": "14.40.33810.0"
+       },
+       {
+        "name": "Notepad++ (64-bit x64)",
+        "source": "hklm"
+       }
+      ],
+      "programs_truncated": false,
+      "updates": {
+       "qfe": [
+        "KB5034441"
+       ]
+      }
+     },
+     "seq": 7
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software program install_date with dashes"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/sections/programs/1/install_date"
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000002",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "family": "windows"
+      },
+      "programs": [
+       {
+        "name": "7-Zip 24.08 (x64)",
+        "publisher": "Igor Pavlov",
+        "source": "hklm",
+        "version": "24.08"
+       },
+       {
+        "install_date": 20240611,
+        "name": "Microsoft Visual C++ 2015-2022 Redistributable (x86) - 14.40.33810",
+        "publisher": "Microsoft Corporation",
+        "source": "hklm_wow6432",
+        "version": "14.40.33810.0"
+       },
+       {
+        "name": "Notepad++ (64-bit x64)",
+        "source": "hklm"
+       }
+      ],
+      "programs_truncated": false,
+      "updates": {
+       "qfe": [
+        "KB5034441"
+       ]
+      }
+     },
+     "seq": 7
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software program install_date as a number"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/sections/programs/0/source"
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000002",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "family": "windows"
+      },
+      "programs": [
+       {
+        "name": "7-Zip 24.08 (x64)",
+        "publisher": "Igor Pavlov",
+        "source": "hkcu",
+        "version": "24.08"
+       },
+       {
+        "install_date": "20240611",
+        "name": "Microsoft Visual C++ 2015-2022 Redistributable (x86) - 14.40.33810",
+        "publisher": "Microsoft Corporation",
+        "source": "hklm_wow6432",
+        "version": "14.40.33810.0"
+       },
+       {
+        "name": "Notepad++ (64-bit x64)",
+        "source": "hklm"
+       }
+      ],
+      "programs_truncated": false,
+      "updates": {
+       "qfe": [
+        "KB5034441"
+       ]
+      }
+     },
+     "seq": 7
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software program per-user source (not read)"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/sections/programs/0/source"
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000002",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "family": "windows"
+      },
+      "programs": [
+       {
+        "name": "7-Zip 24.08 (x64)",
+        "publisher": "Igor Pavlov",
+        "version": "24.08"
+       },
+       {
+        "install_date": "20240611",
+        "name": "Microsoft Visual C++ 2015-2022 Redistributable (x86) - 14.40.33810",
+        "publisher": "Microsoft Corporation",
+        "source": "hklm_wow6432",
+        "version": "14.40.33810.0"
+       },
+       {
+        "name": "Notepad++ (64-bit x64)",
+        "source": "hklm"
+       }
+      ],
+      "programs_truncated": false,
+      "updates": {
+       "qfe": [
+        "KB5034441"
+       ]
+      }
+     },
+     "seq": 7
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software program without source"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/sections/programs/0/key"
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000002",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "family": "windows"
+      },
+      "programs": [
+       {
+        "key": "7-Zip",
+        "name": "7-Zip 24.08 (x64)",
+        "publisher": "Igor Pavlov",
+        "source": "hklm",
+        "version": "24.08"
+       },
+       {
+        "install_date": "20240611",
+        "name": "Microsoft Visual C++ 2015-2022 Redistributable (x86) - 14.40.33810",
+        "publisher": "Microsoft Corporation",
+        "source": "hklm_wow6432",
+        "version": "14.40.33810.0"
+       },
+       {
+        "name": "Notepad++ (64-bit x64)",
+        "source": "hklm"
+       }
+      ],
+      "programs_truncated": false,
+      "updates": {
+       "qfe": [
+        "KB5034441"
+       ]
+      }
+     },
+     "seq": 7
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software program unknown member"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/sections/programs_truncated"
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000001",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "name": "Ubuntu",
+       "version": "24.04"
+      },
+      "programs_truncated": true,
+      "reboot_pending": {
+       "pending": false,
+       "sources": []
+      },
+      "repos": [
+       {
+        "age_s": 3600,
+        "class": "update",
+        "freshness_flags": [],
+        "id": "noble-updates",
+        "manager": "apt",
+        "revision": 1763446400,
+        "revision_source": "date",
+        "signed_metadata": true,
+        "url": "https://archive.ubuntu.com/ubuntu"
+       }
+      ],
+      "services": [
+       {
+        "name": "sshd.service",
+        "state": "running"
+       }
+      ],
+      "updates": {
+       "pending": []
+      }
+     },
+     "seq": 41
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software programs_truncated without programs"
+  },
+  {
+   "expect": {
+    "code": "E_SCHEMA",
+    "path": "/sections/programs_truncated"
+   },
+   "input": {
+    "payload": {
+     "boot": {
+      "id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+      "time": 1763400000
+     },
+     "collected_at": 1763450000,
+     "device_id": "0193f0a2-0000-7000-8000-000000000002",
+     "kind": "full",
+     "sections": {
+      "os": {
+       "family": "windows"
+      },
+      "programs": [
+       {
+        "name": "7-Zip 24.08 (x64)",
+        "publisher": "Igor Pavlov",
+        "source": "hklm",
+        "version": "24.08"
+       },
+       {
+        "install_date": "20240611",
+        "name": "Microsoft Visual C++ 2015-2022 Redistributable (x86) - 14.40.33810",
+        "publisher": "Microsoft Corporation",
+        "source": "hklm_wow6432",
+        "version": "14.40.33810.0"
+       },
+       {
+        "name": "Notepad++ (64-bit x64)",
+        "source": "hklm"
+       }
+      ],
+      "programs_truncated": 0,
+      "updates": {
+       "qfe": [
+        "KB5034441"
+       ]
+      }
+     },
+     "seq": 7
+    },
+    "type": "INVENTORY"
+   },
+   "name": "software programs_truncated as a number"
   },
   {
    "expect": {

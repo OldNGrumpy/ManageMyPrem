@@ -614,14 +614,28 @@ REPO = Obj({"id": req(NAME), "manager": req(Str(enum=["apt", "dnf", "zypper"])),
             "revision": req(NONNEG), "revision_source": req(Str(enum=["revision", "timestamp", "date"])),
             "signed_metadata": req(Bool()), "class": req(Str(enum=["update", "static", "unknown"])),
             "age_s": req(NONNEG), "freshness_flags": opt(Arr(NAME))})                             # N67
+# Installed software (patch status, step 4): optional lists, so inventories of older clients (neither) stay valid; each
+# cut at its cap (or below, to keep the envelope within 8 MiB) with <list>_truncated, which is only allowed next to it.
+SW_MAX_PACKAGES, SW_MAX_PROGRAMS = 10000, 5000
+SW_TEXT = lambda n: Str(r"[^\x00-\x1f\x7f]+", maxbytes=n)                              # no control characters
+SW_PACKAGE = Obj({"name": req(Str(r"[A-Za-z0-9][A-Za-z0-9+._~^-]{0,127}")),       # dpkg, rpm (upper case)
+                  "version": req(Str(r"[A-Za-z0-9+._:~^-]{1,128}")),               # [epoch:]version[-revision]
+                  "arch": req(Str(r"[A-Za-z0-9_-]{1,32}"))})
+SW_PROGRAM = Obj({"name": req(SW_TEXT(256)), "version": opt(SW_TEXT(64)), "publisher": opt(SW_TEXT(128)),
+                  "install_date": opt(Str(r"[0-9]{8}")),                            # YYYYMMDD as the registry holds it
+                  "source": req(Str(enum=["hklm", "hklm_wow6432"]))})               # native view / WOW6432Node
+with_list = lambda l: when(lambda o: l in o, OPT)
 INVENTORY = Obj({
     "device_id": req(UUID), "seq": req(POS), "kind": req(Str(enum=["full", "delta"])),
     "base_seq": (when(lambda o: o.get("kind") == "delta"), POS),
     "collected_at": req(TIME), "boot": req(BOOT),
-    "sections": req(Obj({"os": opt(AnyObj()), "packages": opt(Arr(Any())), "updates": opt(AnyObj()),
+    "sections": req(Obj({"os": opt(AnyObj()), "updates": opt(AnyObj()),
                          "reboot_pending": opt(Obj({"pending": req(Bool()), "sources": req(Arr(NAME))})),
-                         "update_source": opt(AnyObj()), "repos": opt(Arr(REPO)),
-                         "programs": opt(Arr(Any())), "services": opt(Arr(Any()))})),            # N67
+                         "update_source": opt(AnyObj()), "repos": opt(Arr(REPO)), "services": opt(Arr(Any())),   # N67
+                         "packages": opt(Arr(SW_PACKAGE, maxn=SW_MAX_PACKAGES)),
+                         "packages_truncated": (with_list("packages"), Bool()),
+                         "programs": opt(Arr(SW_PROGRAM, maxn=SW_MAX_PROGRAMS)),
+                         "programs_truncated": (with_list("programs"), Bool())})),
 }, [lambda o, p: None if o["kind"] != "delta" or o["base_seq"] < o["seq"] else p + "/base_seq"])
 LOGBATCH = Obj({
     "device_id": req(UUID), "seq": req(POS), "filter_set": req(DIGEST),

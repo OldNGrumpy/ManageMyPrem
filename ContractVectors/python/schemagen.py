@@ -192,7 +192,9 @@ RESULT_FAILED = dict(RESULT_QUEUED, state="failed", started_boot=BOOT, exit_code
 RESULT_REFUSED = dict(RESULT_QUEUED, state="refused", refusal_code="E_SIG_JOB")
 
 INV_FULL = {"device_id": U(1), "seq": 41, "kind": "full", "collected_at": T0, "boot": BOOT,
-            "sections": {"os": {"name": "Ubuntu", "version": "24.04"}, "packages": [["bash", "5.2", "amd64"]],
+            "sections": {"os": {"name": "Ubuntu", "version": "24.04"},
+                         "packages": [{"name": "bash", "version": "5.2.21-2ubuntu4", "arch": "amd64"},
+                                      {"name": "tzdata", "version": "2024a-3ubuntu1.1", "arch": "all"}], "packages_truncated": False,
                          "updates": {"pending": []}, "reboot_pending": {"pending": False, "sources": []},
                          "repos": [{"id": "noble-updates", "manager": "apt", "url": "https://archive.ubuntu.com/ubuntu",
                                     "revision": T0 - 3600, "revision_source": "date", "signed_metadata": True, "class": "update",
@@ -621,6 +623,68 @@ ok("INVENTORY repo without freshness_flags (Client 8.1 doesn't list it, N67)", "
 bad("INVENTORY reboot_pending.pending as a string", "INVENTORY", mut(INV_DELTA, "/sections/reboot_pending/pending", "yes"),
     "/sections/reboot_pending/pending")
 bad("INVENTORY missing collected_at", "INVENTORY", mut(INV_FULL, "/collected_at"), "/collected_at")
+# installed software (patch status, step 4): packages (Linux) and programs (Windows), optional, with <list>_truncated
+INV_NOSW = muts(INV_FULL, ("/sections/packages", DEL), ("/sections/packages_truncated", DEL))
+RPM_PKG = {"name": "NetworkManager", "version": "1:1.46.0-26.el9_4", "arch": "x86_64"}
+INV_WIN = {"device_id": U(2), "seq": 7, "kind": "full", "collected_at": T0, "boot": BOOT,
+           "sections": {"os": {"family": "windows"}, "updates": {"qfe": ["KB5034441"]},
+                        "programs": [{"name": "7-Zip 24.08 (x64)", "version": "24.08", "publisher": "Igor Pavlov", "source": "hklm"},
+                                     {"name": "Microsoft Visual C++ 2015-2022 Redistributable (x86) - 14.40.33810",
+                                      "version": "14.40.33810.0", "publisher": "Microsoft Corporation", "install_date": "20240611",
+                                      "source": "hklm_wow6432"},
+                                     {"name": "Notepad++ (64-bit x64)", "source": "hklm"}],
+                        "programs_truncated": False}}
+ok("software INVENTORY without packages or programs (a client older than them)", "INVENTORY", INV_NOSW)
+ok("software packages without packages_truncated", "INVENTORY", mut(INV_FULL, "/sections/packages_truncated"))
+ok("software packages cut, truncated", "INVENTORY", mut(INV_FULL, "/sections/packages_truncated", True))
+ok("software empty packages list", "INVENTORY", mut(INV_FULL, "/sections/packages", []))
+ok("software rpm package with epoch and an upper-case name", "INVENTORY", mut(INV_FULL, "/sections/packages/0", RPM_PKG))
+ok("software same name in two architectures", "INVENTORY",
+   mut(INV_FULL, "/sections/packages/1", {"name": "bash", "version": "5.2.21-2ubuntu4", "arch": "i386"}))
+bad("software package as an array (the earlier free-form shape)", "INVENTORY", mut(INV_FULL, "/sections/packages/0", ["bash", "5.2", "amd64"]),
+    "/sections/packages/0")
+bad("software package without arch", "INVENTORY", mut(INV_FULL, "/sections/packages/0/arch"), "/sections/packages/0/arch")
+bad("software package without version", "INVENTORY", mut(INV_FULL, "/sections/packages/1/version"), "/sections/packages/1/version")
+bad("software package unknown member", "INVENTORY", mut(INV_FULL, "/sections/packages/0/status", "installed"), "/sections/packages/0/status")
+bad("software package name with a space", "INVENTORY", mut(INV_FULL, "/sections/packages/0/name", "bash completion"), "/sections/packages/0/name")
+bad("software package name starting with a dash", "INVENTORY", mut(INV_FULL, "/sections/packages/0/name", "-bash"), "/sections/packages/0/name")
+bad("software package name of 129 characters", "INVENTORY", mut(INV_FULL, "/sections/packages/0/name", "a" * 129), "/sections/packages/0/name")
+ok("software package name of 128 characters", "INVENTORY", mut(INV_FULL, "/sections/packages/0/name", "a" * 128))
+bad("software package empty version", "INVENTORY", mut(INV_FULL, "/sections/packages/0/version", ""), "/sections/packages/0/version")
+bad("software package version of 129 characters", "INVENTORY", mut(INV_FULL, "/sections/packages/0/version", "1" * 129),
+    "/sections/packages/0/version")
+bad("software package arch (none) as rpm prints it", "INVENTORY", mut(INV_FULL, "/sections/packages/0/arch", "(none)"), "/sections/packages/0/arch")
+bad("software package arch of 33 characters", "INVENTORY", mut(INV_FULL, "/sections/packages/0/arch", "a" * 33), "/sections/packages/0/arch")
+bad("software packages_truncated without packages", "INVENTORY", mut(INV_NOSW, "/sections/packages_truncated", False),
+    "/sections/packages_truncated")
+bad("software packages_truncated as a string", "INVENTORY", mut(INV_FULL, "/sections/packages_truncated", "no"), "/sections/packages_truncated")
+bad("software packages not a list", "INVENTORY", mut(INV_FULL, "/sections/packages", {"bash": "5.2"}), "/sections/packages")
+ok("software Windows programs", "INVENTORY", INV_WIN)
+ok("software programs cut, truncated", "INVENTORY", mut(INV_WIN, "/sections/programs_truncated", True))
+ok("software program name of 256 bytes (64 four-byte code points)", "INVENTORY", mut(INV_WIN, "/sections/programs/2/name", "\U0001F600" * 64))
+ok("software program texts with quotes, backslashes and non-ASCII", "INVENTORY",
+   mut(INV_WIN, "/sections/programs/0", {"name": "\"Tool\" \\ Verktyg \u00e5\u00e4\u00f6", "version": "1.0 (build 7)",
+                                         "publisher": "F\u00f6retaget AB", "source": "hklm"}))
+bad("software program name of 257 bytes", "INVENTORY", mut(INV_WIN, "/sections/programs/2/name", "\U0001F600" * 64 + "a"), "/sections/programs/2/name")
+bad("software program empty name", "INVENTORY", mut(INV_WIN, "/sections/programs/0/name", ""), "/sections/programs/0/name")
+bad("software program without name", "INVENTORY", mut(INV_WIN, "/sections/programs/0/name"), "/sections/programs/0/name")
+bad("software program name with a tab", "INVENTORY", mut(INV_WIN, "/sections/programs/0/name", "7-Zip\t24.08"), "/sections/programs/0/name")
+bad("software program name with DEL", "INVENTORY", mut(INV_WIN, "/sections/programs/0/name", "7-Zip\x7f"), "/sections/programs/0/name")
+bad("software program version of 65 bytes", "INVENTORY", mut(INV_WIN, "/sections/programs/0/version", "1" * 65), "/sections/programs/0/version")
+ok("software program version of 64 bytes", "INVENTORY", mut(INV_WIN, "/sections/programs/0/version", "1" * 64))
+bad("software program empty version", "INVENTORY", mut(INV_WIN, "/sections/programs/0/version", ""), "/sections/programs/0/version")
+bad("software program publisher of 129 bytes", "INVENTORY", mut(INV_WIN, "/sections/programs/0/publisher", "\u00e9" * 64 + "a"),
+    "/sections/programs/0/publisher")
+bad("software program install_date with dashes", "INVENTORY", mut(INV_WIN, "/sections/programs/1/install_date", "2024-06-11"),
+    "/sections/programs/1/install_date")
+bad("software program install_date as a number", "INVENTORY", mut(INV_WIN, "/sections/programs/1/install_date", 20240611),
+    "/sections/programs/1/install_date")
+bad("software program per-user source (not read)", "INVENTORY", mut(INV_WIN, "/sections/programs/0/source", "hkcu"), "/sections/programs/0/source")
+bad("software program without source", "INVENTORY", mut(INV_WIN, "/sections/programs/0/source"), "/sections/programs/0/source")
+bad("software program unknown member", "INVENTORY", mut(INV_WIN, "/sections/programs/0/key", "7-Zip"), "/sections/programs/0/key")
+bad("software programs_truncated without programs", "INVENTORY", mut(INV_NOSW, "/sections/programs_truncated", True),
+    "/sections/programs_truncated")
+bad("software programs_truncated as a number", "INVENTORY", mut(INV_WIN, "/sections/programs_truncated", 0), "/sections/programs_truncated")
 ok("LOGBATCH valid", "LOGBATCH", LOGBATCH)
 bad("LOGBATCH missing dropped_count", "LOGBATCH", mut(LOGBATCH, "/dropped_count"), "/dropped_count")
 bad("LOGBATCH level as a journald number (N68: names)", "LOGBATCH", mut(LOGBATCH, "/entries/0/level", 4), "/entries/0/level")
@@ -1128,6 +1192,17 @@ _PL_WORST = {"manager": "zypper", "updates": [{"name": _PN, "from": _PV, "to": _
              "learned_hosts": ["https://" + "a" * 253] * 128, "reason": "dpkg_interrupted", "counts": {"other": 10000, "security": 10000}}
 assert schemas.validate("structured/pkg.list_updates", {k: v for k, v in _PL_WORST.items() if k != "reason"}) == {"code": "", "path": ""}
 assert ref.jcs_len(_PL_WORST) <= 256 * 1024, ref.jcs_len(_PL_WORST)
+# installed software: list caps (too large for vectors) and the worst cases against the 8 MiB INVENTORY envelope (base64)
+_SWP = {"name": "a" * 128, "version": "1" * 128, "arch": "a" * 32}
+_SWW = {"name": "\"" * 256, "version": "\"" * 64, "publisher": "\"" * 128, "install_date": "20240101", "source": "hklm_wow6432"}
+for _l, _item, _cap in (("packages", _SWP, schemas.SW_MAX_PACKAGES), ("programs", _SWW, schemas.SW_MAX_PROGRAMS)):
+    _inv = mut(INV_NOSW, "/sections/" + _l, [_item] * _cap)
+    _inv["sections"][_l + "_truncated"] = True
+    assert schemas.validate("INVENTORY", _inv) == {"code": "", "path": ""}, _l
+    assert (ref.jcs_len(_inv) + 2) // 3 * 4 < 8 << 20, (_l, ref.jcs_len(_inv))
+    print("software worst case: %s at the cap, %d JCS bytes, %d as base64" % (_l, ref.jcs_len(_inv), (ref.jcs_len(_inv) + 2) // 3 * 4))
+    _inv["sections"][_l].append(_item)
+    assert schemas.validate("INVENTORY", _inv) == {"code": "E_SCHEMA", "path": "/sections/" + _l}
 _PU_WORST = {"manager": "zypper", "scope": "packages", "installed": [{"name": _PN, "from": _PV, "to": _PV}] * 250,
              "failed": [{"name": _PN, "from": _PV, "to": _PV}] * 250, "truncated": True, "reboot_required": True,
              "audit": {"interrupted": True, "repaired": True}, "repos_refused": [{"id": "\u00e5" * 128, "reason": "valid_until_off"}] * 100,

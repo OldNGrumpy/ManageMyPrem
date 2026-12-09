@@ -124,3 +124,42 @@ func TestWUAScanWorstCase(t *testing.T) {
 		t.Fatalf("worst case is %d JCS bytes (%v)", len(c), err)
 	}
 }
+
+// Installed software (software.go): each list at its cap with its worst-case members fits the 8 MiB INVENTORY
+// envelope as base64 (programs: texts of quotes, each escaped to two bytes), and one item more is refused.
+func TestInventorySoftwareWorstCase(t *testing.T) {
+	pkg := map[string]any{"name": strings.Repeat("a", 128), "version": strings.Repeat("1", 128), "arch": strings.Repeat("a", 32)}
+	prog := map[string]any{"name": strings.Repeat(`"`, SoftwareNameBytes), "version": strings.Repeat(`"`, SoftwareVersionBytes),
+		"publisher": strings.Repeat(`"`, SoftwarePubBytes), "install_date": "20240101", "source": "hklm_wow6432"}
+	for _, c := range []struct {
+		list string
+		item map[string]any
+		cap  int
+		want int
+	}{{"packages", pkg, SoftwareMaxPackages, 3230605}, {"programs", prog, SoftwareMaxPrograms, 4930605}} {
+		items := make([]any, c.cap)
+		for i := range items {
+			items[i] = c.item
+		}
+		inv := map[string]any{"device_id": "01928f3e-0000-7000-8000-000000000001", "seq": int64(41), "kind": "full",
+			"collected_at": int64(1763450000), "boot": map[string]any{"id": "6f1c2d9e-8a7b-4c3d-9e2f-1a2b3c4d5e6f", "time": int64(1763400000)},
+			"sections": map[string]any{"os": map[string]any{"name": "Ubuntu", "version": "24.04"}, "updates": map[string]any{"pending": []any{}},
+				"reboot_pending": map[string]any{"pending": false, "sources": []any{}},
+				"repos": []any{map[string]any{"id": "noble-updates", "manager": "apt", "url": "https://archive.ubuntu.com/ubuntu",
+					"revision": int64(1763446400), "revision_source": "date", "signed_metadata": true, "class": "update", "age_s": int64(3600),
+					"freshness_flags": []any{}}},
+				"services": []any{map[string]any{"name": "sshd.service", "state": "running"}},
+				c.list: items, c.list + "_truncated": true}}
+		if code, path := ValidateValue("INVENTORY", inv); code != refusal.OK {
+			t.Fatalf("%s worst case refused at %q", c.list, path)
+		}
+		b, err := canon.Canonical(inv)
+		if err != nil || len(b) != c.want || (len(b)+2)/3*4 >= 8<<20 {
+			t.Fatalf("%s worst case is %d JCS bytes (%v)", c.list, len(b), err)
+		}
+		inv["sections"].(map[string]any)[c.list] = append(items, c.item)
+		if code, path := ValidateValue("INVENTORY", inv); code != refusal.Schema || path != "/sections/"+c.list {
+			t.Fatalf("%s over the cap: %s %q", c.list, code, path)
+		}
+	}
+}
