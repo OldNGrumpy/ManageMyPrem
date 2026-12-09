@@ -1,6 +1,6 @@
 # Patch status: missing updates and what is installed
 
-Steps 1 and 2 of the patch status plan: the server keeps, per device, what its newest scan reported missing and what its inventories say is installed, with history. This page describes the data layer (package `mmp-server/internal/patchstate`, migration 0023). The GUI on top of it is described at the end.
+Steps 1 and 2 of the patch status plan: the server keeps, per device, what its newest scan reported missing and what its inventories say is installed, with history. This page describes the data layer (package `mmp-server/internal/patchstate`, migration 0023). The GUI on top of it is described further down. Installed packages and programs (step 4, package `mmp-server/internal/software`, migration 0026) have their own section, "Installed software".
 
 ## Where the data comes from
 
@@ -11,7 +11,7 @@ Only objects the server has already verified against the device's executor key a
 | RESULT of `wua.scan` / `pkg.list_updates` | state `finished` and `structured_valid` true | `device_scan`, `device_missing`, `patch_daily` |
 | the same, `failed`, `interrupted` or `refused`, or `finished` without valid structured | always | `device_scan.last_failed_at`, `last_failure` only |
 | RESULT of `wua.install` / `pkg.upgrade` | `finished` and `structured_valid` true | `device_scan.changed_since`; for `wua.install` the KBs reported `installed` (`kb_installs`) |
-| INVENTORY | accepted (full, or delta merged onto the stored sections) | `device_os`, `device_os_history`, `device_kbs` |
+| INVENTORY | accepted (full, or delta merged onto the stored sections) | `device_os`, `device_os_history`, `device_kbs`; `packages`/`programs` feed the installed software (see "Installed software") |
 | RESULT of `wua.install` / `pkg.upgrade` (`finished`, `failed`, `interrupted`) or `system.reboot` (`finished`, list stale) | option `scan_after_install` on | `scan_followups` (see "Scan after install") |
 
 The task action of a result is taken from the job's stored TASK (`catalog_items`), never from the result. Expired and cancelled jobs never ran a scan and change nothing.
@@ -115,6 +115,73 @@ The former counters (approvals, enrollments, open alerts, rollouts, devices per 
 | `missing_critical` | critical | the device's status is missing critical (a scan that is too old counts as scan too old, not as missing critical) |
 
 The text names the host, the counts and the time of the newest scan (UTC), for example "WIN11-HOST: 9 critical security and 200 security updates missing (214 in all); last scan 2026-12-08 07:20 UTC"; it is shown in the Details column of the Alerts page and the numbers are in the alert's data. A device has at most one alert of a kind that isn't resolved, so nothing is raised again on later checks, and an acknowledged alert still counts. When the device leaves the status (or is no longer active) the alert is set to resolved; when it enters the status again a new alert is raised. `object_ref` is `device:<id>@<unix time of the raise>` so that the unique key `(kind, object_ref)` allows a new alert per episode. No migration or new grant is needed: the run-time account already inserts alerts and changes their `state`. Alerts are stored and shown only; nothing is sent.
+
+## Installed software
+
+Step 4 of the patch status plan, the data side: which packages (Linux) and programs (Windows) each device has, since when, and what changed. Package `mmp-server/internal/software`, migration 0026. There is no GUI for it yet; the read functions below are what it will use.
+
+### What the client sends
+
+The installed software travels in the signed INVENTORY the executor already sends (every `collectors.inventory` interval, 6 hours by default; at the first start in a new boot; 30 seconds after a finished `wua.install`). There is no separate task.
+
+| Section | Item | Cap | Source |
+|---|---|---|---|
+| `packages` (Linux) | `{name, version, arch}`, all required. name `[A-Za-z0-9][A-Za-z0-9+._~^-]{0,127}`, version `[A-Za-z0-9+._:~^-]{1,128}`, arch `[A-Za-z0-9_-]{1,32}` | 10,000 | `dpkg-query -W` (status `… installed`) on a dpkg system, else `rpm -qa`: version `[epoch:]version-release` (epoch left out when 0 or none), `gpg-pubkey` skipped, arch `(none)` sent as `none` |
+| `programs` (Windows) | `{name, version?, publisher?, install_date?, source}`: texts without control characters, at most 256, 64 and 128 UTF-8 bytes; `install_date` `YYYYMMDD`; `source` `hklm` or `hklm_wow6432` | 5,000 | `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall` in the native view (`hklm`) and the 32-bit view, its WOW6432Node twin (`hklm_wow6432`); as Programs and Features: no entry without DisplayName, with `SystemComponent` = 1, or with `ParentKeyName` (an update of another entry) |
+
+- `packages_truncated` / `programs_truncated` (booleans) go with their list and are only allowed next to it. True when the list was cut: at the cap, or below it by the client so that the signed INVENTORY stays within its 8 MiB envelope limit (the list is halved until it fits).
+- Both sections are optional (`mmp-common/schema/software.go`, vectors in `ContractVectors`), so inventories of older clients, which send neither, stay valid. A list the client couldn't read, or one that came back empty, is left out rather than sent empty.
+- Per-user installs (HKCU, `HKU\<sid>`) aren't read: the executor runs as LocalSystem. Neither are Store (AppX) apps.
+- The client drops entries the schema wouldn't accept (a log line counts them), cleans program texts (control characters to spaces, trimmed, cut on a code point), keeps one entry per (name, source, version) or exact package, sorts (name, then arch or source, then version) and caps.
+- The package query runs directly as a child process: no shell and no `systemd-run`, so the `${…}` format of `dpkg-query` needs no `$` escaping.
+- **Upgrade order:** a server older than this change refuses an INVENTORY with `packages_truncated` or `programs_truncated` (unknown member). Update the server before the clients.
+
+Size: a signed INVENTORY with 2,500 realistic packages is about 270 KB (3.2 % of the 8 MiB limit; `TestSoftwareInventorySize`). The worst cases at the caps are 3.2 MB (packages) and 4.9 MB (programs, every text of quote characters, each escaped to two bytes; 6.6 MB as base64), both under the limit.
+
+### What is stored
+
+- **`device_software`**: one row per (device, kind, name, arch, version) the device has had. kind is `pkg` or `program`; arch is the package architecture, or for a program its source. Installed now means `removed_at` NULL. `first_seen_at` is when the device first had the (name, arch) in any version: it is carried to the rows of later versions and kept across a removal and reinstall. `version_since` is when this version was (last) installed; `removed_at` when a later inventory no longer listed it, because another version replaced it or the software was removed. `baseline` marks rows of the device's first list. Programs also keep publisher and install date (updated in place, no history).
+- **`device_software_state`**: per device and kind, the inventory last processed (seq, `seen_at` = its `collected_at`), `baseline_at`, whether that list was cut, and how many items it had.
+- **`software_changes`** (append-only): one row per change, `installed` (to), `removed` (from), `upgraded`, `downgraded` or `changed` (from and to), with `seen_at` (the inventory that showed it), `prev_seen_at` (the one before) and the inventory seq. The change happened between the two.
+- **`software_jobs`** (append-only): every finished `pkg.upgrade` (kind pkg) and `wua.install` (kind program), with the RESULT's `finished_at`, written in the RESULT's intake transaction.
+
+### History rules
+
+- **Baseline:** a device's first list of a kind writes rows with `baseline` = 1 and `first_seen_at` = that inventory's time, and **no** change rows. What was installed before MMP saw the device isn't reported as installed.
+- After that, each list is compared with the stored rows per (name, arch). One version before and one after: `upgraded`, `downgraded` or `changed` (the versions compare equal, for example `1.01` and `1.1`), by `software.Compare`, dpkg's ordering (epoch, upstream, revision; `~` sorts first, digit runs as numbers). It is also used for rpm versions and dotted Windows versions. Otherwise each new version is `installed` and each version no longer listed is `removed`, so a new kernel next to old ones (rpm keeps several) is one `installed` and, when the oldest goes, one `removed`.
+- A version the device had before comes back on its old row (reinstall, or a downgrade to it): `first_seen_at` is kept and `version_since` is the new time.
+- The same name in two architectures (`libc6` amd64 and i386) or both registry views (a 32-bit and a 64-bit Visual C++ runtime) are separate entries.
+- An inventory without the section (an older client, or a list the client couldn't read) changes nothing. Neither does one whose seq isn't above the one processed; a delta INVENTORY is merged onto the stored sections first, so a delta without the section changes nothing either.
+- A cut list (`_truncated` true) adds and changes entries but never marks anything removed (what is missing may only have been cut).
+- **Likely by:** a change is linked to the newest finished job of its device and kind (`pkg.upgrade` for packages, `wua.install` for programs) whose `finished_at` lies in (`prev_seen_at`, `seen_at`]. It is worked out when read, so it doesn't matter whether the RESULT or the INVENTORY arrives first. "Likely" because MMP only knows that the job ran in between, not what it changed: the OS, another tool or a user may have made the change.
+
+Both times come from the device's clock (`collected_at`, `finished_at`), so they compare with each other without clock drift between device and server.
+
+### Backfill
+
+At start the worker runs `software.Backfill` once, after the patch status backfill, and logs `installed software backfill: N inventories, M jobs`. A device whose stored inventory has `packages` or `programs` but no `device_software_state` row gets its baseline from it. Every finished `pkg.upgrade` / `wua.install` RESULT missing from `software_jobs` is added. Both replay the intake functions, so a second run changes nothing. Old inventories aren't kept, so history starts at the backfilled inventory.
+
+### Read functions (for the GUI)
+
+All in `mmp-server/internal/software/read.go`. Each is a fixed number of indexed queries, with no query per row. Only active devices are read, except by `Device` and `History`, which read the device asked for in any state. Names, versions and publishers are device-reported text: escape them.
+
+| Function | Returns |
+|---|---|
+| `Fleet(ctx, q, FleetFilter{Kind, Search}) ([]Title, error)` | each (kind, name) installed on any active device: device count, versions with device counts (newest first), a publisher, earliest first seen; pkg first, then by name. `Search` is a case-insensitive substring. |
+| `Devices(ctx, q, kind, name) ([]Install, error)` | the active devices that have it, one row per installed arch and version, by hostname. |
+| `Device(ctx, q, deviceID) (*DeviceSoftware, error)` | one device: its list states (`Lists`: kind, seen, baseline time, truncated, items; empty for an older client) and installed `Items`; `ErrNotFound` for an unknown device. |
+| `History(ctx, q, deviceID, limit, before) ([]Change, error)` | one device's changes, newest first; `before` = an ID for paging. |
+| `TitleHistory(ctx, q, kind, name, limit) ([]Change, error)` | one title's changes across the active devices, newest first. |
+| `Recent(ctx, q, since, limit) ([]Change, error)` | changes seen at or after `since` (Unix seconds) on the active devices, newest first. |
+
+`limit` ≤ 0 means 200, and it is capped at 1,000. A `Change` carries `LikelyJob` and `LikelyAction` ("" when no job is in the window).
+
+### Limits and what is not done
+
+- No retention: device rows (removed ones included) and change rows are kept. A device that upgrades often accumulates one removed row per replaced version. Retention is to be decided.
+- No alerts and nothing on the Overview yet.
+- Install date and publisher changes have no history.
+- The run-time account gets INSERT on all four tables, UPDATE only on `device_software` (`removed_at`, `version_since`, `publisher`, `install_date`) and `device_software_state` (`inventory_seq`, `seen_at`, `baseline_at`, `truncated`, `items`), and no DELETE.
 
 ## needrestart and package jobs
 

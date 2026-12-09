@@ -16,6 +16,7 @@ import (
 	"mmp/common/refusal"
 	"mmp/server/internal/db"
 	"mmp/server/internal/patchstate"
+	"mmp/server/internal/software"
 )
 
 // Health handles POST /v1/health (5.6, R164), the slice-4 minimum the rollout gate needs: each sample is verified
@@ -144,8 +145,12 @@ func (in *Ingester) Inventory(ctx context.Context, deviceID string, raw []byte) 
 		if _, err := tx.ExecContext(ctx, "UPDATE devices SET seq_inventory = ? WHERE device_id = ?", inv.Seq, deviceID); err != nil {
 			return err
 		}
-		// Patch status (docs/patch-status.md): OS, restart pending and KBs from the merged sections, in this transaction.
-		return patchstate.Inventory(ctx, tx, deviceID, inv.Seq, inv.CollectedAt, sb)
+		// Patch status (docs/patch-status.md): OS, restart pending and KBs from the merged sections, in this transaction;
+		// then the installed software and its history.
+		if err := patchstate.Inventory(ctx, tx, deviceID, inv.Seq, inv.CollectedAt, sb); err != nil {
+			return err
+		}
+		return software.Inventory(ctx, tx, deviceID, inv.Seq, inv.CollectedAt, sb)
 	})
 	if err != nil {
 		return 0, err

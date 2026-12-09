@@ -36,6 +36,7 @@ import (
 	"mmp/server/internal/rollout"
 	"mmp/server/internal/scheduler"
 	"mmp/server/internal/settings"
+	"mmp/server/internal/software"
 )
 
 func main() {
@@ -141,6 +142,11 @@ func main() {
 					logger.Printf("patch status backfill: %v", err)
 				} else {
 					logger.Printf("patch status backfill: %s", st)
+				}
+				if st, err := software.Backfill(ctx, d); err != nil {
+					logger.Printf("installed software backfill: %v", err)
+				} else {
+					logger.Printf("installed software backfill: %s", st)
 				}
 			}
 			if time.Since(lastSettings) >= 30*time.Second {

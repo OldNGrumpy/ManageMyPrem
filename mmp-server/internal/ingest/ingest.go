@@ -29,6 +29,7 @@ import (
 	"mmp/server/internal/db"
 	"mmp/server/internal/jobs"
 	"mmp/server/internal/patchstate"
+	"mmp/server/internal/software"
 )
 
 // Ingester holds what ingestion needs.
@@ -221,6 +222,16 @@ func (in *Ingester) result(ctx context.Context, dev *db.Device, keys map[string]
 				return err
 			}
 			if err := patchstate.WantScan(ctx, tx, ps); err != nil {
+				return err
+			}
+		}
+		// Installed software (docs/patch-status.md): a finished job that changes software, for "likely by".
+		if task.Kind == "builtin" && software.JobKind(task.Action) != "" {
+			var fin int64
+			if r.FinishedAt != nil {
+				fin = *r.FinishedAt
+			}
+			if err := software.Result(ctx, tx, dev.ID, r.JobID, task.Action, r.State, fin, time.Now().Unix()); err != nil {
 				return err
 			}
 		}

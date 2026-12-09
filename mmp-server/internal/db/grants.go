@@ -63,6 +63,8 @@ var RunTime = []TableGrant{
 		"last_failed_job", "last_failure", "n_critical", "n_other", "n_security", "n_total", "received_at", "run_id", "scanned_at",
 		"security_known", "source", "source_endpoint", "truncated"}},
 	{Table: "device_settings", Insert: true},
+	{Table: "device_software", Insert: true, Update: []string{"install_date", "publisher", "removed_at", "version_since"}}, // removed rows stay (history)
+	{Table: "device_software_state", Insert: true, Update: []string{"baseline_at", "inventory_seq", "items", "seen_at", "truncated"}},
 	{Table: "device_tags", Insert: true, Delete: true},
 	{Table: "devices", Insert: true, Update: []string{"boot_changed_at", "boot_id", "classes", "client_version", "drift_s", "held",
 		"isolation_reasons", "key_storage", "last_seen_at", "log_retired_seq", "os_family", "protocol", "record_version", "seq_health",
@@ -109,6 +111,8 @@ var RunTime = []TableGrant{
 	{Table: "schema_version"},
 	{Table: "server_options", Insert: true, Update: []string{"name", "updated_at", "updated_by", "value"}}, // ON DUPLICATE KEY UPDATE, as patch_daily
 	{Table: "sessions", Insert: true, Delete: true, Update: []string{"last_seen_at"}},
+	{Table: "software_changes", Insert: true}, // append-only
+	{Table: "software_jobs", Insert: true},    // append-only
 	{Table: "standing_approvals", Insert: true, Update: []string{"activated_at", "approvers", "envelope", "revoked_at", "revoked_by", "state"}},
 	{Table: "status_reports", Insert: true},
 	{Table: "task_replacement_jobs", Insert: true},

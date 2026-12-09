@@ -135,6 +135,20 @@ func TestForbiddenWrites(t *testing.T) {
 	mustFail(t, app, "run time", "DROP TABLE sessions")
 	mustFail(t, app, "run time", "ALTER TABLE jobs ADD COLUMN x INT")
 	mustFail(t, app, "run time", "DROP TRIGGER audit_log_no_update")
+	// Installed software (migration 0026): history is append-only, current rows are never deleted or renamed.
+	mustWork(t, app, "run time", `INSERT INTO software_changes (device_id, kind, name, arch, change_kind, seen_at, prev_seen_at, inventory_seq)
+		VALUES ('d1', 'pkg', 'bash', 'amd64', 'installed', 2, 1, 2)`)
+	mustWork(t, app, "run time", `INSERT INTO device_software (device_id, kind, name, arch, version, first_seen_at, version_since, baseline)
+		VALUES ('d1', 'pkg', 'bash', 'amd64', '5.2-1', 1, 1, 1)`)
+	mustWork(t, app, "run time", "UPDATE device_software SET removed_at = 2 WHERE device_id = 'd1'")
+	mustFail(t, app, "run time", "UPDATE software_changes SET to_version = 'x'")
+	mustFail(t, app, "run time", "DELETE FROM software_changes")
+	mustFail(t, app, "run time", "UPDATE software_jobs SET finished_at = 0")
+	mustFail(t, app, "run time", "DELETE FROM software_jobs")
+	mustFail(t, app, "run time", "DELETE FROM device_software")
+	mustFail(t, app, "run time", "UPDATE device_software SET version = 'x'")
+	mustFail(t, app, "run time", "UPDATE device_software SET first_seen_at = 0")
+	mustFail(t, app, "run time", "DELETE FROM device_software_state")
 
 	// Retention: logs only.
 	mustWork(t, ret, "retention", "DELETE FROM log_entries WHERE device_id = 'none'")
