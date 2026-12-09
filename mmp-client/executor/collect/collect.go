@@ -3,7 +3,7 @@
 
 // Package collect is the executor's local health and inventory collectors (LLD Client 10.1, 8.1, 8.2), the slice-4
 // minimum the rollout gate needs (LLD Server 9.2): a HEALTH sample every 5 minutes and a full INVENTORY every 6 hours,
-// both right after the executor starts in a new boot (R165), and an INVENTORY after each finished wua.install so a
+// both right after the executor starts in a new boot (R165), and an INVENTORY after each finished wua.install or pkg.upgrade so a
 // "nothing to do" install of named KBs can be checked (N196). Each is signed with the executor key and put in the
 // outbox with its own seq (R164, D7). Each INVENTORY carries the installed software (packages on Linux, programs
 // on Windows; software.go). Inventory deltas, request_full_inventory, collector intervals from SETTINGS,
@@ -91,7 +91,7 @@ func (c *Collector) intervals() (time.Duration, time.Duration, []string) {
 	return h, i, svc
 }
 
-// InventoryNow asks for an INVENTORY soon (after a wua.install).
+// InventoryNow asks for an INVENTORY soon (after a wua.install or a pkg.upgrade).
 func (c *Collector) InventoryNow() {
 	select {
 	case c.inv <- struct{}{}:

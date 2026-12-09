@@ -129,7 +129,7 @@ func NewWithKey(stateDir string, key *sign.Key, tf *trust.File, runner run.Runne
 	x.Collect = &collect.Collector{Store: st, Key: key, Now: func() int64 { return x.Now() }, Boot: func() payload.Boot { return x.Boot() }, Log: logger,
 		LogReader: logs.Default()}
 	x.Jobs.AfterBuiltin = func(action string) {
-		if action == "wua.install" {
+		if action == "wua.install" || action == "pkg.upgrade" { // installed software is in the INVENTORY
 			x.Collect.InventoryNow()
 		}
 	}
