@@ -75,9 +75,9 @@ func (f *EgressFetcher) Fetch(ctx context.Context, jobID, raw, sum string, spec 
 	allow := append(append([]string{}, spec.Origins...), spec.RedirectOrigins...)
 	args := []string{"--unit", unit, "--wait", "--collect", "--quiet", "--property=IPAddressDeny=any", "--property=IPAddressAllow=localhost",
 		"--property=NoNewPrivileges=yes", "--property=PrivateTmp=yes", "--property=ProtectHome=yes", "--property=LimitCORE=0", f.Self, "fetch",
-		"--url", raw, "--out", part, "--proxy-file", creds, "--trust", f.TrustPath, "--max-bytes", fmt.Sprint(MaxArtifactBytes)}
+		"--url", unitArg(raw), "--out", part, "--proxy-file", creds, "--trust", f.TrustPath, "--max-bytes", fmt.Sprint(MaxArtifactBytes)}
 	for _, a := range allow {
-		args = append(args, "--allow", a)
+		args = append(args, "--allow", unitArg(a))
 	}
 	cctx, cancel := context.WithTimeout(ctx, time.Hour)
 	defer cancel()

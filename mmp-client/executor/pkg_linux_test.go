@@ -50,3 +50,14 @@ func TestPkgUnitArgsLocalStep(t *testing.T) {
 		t.Fatal("network step without LimitCORE=0")
 	}
 }
+
+// systemd expands $NAME and ${NAME} in a unit's command line: dpkg-query's format must reach it as "$$".
+func TestPkgUnitArgsEscapeDollar(t *testing.T) {
+	a := pkgUnitArgs("u", "/e", "/o", "/x", pkg.Step{Argv: []string{"dpkg-query", "-W", "-f=${Package} ${Version}\n"}})
+	if got := a[len(a)-1]; got != "-f=$${Package} $${Version}\n" {
+		t.Errorf("format = %q", got)
+	}
+	if a[len(a)-4] != "--" || a[len(a)-3] != "dpkg-query" {
+		t.Errorf("argv not after --: %q", a)
+	}
+}

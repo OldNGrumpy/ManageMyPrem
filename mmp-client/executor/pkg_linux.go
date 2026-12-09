@@ -164,8 +164,18 @@ func pkgUnitArgs(unit, envf, outf, errf string, st pkg.Step) []string {
 	for _, e := range st.Env {
 		args = append(args, "--setenv="+e)
 	}
-	return append(append(args, "--"), st.Argv...)
+	args = append(args, "--")
+	for _, a := range st.Argv {
+		args = append(args, unitArg(a))
+	}
+	return args
 }
+
+// unitArg escapes "$" for a command line systemd-run hands to PID 1: ExecStart expands $NAME and ${NAME} from the
+// unit's environment (systemd-run's default), so dpkg-query's -f=${Package} ${Version} became " " and every package
+// read back as not installed (an upgrade reported all its packages as failed). "$$" is a literal
+// "$" on every systemd version (--expand-environment=no needs 254 or newer).
+func unitArg(s string) string { return strings.ReplaceAll(s, "$", "$$") }
 
 func stepExit(res pkg.StepResult, err error) pkg.StepResult {
 	var ee *exec.ExitError
