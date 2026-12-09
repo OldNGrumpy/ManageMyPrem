@@ -342,7 +342,7 @@ func TestSoftwareRetentionOption(t *testing.T) {
 	if !strings.Contains(body, "Pruning is off: no retention account is configured") {
 		t.Error("no note that pruning is off")
 	}
-	p.g.SoftwarePruning = true
+	p.g.RetentionAccount = true
 	if _, body = admin.get("/groups"); strings.Contains(body, "Pruning is off") {
 		t.Error("the note stays with a retention account")
 	}
@@ -387,6 +387,75 @@ func TestSoftwareRetentionOption(t *testing.T) {
 	}
 	for _, d := range []string{"30", "3650"} {
 		if resp, _ := admin.post("/options/software-retention", form(d), nil, false); resp.StatusCode != 303 {
+			t.Errorf("days %s: %d", d, resp.StatusCode)
+		}
+	}
+}
+
+// The patch-status retention option on "Groups and settings": manage-devices only, days from 30 to 3650, audited, a note
+// while the worker has no retention account, and independent of the other options.
+func TestPatchRetentionOption(t *testing.T) {
+	p := newPatchWorld(t)
+	op, admin := p.signedIn(p.user("carol", "login", "operator")), p.signedIn(p.user("olle", "both", "admin"))
+	_, body := op.get("/groups")
+	if strings.Contains(body, `action="/options/patch-retention"`) || !strings.Contains(body, "patch-status history is kept for <strong>180 days</strong>") {
+		t.Error("the operator's Groups page")
+	}
+	_, body = admin.get("/groups")
+	if !strings.Contains(body, `action="/options/patch-retention"`) || !strings.Contains(body, `name="days" value="180" min="30" max="3650"`) {
+		t.Error("the admin's Groups page lacks the form or shows the wrong value")
+	}
+	if !strings.Contains(body, "Pruning is off: no retention account is configured") {
+		t.Error("no note that pruning is off")
+	}
+	p.g.RetentionAccount = true
+	if _, body = admin.get("/groups"); strings.Contains(body, "Pruning is off") {
+		t.Error("the note stays with a retention account")
+	}
+	form := func(days string) url.Values { return url.Values{"days": {days}} }
+	if resp, _ := op.post("/options/patch-retention", form("90"), nil, false); resp.StatusCode != 403 {
+		t.Errorf("operator sets the option: %d", resp.StatusCode)
+	}
+	if resp, _ := admin.post("/options/patch-retention", form("90"), nil, true); resp.StatusCode != 403 {
+		t.Errorf("without a CSRF token: %d", resp.StatusCode)
+	}
+	for _, d := range []string{"", "x", "29", "29.9", "3651", "-30", "0", "NaN"} {
+		if resp, _ := admin.post("/options/patch-retention", form(d), nil, false); resp.StatusCode != 400 {
+			t.Errorf("days %q: %d, want 400", d, resp.StatusCode)
+		}
+	}
+	if v, _ := patchstate.Retention(p.ctx, p.f.DB); v != patchstate.DefaultRetention {
+		t.Fatalf("a refused request changed the option to %d", v)
+	}
+	var n int
+	p.f.DB.QueryRow("SELECT COUNT(*) FROM audit_log WHERE action = 'option.set'").Scan(&n)
+	if n != 0 {
+		t.Fatalf("refused requests were audited: %d", n)
+	}
+	resp, _ := admin.post("/options/patch-retention", form("365"), nil, false)
+	if resp.StatusCode != 303 || !strings.HasPrefix(resp.Header.Get("Location"), "/groups?done=") {
+		t.Fatalf("a good value: %d %s", resp.StatusCode, resp.Header.Get("Location"))
+	}
+	if v, _ := patchstate.Retention(p.ctx, p.f.DB); v != 365*86400 {
+		t.Fatalf("option %d, want 365 days", v)
+	}
+	var data string
+	p.f.DB.QueryRow("SELECT data FROM audit_log WHERE action = 'option.set' AND actor LIKE 'user:%' AND object_ref = 'patch_retention_s'").Scan(&data)
+	if !strings.Contains(data, `"old": 15552000`) && !strings.Contains(data, `"old":15552000`) {
+		t.Errorf("audit data %q", data)
+	}
+	if _, body = admin.get("/groups"); !strings.Contains(body, `id="patch-retention-days" type="number" name="days" value="365"`) {
+		t.Error("the new value isn't shown")
+	}
+	// The other two options are untouched.
+	if v, _ := patchstate.Option(p.ctx, p.f.DB); v != patchstate.DefaultScanMaxAge {
+		t.Errorf("scan age changed: %d", v)
+	}
+	if v, _ := software.Retention(p.ctx, p.f.DB); v != software.DefaultRetention {
+		t.Errorf("software retention changed: %d", v)
+	}
+	for _, d := range []string{"30", "3650"} {
+		if resp, _ := admin.post("/options/patch-retention", form(d), nil, false); resp.StatusCode != 303 {
 			t.Errorf("days %s: %d", d, resp.StatusCode)
 		}
 	}

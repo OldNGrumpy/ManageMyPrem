@@ -28,7 +28,18 @@ const (
 	// after a restart that completes one) on the device (followup.go). Stored as "1" / "0"; default on.
 	OptScanAfterInstall     = "scan_after_install"
 	DefaultScanAfterInstall = true
+
+	// OptRetention is "keep the patch-status history for": seconds. Daily counts, OS changes, removed KBs, the install
+	// records they cite and closed scan follow-ups older than this are removed by Prune (retention.go); the current
+	// state never is. Default 180 days.
+	OptRetention     = "patch_retention_s"
+	DefaultRetention = 180 * 86400  // 180 days
+	MinRetention     = 30 * 86400   // 30 days (the Overview chart needs 14)
+	MaxRetention     = 3650 * 86400 // 10 years
 )
+
+// ErrRetentionRange is a value outside MinRetention..MaxRetention.
+var ErrRetentionRange = fmt.Errorf("patchstate: %s must be %d..%d seconds", OptRetention, MinRetention, MaxRetention)
 
 // ErrOptionRange is a value outside MinScanMaxAge..MaxScanMaxAge.
 var ErrOptionRange = fmt.Errorf("patchstate: %s must be %d..%d seconds", OptScanMaxAge, MinScanMaxAge, MaxScanMaxAge)
@@ -114,4 +125,30 @@ func SetScanAfterInstall(ctx context.Context, d *sql.DB, actor string, on bool) 
 	}
 	return setOption(ctx, d, actor, OptScanAfterInstall, v, on,
 		func(q db.Querier) (any, error) { return ScanAfterInstall(ctx, q) })
+}
+
+// Retention returns patch_retention_s: the stored value, or the default.
+func Retention(ctx context.Context, q db.Querier) (int64, error) {
+	v, ok, err := option(ctx, q, OptRetention)
+	if err != nil {
+		return 0, err
+	}
+	if !ok {
+		return DefaultRetention, nil
+	}
+	n, err := strconv.ParseInt(v, 10, 64)
+	if err != nil || n < MinRetention || n > MaxRetention {
+		return DefaultRetention, nil
+	}
+	return n, nil
+}
+
+// SetRetention stores patch_retention_s after validation and appends an option.set audit row (old and new value) in
+// the same transaction.
+func SetRetention(ctx context.Context, d *sql.DB, actor string, seconds int64) error {
+	if seconds < MinRetention || seconds > MaxRetention {
+		return ErrRetentionRange
+	}
+	return setOption(ctx, d, actor, OptRetention, strconv.FormatInt(seconds, 10), seconds,
+		func(q db.Querier) (any, error) { return Retention(ctx, q) })
 }

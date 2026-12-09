@@ -172,6 +172,19 @@ func TestForbiddenWrites(t *testing.T) {
 	mustFail(t, ret, "retention", "UPDATE software_changes SET seen_at = 0")
 	mustFail(t, ret, "retention", "INSERT INTO software_jobs (job_id, device_id, kind, action, finished_at) VALUES ('x', 'd', 'pkg', 'a', 1)")
 	mustFail(t, ret, "retention", "DELETE FROM server_options")
+	// Patch-status history: deletable by the retention account only; the current-state tables are not, and nothing is
+	// added or changed. The run-time account has no DELETE on any of it.
+	for _, tb := range []string{"patch_daily", "device_os_history", "device_kbs", "kb_installs", "scan_followups"} {
+		mustWork(t, ret, "retention", "DELETE FROM "+tb+" WHERE 1 = 0")
+		mustWork(t, ret, "retention", "SELECT COUNT(*) FROM "+tb)
+		mustFail(t, app, "run time", "DELETE FROM "+tb)
+	}
+	for _, tb := range []string{"device_scan", "device_missing", "device_os"} {
+		mustFail(t, ret, "retention", "DELETE FROM "+tb) // current state: never pruned (the run-time account replaces device_missing itself)
+	}
+	mustFail(t, ret, "retention", "UPDATE device_kbs SET removed_at = NULL")
+	mustFail(t, ret, "retention", "UPDATE scan_followups SET state = 'open'")
+	mustFail(t, ret, "retention", "INSERT INTO kb_installs (device_id, kb, job_id, finished_at) VALUES ('d', 'KB1', 'j', 1)")
 	mustFail(t, ret, "retention", "DELETE FROM audit_log")
 	mustFail(t, ret, "retention", "UPDATE devices SET state = 'active'")
 	if err := ret.QueryRow("SELECT COUNT(*) FROM audit_log").Scan(&n); err == nil {

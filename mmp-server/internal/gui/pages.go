@@ -262,8 +262,14 @@ func (s *Server) groups(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, http.StatusInternalServerError, err)
 		return
 	}
+	pret, err := patchstate.Retention(r.Context(), s.DB)
+	if err != nil {
+		s.fail(w, r, http.StatusInternalServerError, err)
+		return
+	}
 	s.render(w, r, "groups", "Groups and settings", "groups", map[string]any{"Groups": out, "AgeDays": daysText(age), "ScanAfter": after,
-		"RetentionDays": daysText(ret), "PruningOn": s.SoftwarePruning})
+		"RetentionDays": daysText(ret), "PruningOn": s.RetentionAccount,
+		"PatchRetentionDays": daysText(pret)})
 }
 
 // ---- jobs

@@ -269,6 +269,17 @@ with sync_playwright() as p:
     page.click("form[action='/options/scan-age'] button[type=submit]")
     page.wait_for_selector(".flash, .error", timeout=10000)
     assert "after 3 days" in page.inner_text(".flash")
+    # The patch-status retention option, under "Patch status": saved, shown again, put back.
+    page.fill("#patch-retention-days", "90")
+    page.click("form[action='/options/patch-retention'] button[type=submit]")
+    page.wait_for_selector(".flash, .error", timeout=10000)
+    assert "Patch-status history is now kept for 90 days" in page.inner_text(".flash"), page.inner_text("main")
+    assert page.input_value("#patch-retention-days") == "90"
+    shot(page, "23c-groups-patch-retention")
+    page.fill("#patch-retention-days", "180")
+    page.click("form[action='/options/patch-retention'] button[type=submit]")
+    page.wait_for_selector(".flash, .error", timeout=10000)
+    assert "kept for 180 days" in page.inner_text(".flash")
     # The software retention option sits on the same page: saved, shown again, put back.
     page.fill("#software-days", "365")
     page.click("form[action='/options/software-retention'] button[type=submit]")

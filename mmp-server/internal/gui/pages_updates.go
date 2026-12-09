@@ -988,6 +988,27 @@ func (s *Server) optionSoftwareRetention(w http.ResponseWriter, r *http.Request)
 	done(w, r, "/groups", "Installed-software history is now kept for "+daysText(secs)+" days")
 }
 
+// optionPatchRetention sets patchstate's patch_retention_s from a number of days (manage-devices; audited by
+// patchstate).
+func (s *Server) optionPatchRetention(w http.ResponseWriter, r *http.Request) {
+	raw := strings.TrimSpace(r.PostFormValue("days"))
+	days, err := strconv.ParseFloat(raw, 64)
+	if err != nil || days < patchstate.MinRetention/86400 || days > patchstate.MaxRetention/86400 {
+		s.fail(w, r, http.StatusBadRequest, errors.New("enter the number of days as a number from 30 to 3650"))
+		return
+	}
+	secs := int64(days*86400 + 0.5)
+	if err := patchstate.SetRetention(r.Context(), s.DB, actor(r), secs); err != nil {
+		code := http.StatusInternalServerError
+		if errors.Is(err, patchstate.ErrRetentionRange) {
+			code = http.StatusBadRequest
+		}
+		s.fail(w, r, code, err)
+		return
+	}
+	done(w, r, "/groups", "Patch-status history is now kept for "+daysText(secs)+" days")
+}
+
 // ---- scan after install
 
 // optionScanAfterInstall turns patchstate's scan_after_install on (on=1) or off (the box unticked: no on value)

@@ -183,6 +183,19 @@ func main() {
 						break
 					}
 				}
+				for { // patch-status history: the patch_retention_s option (default 180 days), the current state stays
+					pr, err := patchstate.Prune(ctx, rd, time.Now(), 10000)
+					if err != nil {
+						logger.Printf("retention: patch status: %v", err)
+						break
+					}
+					if pr.Total() > 0 {
+						logger.Printf("retention: patch-status history removed: %s", pr)
+					}
+					if !pr.Full(10000) {
+						break
+					}
+				}
 			}
 			if time.Since(lastOIDC) >= oidc.SyncInterval {
 				lastOIDC = time.Now()
@@ -281,7 +294,7 @@ func main() {
 			// The GUI (12.2) on the same listener; it creates and cancels jobs with the job key when this node has it.
 			g := &gui.Server{DB: d, Auth: as.Auth, Approvals: as.Approvals, Rollouts: as.Rollouts, Enroll: as.Enroll,
 				InstallationID: cfg.InstallationID, TrustRoots: cfg.TrustRootKeyIDs, Origins: cfg.Admin.Origins, SourceURL: cfg.About.SourceURL, Log: logger,
-				OIDC: oidc.New(cfg.Auth.OIDC, d, as.Auth, logger), SoftwarePruning: cfg.DB.RetentionDSN != ""}
+				OIDC: oidc.New(cfg.Auth.OIDC, d, as.Auth, logger), RetentionAccount: cfg.DB.RetentionDSN != ""}
 			for _, p := range g.OIDC.Providers {
 				logger.Printf("GUI: OIDC provider %s (%s), redirect %s", p.Cfg.Name, p.Cfg.Issuer, p.Cfg.RedirectURL)
 			}

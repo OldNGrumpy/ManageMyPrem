@@ -61,6 +61,18 @@ An install since the scan (`changed_since`) doesn't change the status; it is sho
 
 "A scan is too old after": `server_options.scan_max_age_s`, default 259200 s (3 days), 3600 s to 365 days. It is changed through `patchstate.SetOption`, which validates the value and writes an `option.set` audit row with the old and new value.
 
+## Retention of the history
+
+The history tables are kept for the server option `patch_retention_s` (seconds in `server_options`; set in the GUI on "Groups and settings" under "Patch status" in days; default 180 days, range 30 days to 10 years (the Overview chart needs 14); manage-devices permission; each change is an `option.set` audit row with the old and new value; it is separate from the installed-software option). `patchstate.Prune(ctx, d, now, limit)` removes, with the cut at now minus the option:
+
+- `patch_daily` rows of UTC days before the cut's day;
+- `device_os_history` rows with `at` before the cut, except each device's newest row (so the last operating-system change of a device stays visible);
+- `device_kbs` rows of KBs no longer listed (`removed_at` set) that were removed before the cut. A KB the device has now (`removed_at` NULL) is never removed, however old; if a pruned KB comes back it is a new first sighting;
+- `kb_installs` rows finished before the cut that no `device_kbs` row names as its `installed_job`, so the "installed by" of a kept KB stays valid, however old the install. Older installs of the same KB, and those of pruned KBs, go;
+- `scan_followups` rows that are closed (not `open`) with `closed_at` before the cut. Open wishes are never removed.
+
+`device_scan`, `device_missing` and `device_os` are the current state and are never pruned. Rows of retired devices follow the same age rules. The worker runs the prune every hour in the retention block, after the installed-software prune, with the retention account (`db.retention_dsn`), at most 10,000 rows of each kind per call and repeating until a call removes less, and logs the counts. The retention account has DELETE and SELECT on the five tables (and SELECT on `server_options`); it has no INSERT or UPDATE there and no DELETE on the three current-state tables. The run-time account still has no DELETE on any of them (except `device_missing`, which it replaces). Without `retention_dsn` nothing is pruned (the settings page says so). No migration; re-apply the grants (`mmp-admin db grants`) so the retention account gets the new rights. An `installed_job` link made at the moment a prune deletes the record it names would show the KB without an install time; that is harmless and does not recur.
+
 ## Scan after install
 
 After an update install has run on a device, the server scans the device by itself, so the Updates pages show the state after the install instead of the list from before it (migration 0024, `patchstate/followup.go`).
