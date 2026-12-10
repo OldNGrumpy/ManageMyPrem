@@ -33,7 +33,7 @@ const pendingTTL = 300
 // that each handler calling stepUp has its route here). Job and batch cancel came with N301 and were missing until
 // N357.
 var resumable = regexp.MustCompile(`^/(users/[0-9a-f-]{36}/registration-code|trust/export/[a-z]+|(jobs|batches)/[0-9a-f-]{36}/cancel|` +
-	`catalog/drafts/[0-9a-f-]{36}/request|catalog/requests/[0-9a-f-]{36}/upload|catalog/activate/sha256:[0-9a-f]{64})$`)
+	`schedules/(new|[0-9a-f-]{36}/(edit|delete|enable|disable|run))|catalog/drafts/[0-9a-f-]{36}/request|catalog/requests/[0-9a-f-]{36}/upload|catalog/activate/sha256:[0-9a-f]{64})$`)
 
 type pendingAction struct {
 	Path string     `json:"path"`
@@ -93,6 +93,21 @@ func (s *Server) describe(ctx context.Context, p *pendingAction) (string, string
 	if strings.HasPrefix(p.Path, "/batches/") {
 		id := parts[2]
 		return fmt.Sprintf("Cancel batch %s (every job of it that hasn't finished).", id), "Cancel batch " + id
+	}
+	if strings.HasPrefix(p.Path, "/schedules/") {
+		if parts[2] == "new" {
+			return fmt.Sprintf("Create the schedule %q.", p.Form.Get("name")), "Create schedule"
+		}
+		name := s.names(ctx).schedule(parts[2])
+		switch parts[3] {
+		case "edit":
+			return fmt.Sprintf("Save your changes to the schedule %s.", name), "Save schedule"
+		case "delete":
+			return fmt.Sprintf("Delete the schedule %s (the jobs it created stay).", name), "Delete schedule"
+		case "run":
+			return fmt.Sprintf("Plan the jobs of the schedule %s now.", name), "Plan now"
+		}
+		return fmt.Sprintf("%s the schedule %s.", strings.ToUpper(parts[3][:1])+parts[3][1:], name), strings.ToUpper(parts[3][:1]) + parts[3][1:] + " schedule"
 	}
 	if strings.HasPrefix(p.Path, "/users/") {
 		uid := strings.Split(p.Path, "/")[2]

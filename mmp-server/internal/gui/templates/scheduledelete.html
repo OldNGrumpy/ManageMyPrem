@@ -1,0 +1,7 @@
+{{define "content"}}{{$v := .Data.V}}<nav class="crumbs" aria-label="Breadcrumb"><a href="/schedules">Schedules</a> › <a href="/schedules/{{$v.ScheduleID}}">{{$v.Name}}</a> › Delete</nav>
+<h1>Delete {{$v.Name}}?</h1>
+<div class="note"><strong>This stops the schedule for good.</strong> It creates no more jobs.{{if .Data.Open}} The {{.Data.Open}} job(s) it already created that haven't finished stay and run (cancel them on their own pages if you don't want that).{{else}} The jobs it already created stay.{{end}}</div>
+<dl class="facts"><dt>Task</dt><dd>{{.Data.TaskName}}</dd><dt>Targets</dt><dd>{{$v.Targets}}</dd><dt>When</dt><dd>{{$v.When}}</dd></dl>
+<p class="sub">To keep it but stop it for a while, disable it instead.</p>
+<form method="post" action="/schedules/{{$v.ScheduleID}}/delete" class="btnrow"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="danger" type="submit">Delete schedule</button><a class="chip" href="/schedules/{{$v.ScheduleID}}">Keep it</a></form>
+<p class="sub">Deleting is a step-up action: if you signed in more than 5 minutes ago you confirm it first.</p>{{end}}

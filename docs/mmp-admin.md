@@ -30,7 +30,7 @@ The server-side admin CLI (LLD Server 2.1), run as root on the server. Every com
 | `standing list [--state pending\|active\|not_yet_valid\|expired\|revoked] [--json]` | ID, state, signatures collected/required, today's quota use/limit, validity, tasks, scope, creator, purpose | 10 (N298) |
 | `standing show [--json] ID` | The row plus param_constraints, windows, who signed and when, schedules and rollouts using it, recent jobs, usage per UTC day (14 days) | 10 (N298) |
 | `standing revoke ID` | No new jobs on the server (devices: a REVOCATION kind standing_id) | 10 |
-| `schedule put …` / `schedule delete NAME` / `schedule run` | Create or replace a schedule / remove it / plan jobs now | 10 |
+| `schedule put …` / `schedule delete NAME` / `schedule run` | Create or replace a schedule / remove it / plan jobs now (the GUI does the same: `docs/gui-names-first.md`, Schedules) | 10 |
 | `schedule list [--json]` | Name, ID, task, targets, the RRULE in words, window, standing approval and its state, next occurrence, last job, problem count; a summary line per schedule with problems | 10 (N298) |
 | `schedule show [--json] NAME\|ID` | The row plus all last problems (50 at most, each cut at 300 characters), the next five occurrences, the jobs it created | 10 (N298) |
 | `notify status\|test --to ADDR\|summary [--send] [--to ADDR]\|outbox`, `notify recipient add\|list\|update\|disable\|enable` | E-mail notifications of alerts (`docs/notifications.md`): the configured transport, a test mail through it, the scheduled patch summary (print or queue it), the outbox, and who gets which alerts and the summary. Recipient changes and test mails are audited | next |

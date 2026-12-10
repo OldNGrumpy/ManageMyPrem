@@ -21,6 +21,7 @@ import (
 	"strings"
 	"time"
 
+	"mmp/common/authz"
 	"mmp/common/baseline"
 	"mmp/common/canon"
 	"mmp/common/ids"
@@ -53,9 +54,48 @@ type Schedule struct {
 	CreatedBy  string         `json:"created_by"`
 }
 
+// ErrExists: a schedule of that name exists (Create).
+var ErrExists = errors.New("schedule: a schedule of that name exists")
+
+// ErrNotFound: no such schedule (Update, SetEnabled).
+var ErrNotFound = errors.New("schedule: no such schedule")
+
+type putMode int
+
+const (
+	putAny    putMode = iota // Put: create, or replace the schedule of that name
+	putCreate                // Create: the name must be free
+	putUpdate                // Update: the schedule of that ID, whose name stays
+)
+
 // Put checks and stores (creates or replaces, by name) a schedule: the RRULE subset, the time zone, an imported
-// task, the window ID among the baseline's windows. The standing approval is checked when jobs are created.
+// task and its parameters, the devices of the rule, the window ID among the baseline's windows. The standing
+// approval is checked when jobs are created (CheckStanding is the check for forms that can show a problem early).
+// A replaced schedule is enabled again.
 func Put(ctx context.Context, d *sql.DB, s Schedule, by string) (*Schedule, error) {
+	return put(ctx, d, s, by, putAny)
+}
+
+// Create is Put for a new schedule: it refuses a name that is taken (ErrExists) instead of replacing that schedule.
+func Create(ctx context.Context, d *sql.DB, s Schedule, by string) (*Schedule, error) {
+	return put(ctx, d, s, by, putCreate)
+}
+
+// Update changes the schedule with this ID: everything but its name (s.Name is ignored) and whether it is enabled,
+// which stay. The same checks and the same audit row (schedule.put) as Put.
+func Update(ctx context.Context, d *sql.DB, id string, s Schedule, by string) (*Schedule, error) {
+	s.ID = id
+	return put(ctx, d, s, by, putUpdate)
+}
+
+func put(ctx context.Context, d *sql.DB, s Schedule, by string, mode putMode) (*Schedule, error) {
+	if mode == putUpdate {
+		if err := d.QueryRowContext(ctx, "SELECT name FROM schedules WHERE schedule_id = ?", s.ID).Scan(&s.Name); errors.Is(err, sql.ErrNoRows) {
+			return nil, ErrNotFound
+		} else if err != nil {
+			return nil, err
+		}
+	}
 	if s.Name == "" || len(s.Name) > 64 {
 		return nil, errors.New("schedule: a name of 1 to 64 characters")
 	}
@@ -76,6 +116,15 @@ func Put(ctx context.Context, d *sql.DB, s Schedule, by string) (*Schedule, erro
 	}
 	if !s.Rule.All && len(s.Rule.DeviceIDs)+len(s.Rule.Tags)+len(s.Rule.Classes) == 0 {
 		return nil, errors.New("schedule: the rule selects no device (device IDs, tags, classes or all)")
+	}
+	for _, id := range s.Rule.DeviceIDs {
+		var n int
+		if err := d.QueryRowContext(ctx, "SELECT COUNT(*) FROM devices WHERE device_id = ? AND state = 'active' AND record_version > 0", id).Scan(&n); err != nil {
+			return nil, err
+		}
+		if n == 0 {
+			return nil, fmt.Errorf("schedule: device %s isn't an active device", id)
+		}
 	}
 	var n int
 	if err := d.QueryRowContext(ctx, "SELECT COUNT(*) FROM catalog_items WHERE kind = 'TASK' AND digest = ?", s.TaskDigest).Scan(&n); err != nil {
@@ -99,24 +148,41 @@ func Put(ctx context.Context, d *sql.DB, s Schedule, by string) (*Schedule, erro
 			return nil, fmt.Errorf("schedule: window %s isn't a maintenance window of the baseline", s.WindowID)
 		}
 	}
-	s.Enabled, s.CreatedBy = true, by
+	s.CreatedBy = by
 	params, _ := canon.Marshal(s.Params)
 	rule, _ := json.Marshal(s.Rule)
 	nul := func(v string) sql.NullString { return sql.NullString{String: v, Valid: v != ""} }
 	err := db.Tx(ctx, d, func(tx *sql.Tx) error {
 		var id string
-		err := tx.QueryRowContext(ctx, "SELECT schedule_id FROM schedules WHERE name = ? FOR UPDATE", s.Name).Scan(&id)
+		var err error
+		if mode == putUpdate {
+			err = tx.QueryRowContext(ctx, "SELECT schedule_id FROM schedules WHERE schedule_id = ? FOR UPDATE", s.ID).Scan(&id)
+			if errors.Is(err, sql.ErrNoRows) {
+				return ErrNotFound
+			}
+		} else {
+			err = tx.QueryRowContext(ctx, "SELECT schedule_id FROM schedules WHERE name = ? FOR UPDATE", s.Name).Scan(&id)
+		}
 		switch {
 		case errors.Is(err, sql.ErrNoRows):
-			s.ID = ids.NewUUIDv7()
+			s.ID, s.Enabled = ids.NewUUIDv7(), true
 			_, err = tx.ExecContext(ctx, `INSERT INTO schedules (schedule_id, name, task_digest, params, rule, rrule, tz, window_id, validity_s,
 				standing_id, enabled, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, TRUE, ?, NOW(6))`,
 				s.ID, s.Name, s.TaskDigest, string(params), string(rule), s.RRule, s.TZ, nul(s.WindowID), s.ValidityS, nul(s.StandingID), by)
+		case err == nil && mode == putCreate:
+			return ErrExists
 		case err == nil:
 			s.ID = id
+			enabled := "TRUE"
+			if mode == putUpdate {
+				enabled = "enabled"
+			}
 			_, err = tx.ExecContext(ctx, `UPDATE schedules SET task_digest = ?, params = ?, rule = ?, rrule = ?, tz = ?, window_id = ?,
-				validity_s = ?, standing_id = ?, enabled = TRUE, last_error = NULL WHERE schedule_id = ?`,
+				validity_s = ?, standing_id = ?, enabled = `+enabled+`, last_error = NULL WHERE schedule_id = ?`,
 				s.TaskDigest, string(params), string(rule), s.RRule, s.TZ, nul(s.WindowID), s.ValidityS, nul(s.StandingID), id)
+			if err == nil {
+				err = tx.QueryRowContext(ctx, "SELECT enabled, created_by FROM schedules WHERE schedule_id = ?", id).Scan(&s.Enabled, &s.CreatedBy)
+			}
 		}
 		if err != nil {
 			return err
@@ -127,12 +193,60 @@ func Put(ctx context.Context, d *sql.DB, s Schedule, by string) (*Schedule, erro
 			return err
 		}
 		return audit.Append(ctx, tx, by, "schedule.put", s.ID, map[string]any{"name": s.Name, "task_digest": s.TaskDigest,
-			"rrule": s.RRule, "tz": s.TZ, "window_id": s.WindowID, "standing_id": s.StandingID, "rule": s.Rule})
+			"rrule": s.RRule, "tz": s.TZ, "window_id": s.WindowID, "standing_id": s.StandingID, "rule": s.Rule, "validity_s": s.ValidityS})
 	})
 	if err != nil {
 		return nil, err
 	}
 	return &s, nil
+}
+
+// CheckParams (used by forms; Put leaves the parameters to the creation of each job, which refuses wrong ones and
+// lists them as the schedule's problems) checks the parameters against the task's specs as a job's creation does (5.4.1: unknown parameters,
+// wrong types, values outside the spec, missing required ones) and returns them with the defaults applied.
+func CheckParams(t *payload.Task, given map[string]any) (map[string]any, error) {
+	sb, err := canon.Marshal(t.Params)
+	if err != nil {
+		return nil, err
+	}
+	gb, err := canon.Marshal(given)
+	if err != nil {
+		return nil, err
+	}
+	sv, err := canon.Parse(sb)
+	if err != nil {
+		return nil, err
+	}
+	gv, err := canon.Parse(gb)
+	if err != nil {
+		return nil, err
+	}
+	specs, _ := sv.(map[string]any)
+	g, _ := gv.(map[string]any)
+	if specs == nil {
+		specs = map[string]any{}
+	}
+	if g == nil {
+		g = map[string]any{}
+	}
+	return authz.Params(specs, g)
+}
+
+// SetEnabled switches a schedule on or off (audited as schedule.enable or schedule.disable, with the ID as the
+// object). A disabled schedule creates no jobs; the ones it made stay.
+func SetEnabled(ctx context.Context, d *sql.DB, id string, on bool, by string) error {
+	return db.Tx(ctx, d, func(tx *sql.Tx) error {
+		var name string
+		if err := tx.QueryRowContext(ctx, "SELECT name FROM schedules WHERE schedule_id = ? FOR UPDATE", id).Scan(&name); errors.Is(err, sql.ErrNoRows) {
+			return ErrNotFound
+		} else if err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, "UPDATE schedules SET enabled = ? WHERE schedule_id = ?", on, id); err != nil {
+			return err
+		}
+		return audit.Append(ctx, tx, by, map[bool]string{true: "schedule.enable", false: "schedule.disable"}[on], id, map[string]any{"name": name})
+	})
 }
 
 // List returns the schedules by name.
@@ -178,7 +292,7 @@ func Delete(ctx context.Context, d *sql.DB, name, by string) error {
 			AND object_ref LIKE ?`, "schedule:"+id+":%"); err != nil {
 			return err
 		}
-		return audit.Append(ctx, tx, by, "schedule.delete", name, map[string]any{})
+		return audit.Append(ctx, tx, by, "schedule.delete", name, map[string]any{"schedule_id": id})
 	})
 }
 
@@ -234,6 +348,19 @@ func (e *Engine) RunOne(ctx context.Context, id string) (int, string, error) {
 	var msg string
 	e.DB.QueryRowContext(ctx, "SELECT COALESCE(last_error, '') FROM schedules WHERE schedule_id = ?", id).Scan(&msg)
 	return n, msg, nil
+}
+
+// RunNow is RunOne for a person who asked for it: the same planning (jobs only for the occurrences that are due or
+// within the device's advance horizon, no extra run), recorded in the audit log as schedule.run by `by`.
+func (e *Engine) RunNow(ctx context.Context, id, by string) (int, string, error) {
+	n, msg, err := e.RunOne(ctx, id)
+	if err != nil {
+		return 0, "", err
+	}
+	err = db.Tx(ctx, e.DB, func(tx *sql.Tx) error {
+		return audit.Append(ctx, tx, by, "schedule.run", id, map[string]any{"jobs_created": n, "problems": msg})
+	})
+	return n, msg, err
 }
 
 func (e *Engine) runAndRecord(ctx context.Context, s Schedule, bl *payload.Baseline, now int64) int {

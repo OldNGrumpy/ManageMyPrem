@@ -1,0 +1,53 @@
+{{define "content"}}{{$d := .Data}}{{$f := $d.Form}}<nav class="crumbs" aria-label="Breadcrumb"><a href="/schedules">Schedules</a> › {{if $d.ID}}<a href="/schedules/{{$d.ID}}">{{$d.Name}}</a> › Edit{{else}}New schedule{{end}}</nav>
+<h1>{{if $d.ID}}Edit {{$d.Name}}{{else}}New schedule{{end}}</h1>
+<p class="muted">A schedule creates a job for each device on every occurrence of its recurrence, on its own. Review it with Preview, then save. The server checks everything again when you save.</p>
+{{if $d.Errs}}<div class="error"><strong>Not saved.</strong><ul>{{range $d.Errs}}<li>{{.}}</li>{{end}}</ul></div>{{end}}
+{{range $d.Notes}}<div class="note">{{.}}</div>{{end}}
+{{with $d.Gone}}<div class="note">These devices of the schedule aren't active any more and are dropped when you save: {{join . ", "}}.</div>{{end}}
+<form id="schedule-form" class="stack" method="post" action="{{if $d.ID}}/schedules/{{$d.ID}}/edit{{else}}/schedules/new{{end}}"><input type="hidden" name="csrf" value="{{.CSRF}}">
+{{if $d.ID}}<div class="field"><span class="name">Name</span><div class="strong">{{$d.Name}}</div><div class="sub">The name can't be changed: schedules are kept by name. To use another name, create a new schedule and delete this one.</div></div>
+{{else}}<div class="field"><label class="name" for="name">Name</label><input id="name" type="text" name="name" maxlength="64" value="{{$f.Name}}" required placeholder="For example: weekly-package-upgrade"><div class="sub">1 to 64 characters, unique.</div></div>{{end}}
+<div class="field"><label class="name" for="task">Task</label>
+<select id="task" name="task" required>{{if not $f.Task}}<option value="" selected disabled>Choose a task</option>{{end}}{{range $d.Tasks}}<option value="{{.Digest}}"{{if eq .Digest $f.Task}} selected{{end}}>{{if .Name}}{{.Name}} – {{end}}{{.ID}} {{.Version}} · risk: {{.Risk}}{{if .Params}} · params: {{.Params}}{{end}}</option>{{end}}</select></div>
+<fieldset class="picker"><legend>Devices</legend><div class="devlist">{{range $d.Devices}}<label class="pick"><input type="checkbox" name="device" value="{{.DeviceID}}"{{if index $d.Ticked .DeviceID}} checked{{end}}><span class="name">{{.Hostname}}</span><span class="muted">{{.OSFamily}} · {{join .Classes ","}}</span></label>{{end}}</div>
+<label class="check"><input type="checkbox" name="all"{{if $f.All}} checked{{end}}><span>Also every active device, now and in the future</span></label>
+<div class="row3"><div class="field"><label class="name" for="tags">Also devices with a tag <span class="opt">(comma separated)</span></label><input id="tags" type="text" name="tags" value="{{$f.Tags}}" maxlength="200"></div>
+<div class="field"><label class="name" for="classes">Also devices of a class <span class="opt">(comma separated)</span></label><input id="classes" type="text" name="classes" value="{{$f.Classes}}" maxlength="200"></div></div>
+<div class="sub">The schedule plans jobs for every device that matches any of these, each time it runs: devices that join a tag or class later are included.</div></fieldset>
+<div class="field"><label class="name" for="params">Parameters <span class="opt">(one name=value per line)</span></label><textarea id="params" name="params">{{$f.Params}}</textarea></div>
+<fieldset class="picker"><legend>Recurrence</legend>
+<div class="stack">
+<label class="check"><input type="radio" name="freq" value="daily"{{if eq $f.Freq "daily"}} checked{{end}}><span>Every day</span></label>
+<label class="check"><input type="radio" name="freq" value="weekly"{{if eq $f.Freq "weekly"}} checked{{end}}><span>Every week on</span></label>
+<div class="chips">{{range $d.Days}}<label class="check"><input type="checkbox" name="day" value="{{.}}"{{if has $f.Days .}} checked{{end}}><span>{{index $d.DayTxt .}}</span></label>{{end}}</div>
+<label class="check"><input type="radio" name="freq" value="monthly"{{if eq $f.Freq "monthly"}} checked{{end}}><span>Every month on the</span></label>
+<div class="chips"><select name="month" aria-label="Which one in the month">{{range $d.Months}}<option value="{{.Val}}"{{if eq .Val $f.Month}} selected{{end}}>{{.Text}}</option>{{end}}</select>
+<select name="monthday" aria-label="Weekday">{{range $d.Days}}<option value="{{.}}"{{if eq . $f.MonthDay}} selected{{end}}>{{index $d.DayTxt .}}</option>{{end}}</select></div>
+<div class="sub">A day of the month (the 15th) isn't supported: the recurrence is the first to fourth or the last weekday of the month, such as the second Tuesday.</div>
+<div class="row3"><div class="field"><label class="name" for="hour">At hour (0-23)</label><input id="hour" type="number" name="hour" min="0" max="23" value="{{$f.Hour}}"></div>
+<div class="field"><label class="name" for="minute">Minute (0-59)</label><input id="minute" type="number" name="minute" min="0" max="59" value="{{$f.Minute}}"></div>
+<div class="field"><label class="name" for="tz">Time zone</label><input id="tz" type="text" name="tz" value="{{$f.TZ}}" maxlength="64" list="zones" required{{if $d.Fresh}} data-browser-tz="1"{{end}}>
+<datalist id="zones"><option value="UTC"><option value="Europe/Stockholm"><option value="Europe/London"><option value="Europe/Berlin"><option value="America/New_York"><option value="America/Los_Angeles"><option value="Asia/Tokyo"><option value="Australia/Sydney"></datalist><div class="sub">An IANA name. The hour and minute are in this zone.</div></div></div>
+<label class="check"><input type="radio" name="freq" value="custom"{{if eq $f.Freq "custom"}} checked{{end}}><span>Custom RRULE</span></label>
+<input type="text" name="custom" value="{{$f.Custom}}" maxlength="200" placeholder="FREQ=WEEKLY;BYDAY=MO,TH;BYHOUR=2,14;BYMINUTE=30" aria-label="Custom RRULE">
+<div class="sub">The subset: FREQ=DAILY, WEEKLY or MONTHLY, BYDAY (MONTHLY: with an ordinal, 2TU or -1FR), BYHOUR and BYMINUTE, each with one or more values. The custom text is used only with Custom RRULE chosen.</div>
+</div></fieldset>
+<div class="row3">
+<div class="field"><label class="name" for="window">Maintenance window</label><select id="window" name="window"><option value="">None</option>{{range $d.Windows}}<option value="{{.}}"{{if eq . $f.Window}} selected{{end}}>{{.}}</option>{{end}}</select>
+<div class="sub">With a window, each job starts at its occurrence and may run to the window's end; an occurrence outside the window is skipped and listed as a problem.</div></div>
+<div class="field"><label class="name" for="validity">Each job must start within</label><select id="validity" name="validity">{{range $d.Validity}}<option value="{{.S}}"{{if eq (print .S) $f.Validity}} selected{{end}}>{{.Text}}</option>{{end}}{{if $d.ValidityOdd}}<option value="{{$d.ValidityOdd}}" selected>{{dur $d.ValidityOdd}}</option>{{end}}</select>
+<div class="sub">After that the job expires unstarted (capped by the window).</div></div>
+<div class="field"><label class="name" for="standing">Standing approval</label><select id="standing" name="standing"><option value="">None – each run needs an approval, if its task does</option>{{range $d.Standing}}<option value="{{.ID}}"{{if eq .ID $f.Standing}} selected{{end}}{{if and (not .Usable) (ne .ID $f.Standing)}} disabled{{end}}>{{.Label}}{{if not .Usable}} (doesn't fit: {{.Why}}){{end}}</option>{{end}}</select>
+<div class="sub">Only active ones. <a href="/standing">Standing approvals</a> are made with <span class="mono">mmp-admin standing create</span> and signed by approvers.</div></div>
+</div>
+{{with $d.Preview}}<section class="preview" aria-label="Preview"><h2>Preview</h2>
+<dl class="facts"><dt>Runs</dt><dd>{{.Words}} <span class="sub">({{$f.TZ}})</span><div class="sub mono">{{.RRule}}</div></dd>
+<dt>Next five</dt><dd>{{range .Next}}<div>{{.}}</div>{{else}}<span class="muted">none in the next 400 days</span>{{end}}</dd>
+<dt>Devices now</dt><dd>{{len .Targets}}: {{join .Targets ", "}}</dd>
+<dt>Approval</dt><dd>{{with .Approval}}{{if eq .Mode "standing"}}<strong>Runs under the standing approval <a href="/standing/{{.StandingID}}">{{.StandingName}}</a>.</strong> Jobs are ready as soon as they are created; nobody is asked per run, within the approval's quota and validity.{{if not .NeedCount}} This task needs no approval on these devices; the jobs still count against the quota.{{end}}
+{{else if eq .Mode "approval"}}<strong>Each run waits for an approval.</strong> This task needs one on {{.NeedCount}} of {{.All}} device(s) and no standing approval is chosen. {{if .MaxAge}}About {{.MaxAge}} before each start{{else}}Shortly before each start{{end}} the scheduler creates the job; it waits on <a href="/approvals">Approvals</a> until an approver signs it, and if nobody does before it must start by, it expires and nothing runs. The schedule isn't refused. To run unattended, choose a <a href="/standing">standing approval</a> that covers this task and these devices.
+{{else if .All}}No approval is needed for this task on the chosen devices (its risk there: {{.Risk}}), so each job is ready at once.{{else}}Not known for these devices.{{end}}
+{{if and .WindowsEnforced (not $f.Window)}}<div class="sub">Maintenance windows apply to this task on {{.WindowsEnforced}} device(s): a job must fit one, so occurrences outside a window are refused and listed under Last problems. Choose a window to have every job planned inside it.</div>{{end}}{{end}}</dd></dl></section>{{end}}
+<div class="btnrow"><button class="quiet" type="submit" name="action" value="preview" formnovalidate>Preview</button><button class="big" type="submit" name="action" value="save">{{if $d.ID}}Save changes{{else}}Create schedule{{end}}</button><a class="chip" href="{{if $d.ID}}/schedules/{{$d.ID}}{{else}}/schedules{{end}}">Cancel</a></div>
+<p class="sub">Saving is a step-up action: if you signed in more than 5 minutes ago you confirm it first and the form is kept. It needs the manage-devices permission and the run permission for the task on the devices.</p>
+</form>{{end}}

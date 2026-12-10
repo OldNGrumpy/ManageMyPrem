@@ -68,7 +68,7 @@ form.stack .row { display: flex; gap: 12px; flex-wrap: wrap; }
 input[type=text], input[type=search], input[type=datetime-local], input[type=number], select, textarea { font: inherit; padding: 5px 7px; border: 1px solid #b9c1ca; border-radius: 4px; }
 textarea { min-height: 70px; width: 100%; }
 button, .button { font: inherit; padding: 5px 12px; border: 1px solid #14365e; background: #1d5fb0; color: #fff; border-radius: 4px; cursor: pointer; text-decoration: none; }
-button.danger { background: var(--bad); border-color: #7a1710; }
+button.danger, a.button.danger { background: var(--bad); border-color: #7a1710; }
 button.quiet { background: #fff; color: var(--fg); border-color: #b9c1ca; }
 button[disabled] { opacity: .5; }
 .devlist { max-height: 300px; overflow-y: auto; border: 1px solid var(--line); }
@@ -280,3 +280,7 @@ h3 { font-size: 15px; margin: 14px 0 6px; }
 .kindlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 2px 12px; }
 .kindlist label.check { padding: 3px 0; font-size: 13px; }
 tr:target { background: #fff8e6; }
+
+/* the schedule form */
+#schedule-form input[name=custom] { width: 100%; max-width: 640px; }
+#schedule-form .chips { margin: 0 0 6px 28px; }

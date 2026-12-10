@@ -189,6 +189,15 @@
       sync();
     });
 
+    // The new schedule form: the time zone starts as the browser's, when the form is untouched.
+    var btz = document.querySelector("input[data-browser-tz]");
+    if (btz) {
+      try {
+        var z = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        if (z && btz.value === "UTC") btz.value = z;
+      } catch (err) { /* stays UTC */ }
+    }
+
     // The job form: what the job will be listed as, from the label or from the task and the chosen devices.
     var lf2 = document.getElementById("job-form");
     if (lf2) {
