@@ -1,7 +1,14 @@
 {{define "content"}}<h1>Standing approvals</h1>
-<p class="muted">Drafts are created with <span class="mono">mmp-admin standing create</span> and signed on the Approvals page or with mmp-approve.</p>
+<p class="muted">Drafts are created with <span class="mono">mmp-admin standing create</span> and signed on the Approvals page or with mmp-approve. Open an approval to renew it before it ends.</p>
+<div class="setting">{{if index .Can "manage-devices"}}<form class="setting-form" method="post" action="/options/standing-warn-days"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<label class="setting-name" for="standing-warn">Warn before a standing approval expires</label>
+<div class="setting-row"><input id="standing-warn" type="number" name="days" value="{{.Data.WarnDays}}" min="1" max="60" step="1" size="4" required> <span class="unit">days</span> <button type="submit">Save</button></div></form>
+{{else}}<p>The server warns <strong>{{.Data.WarnDays}} days</strong> before a standing approval expires.</p>{{end}}
+<p class="sub">An active approval that ends within this many days and has no active renewal raises the alert standing_expiring (mailed like other alerts). From 1 to 60 days; the change is written to the audit log.</p></div>
 <div class="chips">{{range $s := (list "" "pending" "active" "not_yet_valid" "expired" "revoked")}}<a class="chip{{if eq $s $.Data.State}} on{{end}}" href="/standing{{if $s}}?state={{$s}}{{end}}">{{if $s}}{{phrase $s}}{{else}}All{{end}}</a>{{end}}</div>
-<div class="scroll"><table><thead><tr><th>Purpose</th><th>State</th><th>Tasks</th><th>Scope</th><th>Valid</th><th>Used today</th><th>Created by</th><th>ID</th></tr></thead><tbody>
+<div class="scroll"><table><thead><tr><th>Purpose</th><th>State</th><th>Tasks</th><th>Scope</th><th>Valid</th><th>Expires</th><th>Used today</th><th>Created by</th><th>ID</th></tr></thead><tbody>
 {{range .Data.Rows}}<tr><td><a class="strong" href="/standing/{{.StandingID}}">{{.Purpose}}</a></td><td>{{template "pill" .State}}<div class="sub">signed {{.Signatures}} of {{.Required}}</div></td>
-<td>{{join .Tasks ", "}}</td><td>{{.Scope}}</td><td>{{ts .ValidFrom}} – {{ts .ValidUntil}}</td><td>{{.UsedToday}} of {{.MaxPerDay}}<div class="sub">per device, UTC day</div></td><td title="{{.CreatedBy}}">{{.By}}</td><td class="nowrap">{{template "id" .StandingID}}</td></tr>
-{{else}}<tr><td colspan="8" class="muted">none</td></tr>{{end}}</tbody></table></div>{{end}}
+<td>{{join .Tasks ", "}}</td><td>{{.Scope}}</td><td>{{ts .ValidFrom}} – {{ts .ValidUntil}}</td><td class="nowrap{{if .Expiring}} expiring{{end}}">{{if .Expiring}}<span class="pill tone-warn">Expires {{ts .ValidUntil}}</span>{{else}}{{ts .ValidUntil}}{{end}}{{template "renewnote" .}}</td><td>{{.UsedToday}} of {{.MaxPerDay}}<div class="sub">per device, UTC day</div></td><td title="{{.CreatedBy}}">{{.By}}</td><td class="nowrap">{{template "id" .StandingID}}</td></tr>
+{{else}}<tr><td colspan="9" class="muted">none</td></tr>{{end}}</tbody></table></div>{{end}}
+
+{{define "renewnote"}}{{if .ReplacedBy}}<div class="sub">Replaced by <a href="/standing/{{.ReplacedBy}}">its renewal</a></div>{{else if .Renewal}}<div class="sub"><a href="/standing/{{.Renewal.StandingID}}">Renewal {{.Renewal.State}}</a>{{if eq .Renewal.State "pending"}}: waiting for a signature{{end}}</div>{{end}}{{if .Renews}}<div class="sub">Renews <a href="/standing/{{.Renews}}">an earlier approval</a></div>{{end}}{{end}}

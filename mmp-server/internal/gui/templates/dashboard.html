@@ -31,6 +31,7 @@
   {{if index .Can "manage-devices"}}<a class="card" href="/enrollment">{{else}}<div class="card">{{end}}<div class="n">{{.Data.Enrollments}}</div><div class="l">pending enrollments</div>{{if index .Can "manage-devices"}}</a>{{else}}</div>{{end}}
   <a class="card" href="/alerts?state=open"><div class="n">{{.Data.OpenAlerts}}</div><div class="l">open alerts</div></a>
   <a class="card" href="/rollouts"><div class="n">{{.Data.Rollouts}}</div><div class="l">active rollouts</div></a>
+  <a class="card{{if .Data.ExpiringStanding}} warn{{end}}" href="/standing?state=active"><div class="n">{{.Data.ExpiringStanding}}</div><div class="l">standing approval{{if ne .Data.ExpiringStanding 1}}s{{end}} expire{{if eq .Data.ExpiringStanding 1}}s{{end}} within {{.Data.StandingWarnDays}} days</div></a>
   {{range .Data.Devices}}<a class="card" href="/devices?state={{.Key}}"><div class="n">{{.Value}}</div><div class="l">devices {{lower (phrase .Key)}}</div></a>{{else}}<div class="card"><div class="n">0</div><div class="l">devices</div></div>{{end}}
 </div>
 <p class="muted">Client versions: {{range .Data.Clients}}<span class="mono">{{.Key}}</span> × {{.Value}} &nbsp; {{end}}</p>

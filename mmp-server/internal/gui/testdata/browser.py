@@ -341,6 +341,32 @@ with sync_playwright() as p:
     page.goto(base + "/standing")
     shot(page, "10b-standing-list")
 
+    # Standing approvals that run out: the list's Expires column, the alert, the Overview count, Renew and its result.
+    lst = page.inner_text("main")
+    assert "Expires" in lst and "Renewal pending" in lst, lst
+    assert page.locator("tr:has-text('Ubuntu: nightly uptime check') .pill.tone-warn:has-text('Expires')").count() == 1
+    assert page.locator("tr:has-text('Windows lab: daily Windows Update scan') .pill.tone-warn:has-text('Expires')").count() == 0
+    page.goto(base + "/")
+    assert "expire within 7 days" in page.inner_text("main"), page.inner_text("main")
+    shot(page, "10c-overview-standing-expiring")
+    page.goto(base + "/alerts")
+    assert "standing_expiring" in page.inner_text("main") and "Ubuntu: nightly uptime check" in page.inner_text("main")
+    shot(page, "10d-alerts-standing-expiring")
+    page.goto(base + "/standing/" + conf["expiring"])
+    assert "no renewal yet" in page.inner_text("main"), page.inner_text("main")
+    shot(page, "10e-standing-expiring")
+    page.fill("#renew-days", "30")
+    page.click("button:has-text('Renew')")
+    page.wait_for_url("**/standing/*?done=*")
+    assert "Renews" in page.inner_text("main") and "renewal of" in page.inner_text("main"), page.inner_text("main")
+    shot(page, "10f-standing-renewal-created")
+    page.goto(base + "/standing/" + conf["expiring"])
+    assert "Renewal pending signature" in page.inner_text("main") and "mmp-approve approve" in page.inner_text("main")
+    assert page.locator("form[action$='/renew']").count() == 0
+    shot(page, "10g-standing-renewal-pending")
+    page.goto(base + "/standing")
+    shot(page, "10h-standing-list-renewals")
+
     # Patch status: the Updates page by device and by update, the two actions into the job form with several devices
     # ticked and the task chosen, the device page's Updates tab with its chart, and the "scan too old" option.
     page.goto(base + "/devices")

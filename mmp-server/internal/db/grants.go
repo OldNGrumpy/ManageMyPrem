@@ -108,7 +108,7 @@ var RunTime = []TableGrant{
 		"reboot_job_id", "reboot_note"}},
 	{Table: "rollout_rings", Insert: true, Update: []string{"batch_id", "end_evaluated", "started_at", "state", "stop_overridden",
 		"wait_ends_at"}},
-	{Table: "rollouts", Insert: true, Update: []string{"current_ring", "last_error", "state", "updated_at"}},
+	{Table: "rollouts", Insert: true, Update: []string{"current_ring", "last_error", "standing_id", "state", "updated_at"}},
 	{Table: "scan_followups", Insert: true, Update: []string{"closed_at", "note", "scan_job", "state"}},
 	{Table: "schedules", Insert: true, Delete: true, Update: []string{"enabled", "last_error", "matched_at", "matched_by", "matched_devices",
 		"params", "rrule", "rule", "standing_id", "task_digest", "tz", "validity_s", "window_id"}},

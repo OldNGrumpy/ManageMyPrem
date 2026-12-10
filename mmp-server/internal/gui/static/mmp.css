@@ -284,3 +284,6 @@ tr:target { background: #fff8e6; }
 /* the schedule form */
 #schedule-form input[name=custom] { width: 100%; max-width: 640px; }
 #schedule-form .chips { margin: 0 0 6px 28px; }
+.okbox { background: #e3f4e8; border: 1px solid #a9d9b8; border-radius: 5px; padding: 8px 12px; margin: 8px 0; }
+.card.warn { border-color: #f0d58c; background: #fff4d6; }
+.card.warn .n { color: #7a4f00; }

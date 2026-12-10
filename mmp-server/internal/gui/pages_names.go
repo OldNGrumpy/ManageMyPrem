@@ -28,6 +28,7 @@ import (
 	"mmp/server/internal/patchstate"
 	"mmp/server/internal/rollout"
 	"mmp/server/internal/standingstore"
+	"mmp/server/internal/standingwatch"
 )
 
 // The pages that list and show jobs, approvals, rollouts, schedules, standing approvals, alerts, the audit log and
@@ -814,9 +815,11 @@ func (s *Server) alertRows(ctx context.Context, where string, limit int) []alert
 			out[i].Ref = ""
 		}
 		out[i].RefName, out[i].RefHref = n.ref(out[i].Ref)
-		if rest, ok := strings.CutPrefix(out[i].Ref, "schedule:"); ok && out[i].RefName == "" { // schedule_task_inactive (N385)
-			id, _, _ := strings.Cut(rest, ":")
-			out[i].RefName, out[i].RefHref = n.ref(id)
+		for _, pre := range []string{"schedule:", "rollout:"} { // schedule_task_inactive (N385), standing_handover_blocked
+			if rest, ok := strings.CutPrefix(out[i].Ref, pre); ok && out[i].RefName == "" {
+				id, _, _ := strings.Cut(rest, ":")
+				out[i].RefName, out[i].RefHref = n.ref(id)
+			}
 		}
 		if out[i].Ref == out[i].DeviceID { // the device column already says it
 			out[i].RefName, out[i].RefHref, out[i].Ref = "", "", ""
@@ -959,7 +962,8 @@ func (s *Server) standingList(w http.ResponseWriter, r *http.Request) {
 		by, _ := n.actor(x.CreatedBy)
 		out = append(out, standingRow{x, by})
 	}
-	s.render(w, r, "standinglist", "Standing approvals", "standing", map[string]any{"Rows": out, "State": r.URL.Query().Get("state")})
+	warn, _ := standingwatch.WarnDays(ctx, s.DB)
+	s.render(w, r, "standinglist", "Standing approvals", "standing", map[string]any{"Rows": out, "State": r.URL.Query().Get("state"), "WarnDays": warn})
 }
 
 func (s *Server) standing(w http.ResponseWriter, r *http.Request) {
@@ -984,7 +988,18 @@ func (s *Server) standing(w http.ResponseWriter, r *http.Request) {
 		ts = append(ts, task{t.TaskID, d, string(c)})
 	}
 	by, _ := s.names(ctx).actor(v.CreatedBy)
-	s.render(w, r, "standing", v.Purpose, "standing", map[string]any{"V": v, "Tasks": ts, "By": by})
+	pg := map[string]any{"V": v, "Tasks": ts, "By": by}
+	// Renew: an approval that was signed (also one that has ended) and has no renewal that isn't revoked.
+	pg["CanRenew"] = v.Renewal == nil && v.Signatures >= v.Required && (v.State == "active" || v.State == "not_yet_valid" || v.State == "expired")
+	pg["RenewDays"] = (v.ValidUntil - v.ValidFrom + 43200) / 86400
+	pg["MaxDays"] = standingstore.MaxValidDays
+	if v.Renews != "" {
+		pg["RenewsName"] = s.names(ctx).standing(v.Renews)
+	}
+	if v.Renewal != nil {
+		pg["RenewalName"] = s.names(ctx).standing(v.Renewal.StandingID)
+	}
+	s.render(w, r, "standing", v.Purpose, "standing", pg)
 }
 
 // ---- catalog

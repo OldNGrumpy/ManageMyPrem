@@ -38,6 +38,7 @@ import (
 	"mmp/server/internal/scheduler"
 	"mmp/server/internal/settings"
 	"mmp/server/internal/software"
+	"mmp/server/internal/standingwatch"
 )
 
 func main() {
@@ -105,6 +106,9 @@ func main() {
 		follow := &patchstate.FollowUps{DB: d, Creator: eng.Creator, Now: time.Now, Log: logger}
 		// docs/patch-status.md: the alerts for a scan that is too old and for missing critical updates.
 		patchAlerts := &patchstate.Alerter{DB: d, Now: time.Now, Log: logger}
+		// docs/standing-renewal.md: the alerts for standing approvals that expire, and the hand-over of schedules and
+		// rollouts to an active renewal.
+		standingWatch := &standingwatch.Watcher{DB: d, Now: time.Now, Log: logger}
 		// N385: the follow-up of a catalog that replaced task versions (schedules moved, old jobs cancelled, moved
 		// schedules planned again), for imports whose path didn't run it (mmp-admin import without the job key, the
 		// admin API) or that failed half-way.
@@ -148,7 +152,7 @@ func main() {
 				}
 			}
 		}()
-		var lastSettings, lastSchedule, lastRetention, lastOIDC, lastPatchAlerts time.Time
+		var lastSettings, lastSchedule, lastRetention, lastOIDC, lastPatchAlerts, lastStanding time.Time
 		backfilled := false
 		t := time.NewTicker(time.Duration(cfg.Rollout.TickS) * time.Second)
 		defer t.Stop()
@@ -270,6 +274,14 @@ func main() {
 					logger.Printf("patch alerts: %v", err)
 				} else if r+x > 0 {
 					logger.Printf("patch alerts: %d raised, %d resolved", r, x)
+				}
+			}
+			if time.Since(lastStanding) >= time.Minute {
+				lastStanding = time.Now()
+				if r, err := standingWatch.Tick(ctx); err != nil {
+					logger.Printf("standing approvals: %v", err)
+				} else if r.Raised+r.Resolved+r.Moved+r.Blocked > 0 {
+					logger.Printf("standing approvals: %s", r)
 				}
 			}
 			if n, err := enroll.Sweep(ctx, d, time.Now().Unix()); err != nil { // 5.1 step 6, 5.2

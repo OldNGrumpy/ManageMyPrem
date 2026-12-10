@@ -22,6 +22,7 @@ import (
 	"mmp/server/internal/scheduler"
 	"mmp/server/internal/settings"
 	"mmp/server/internal/standingstore"
+	"mmp/server/internal/standingwatch"
 )
 
 // StandingRow is one standing approval in the list.
@@ -40,6 +41,21 @@ type StandingRow struct {
 	Signatures int      `json:"signatures"`
 	Required   int      `json:"signatures_required"`
 	CreatedBy  string   `json:"created_by"`
+	// Expiring: active and ending within the standing_warn_days option, with no active renewal. Renews is the
+	// approval this one renews (""), Renewal the newest renewal of this one that isn't revoked (nil: none; its State
+	// pending or active), ReplacedBy the ID of an active renewal that schedules and rollouts moved to ("" until then).
+	Expiring   bool        `json:"expiring"`
+	Renews     string      `json:"renews,omitempty"`
+	Renewal    *RenewalRef `json:"renewal,omitempty"`
+	ReplacedBy string      `json:"replaced_by,omitempty"`
+}
+
+// RenewalRef is the renewal of a standing approval and its state (pending: waiting for signatures; active).
+type RenewalRef struct {
+	StandingID string `json:"standing_id"`
+	State      string `json:"state"`
+	ValidFrom  int64  `json:"valid_from"`
+	ValidUntil int64  `json:"valid_until"`
 }
 
 // Signature is one approver's signature on a standing approval.
@@ -134,6 +150,18 @@ func (v *Views) row(ctx context.Context, r *standingstore.Row, required int) Sta
 		scope = append(scope, fmt.Sprintf("%d devices", n))
 	}
 	sr.Scope = strings.Join(scope, "; ")
+	sr.Renews = r.Renews
+	if succ, err := standingstore.Successor(ctx, v.DB, r.StandingID); err == nil && succ != nil {
+		st := effective(v.DB, ctx, succ, v.now().Unix())
+		sr.Renewal = &RenewalRef{StandingID: succ.StandingID, State: st, ValidFrom: succ.SA.ValidFrom, ValidUntil: succ.SA.ValidUntil}
+		if st == "active" {
+			sr.ReplacedBy = succ.StandingID
+		}
+	}
+	if warn, err := standingwatch.WarnDays(ctx, v.DB); err == nil {
+		left := r.SA.ValidUntil - v.now().Unix()
+		sr.Expiring = sr.State == "active" && left <= warn*86400 && (sr.Renewal == nil || sr.Renewal.State != "active")
+	}
 	day := v.now().UTC().Truncate(24 * time.Hour).Unix()
 	v.DB.QueryRowContext(ctx, `SELECT COALESCE(MAX(n), 0) FROM (SELECT COUNT(*) n FROM jobs WHERE standing_id = ? AND not_before >= ?
 		AND not_before < ? AND state NOT IN ('cancelled', 'rejected') GROUP BY device_id) x`, r.StandingID, day, day+86400).Scan(&sr.UsedToday)

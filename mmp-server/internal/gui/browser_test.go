@@ -38,6 +38,7 @@ import (
 	"mmp/server/internal/scheduler"
 	"mmp/server/internal/settings"
 	"mmp/server/internal/standingstore"
+	"mmp/server/internal/standingwatch"
 )
 
 // TestBrowser drives the GUI in headless Chromium through testdata/browser.py (Playwright) with a CDP virtual
@@ -224,6 +225,32 @@ func TestBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.DB.Exec("UPDATE standing_approvals SET state = 'active', approvers = JSON_ARRAY(?) WHERE standing_id = ?", u.ID, formSA.StandingID)
+	// Standing approvals that run out: one signed and ending in 3 days that a schedule uses (the page offers Renew), and
+	// one that is already renewed (a pending renewal waits for its signature).
+	expSA, _, err := (&standingstore.Store{DB: f.DB, InstallationID: f.Installation}).Create(ctx, payload.StandingApproval{
+		Tasks: []payload.StandingTask{{TaskID: "lab.uptime"}}, DeviceIDs: []string{hosts["ubuntu-host"]}, MaxJobsPerDevicePerDay: 2,
+		Purpose: "Ubuntu: nightly uptime check", ValidFrom: now - 27*86400, ValidUntil: now + 3*86400}, "admin:root")
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.DB.Exec("UPDATE standing_approvals SET state = 'active', approvers = JSON_ARRAY(?) WHERE standing_id = ?", u.ID, expSA.StandingID)
+	if _, err := scheduler.Put(ctx, f.DB, scheduler.Schedule{Name: "ubuntu-uptime-nightly", TaskDigest: f.Tasks["lab.uptime"], RRule: "FREQ=DAILY;BYHOUR=3;BYMINUTE=30",
+		TZ: "Europe/Stockholm", StandingID: expSA.StandingID, Rule: settings.Rule{DeviceIDs: []string{hosts["ubuntu-host"]}}}, "admin:root"); err != nil {
+		t.Fatal(err)
+	}
+	renSA, _, err := (&standingstore.Store{DB: f.DB, InstallationID: f.Installation}).Create(ctx, payload.StandingApproval{
+		Tasks: []payload.StandingTask{{TaskID: "lab.uptime"}}, DeviceIDs: []string{hosts["rhel-host"]}, MaxJobsPerDevicePerDay: 1,
+		Purpose: "RHEL: weekly uptime check", ValidFrom: now - 80*86400, ValidUntil: now + 5*86400}, "admin:root")
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.DB.Exec("UPDATE standing_approvals SET state = 'active', approvers = JSON_ARRAY(?) WHERE standing_id = ?", u.ID, renSA.StandingID)
+	if _, _, err := (&standingstore.Store{DB: f.DB, InstallationID: f.Installation}).Renew(ctx, renSA.StandingID, "admin:root", 0); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := (&standingwatch.Watcher{DB: f.DB, Now: time.Now}).Tick(ctx); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := scheduler.Put(ctx, f.DB, scheduler.Schedule{Name: "win11-scan-pinned", TaskDigest: f.Tasks["lab.wua.scan"], RRule: "FREQ=WEEKLY;BYDAY=SU;BYHOUR=6",
 		TZ: "Europe/Stockholm", StandingID: pin.StandingID, Rule: settings.Rule{DeviceIDs: []string{hosts["WIN11-HOST"]}}}, "admin:root"); err != nil {
 		t.Fatal(err)
@@ -255,7 +282,7 @@ func TestBrowser(t *testing.T) {
 	os.MkdirAll(shots, 0o755)
 	conf := map[string]any{"base": base, "user": "ada", "credential_id": base64.StdEncoding.EncodeToString(a.CredentialID),
 		"private_key": base64.StdEncoding.EncodeToString(a.PKCS8), "rp_id": "localhost", "approve_job": pending, "device": hosts["WIN11-HOST"], "job_device": hosts["ubuntu-host"],
-		"rhel_device": hosts["rhel-host"], "task": f.Tasks["lab.uptime"], "batch_task": f.Tasks["lab.wua.scan"], "standing": sa.StandingID, "shots": shots, "again_job": again, "change_task": f.Tasks["lab.pkg.upgrade"], "form_standing": formSA.StandingID, "again_task": f.Tasks["lab.params"]}
+		"rhel_device": hosts["rhel-host"], "task": f.Tasks["lab.uptime"], "batch_task": f.Tasks["lab.wua.scan"], "standing": sa.StandingID, "shots": shots, "again_job": again, "change_task": f.Tasks["lab.pkg.upgrade"], "form_standing": formSA.StandingID, "expiring": expSA.StandingID, "again_task": f.Tasks["lab.params"]}
 	cb, _ := json.Marshal(conf)
 	confPath := filepath.Join(dir, "conf.json")
 	os.WriteFile(confPath, cb, 0o600)

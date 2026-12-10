@@ -66,6 +66,7 @@ type Row struct {
 	SA         payload.StandingApproval `json:"standing_approval"`
 	Approvers  []string                 `json:"approvers"` // user IDs whose signature is collected
 	CreatedBy  string                   `json:"created_by"`
+	Renews     string                   `json:"renews,omitempty"` // the standing approval this one renews (Renew), "" if none
 	Envelope   []byte                   `json:"-"`
 }
 
@@ -152,6 +153,13 @@ func Check(ctx context.Context, q db.Querier, sa *payload.StandingApproval) ([]s
 
 // Create stores a draft (state pending, unsigned). A missing standing_id gets a new UUIDv7, a missing valid_from now.
 func (s *Store) Create(ctx context.Context, sa payload.StandingApproval, by string) (*Row, []string, error) {
+	return s.create(ctx, sa, by, "")
+}
+
+// create is Create; renews, when set, is the approval the draft renews: the link is stored and the audit row is
+// standing.renew instead of standing.create. The old approval's row is locked while the draft is inserted, so two
+// renewals of it can't both be made.
+func (s *Store) create(ctx context.Context, sa payload.StandingApproval, by, renews string) (*Row, []string, error) {
 	if sa.StandingID == "" {
 		sa.StandingID = ids.NewUUIDv7()
 	}
@@ -181,15 +189,37 @@ func (s *Store) Create(ctx context.Context, sa payload.StandingApproval, by stri
 	if err != nil {
 		return nil, nil, err
 	}
-	row := &Row{StandingID: sa.StandingID, Digest: o.DigestString(), State: "pending", SA: sa, Approvers: []string{}, CreatedBy: by, Envelope: raw}
+	row := &Row{StandingID: sa.StandingID, Digest: o.DigestString(), State: "pending", SA: sa, Approvers: []string{}, CreatedBy: by, Renews: renews, Envelope: raw}
 	err = db.Tx(ctx, s.DB, func(tx *sql.Tx) error {
+		if renews != "" {
+			var st string
+			if err := tx.QueryRowContext(ctx, "SELECT state FROM standing_approvals WHERE standing_id = ? FOR UPDATE", renews).Scan(&st); errors.Is(err, sql.ErrNoRows) {
+				return ErrNotFound
+			} else if err != nil {
+				return err
+			}
+			if st == "revoked" {
+				return fmt.Errorf("%w: %s is revoked", ErrNotRenewable, renews)
+			}
+			var other string
+			err := tx.QueryRowContext(ctx, "SELECT standing_id FROM standing_approvals WHERE renews = ? AND state <> 'revoked' LIMIT 1", renews).Scan(&other)
+			if err == nil {
+				return &RenewalExistsError{Old: renews, Existing: other}
+			} else if !errors.Is(err, sql.ErrNoRows) {
+				return err
+			}
+		}
 		if _, err := tx.ExecContext(ctx, `INSERT INTO standing_approvals (standing_id, digest, envelope, state, valid_from, valid_until, purpose,
-			approvers, created_by, created_at) VALUES (?, ?, ?, 'pending', ?, ?, ?, '[]', ?, NOW(6))`,
-			sa.StandingID, row.Digest, raw, sa.ValidFrom, sa.ValidUntil, sa.Purpose, by); err != nil {
+			approvers, created_by, renews, created_at) VALUES (?, ?, ?, 'pending', ?, ?, ?, '[]', ?, ?, NOW(6))`,
+			sa.StandingID, row.Digest, raw, sa.ValidFrom, sa.ValidUntil, sa.Purpose, by, sql.NullString{String: renews, Valid: renews != ""}); err != nil {
 			return err
 		}
-		return audit.Append(ctx, tx, by, "standing.create", sa.StandingID, map[string]any{"digest": row.Digest, "purpose": sa.Purpose,
-			"valid_from": sa.ValidFrom, "valid_until": sa.ValidUntil, "warnings": warnings})
+		data := map[string]any{"digest": row.Digest, "purpose": sa.Purpose, "valid_from": sa.ValidFrom, "valid_until": sa.ValidUntil, "warnings": warnings}
+		if renews != "" {
+			data["renews"] = renews
+			return audit.Append(ctx, tx, by, "standing.renew", sa.StandingID, data)
+		}
+		return audit.Append(ctx, tx, by, "standing.create", sa.StandingID, data)
 	})
 	if err != nil {
 		return nil, nil, err
@@ -200,7 +230,7 @@ func (s *Store) Create(ctx context.Context, sa payload.StandingApproval, by stri
 func scanRow(sc interface{ Scan(...any) error }) (*Row, error) {
 	r := &Row{}
 	var appr []byte
-	if err := sc.Scan(&r.StandingID, &r.Digest, &r.Envelope, &r.State, &appr, &r.CreatedBy); err != nil {
+	if err := sc.Scan(&r.StandingID, &r.Digest, &r.Envelope, &r.State, &appr, &r.CreatedBy, &r.Renews); err != nil {
 		return nil, err
 	}
 	json.Unmarshal(appr, &r.Approvers)
@@ -210,7 +240,7 @@ func scanRow(sc interface{ Scan(...any) error }) (*Row, error) {
 	return r, nil
 }
 
-const cols = "standing_id, digest, envelope, state, approvers, created_by"
+const cols = "standing_id, digest, envelope, state, approvers, created_by, COALESCE(renews, '')"
 
 // Get returns one standing approval (q may be a transaction; FOR UPDATE is the caller's).
 func Get(ctx context.Context, q db.Querier, id string) (*Row, error) {

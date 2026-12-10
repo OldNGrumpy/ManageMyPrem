@@ -26,13 +26,13 @@ import (
 	"mmp/server/internal/standingstore"
 )
 
-// standingCmd is mmp-admin standing create|list|show|revoke (LLD Server 7.6; list/show N298): the draft an approver then signs with
+// standingCmd is mmp-admin standing create|list|show|renew|revoke (LLD Server 7.6; list/show N298; renew: docs/standing-renewal.md): the draft an approver then signs with
 // mmp-approve (hardened mode: 2 distinct approvers).
 func standingCmd(ctx context.Context, sub string, args []string) {
 	fs := flag.NewFlagSet("standing "+sub, flag.ExitOnError)
 	cfgPath := fs.String("config", "/etc/mmp/server.json", "config")
 	file := fs.String("file", "", "create: the STANDING_APPROVAL payload as JSON (Common 5.10); standing_id and valid_from default to new/now")
-	days := fs.Int64("days", 0, "create: valid_until = valid_from + days (at most 90), instead of valid_until in the file")
+	days := fs.Int64("days", 0, "create: valid_until = valid_from + days (at most 90), instead of valid_until in the file; renew: the renewal runs this many days past the old end (default: as long as the old approval was valid)")
 	asJSON := fs.Bool("json", false, "list/show: JSON")
 	stateFilter := fs.String("state", "", "list: only this state (pending, active, not_yet_valid, expired, revoked)")
 	fs.Parse(args)
@@ -75,6 +75,18 @@ func standingCmd(ctx context.Context, sub string, args []string) {
 			fmt.Printf("WARNING: %s\n", w)
 		}
 		fmt.Printf("standing approval %s created (pending), digest %s\nan approver signs it: mmp-approve approve %s\n", r.StandingID, r.Digest, r.StandingID)
+	case "renew":
+		r, warnings, err := st.Renew(ctx, arg(), actor, *days)
+		if err != nil {
+			die(err)
+		}
+		for _, w := range warnings {
+			fmt.Printf("WARNING: %s\n", w)
+		}
+		fmt.Printf("standing approval %s created (pending) as the renewal of %s: valid %s .. %s UTC, digest %s\n"+
+			"an approver signs it: mmp-approve approve %s\n"+
+			"once it is signed, the schedules and rollouts that use %s move to it by themselves\n", r.StandingID, r.Renews,
+			utc(r.SA.ValidFrom), utc(r.SA.ValidUntil), r.Digest, r.StandingID, r.Renews)
 	case "list":
 		rs, err := views.Standing(ctx, *stateFilter)
 		if err != nil {
@@ -91,8 +103,17 @@ func standingCmd(ctx context.Context, sub string, args []string) {
 		tw := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
 		fmt.Fprintln(tw, "ID\tSTATE\tSIGNED\tTODAY\tVALID FROM .. UNTIL (UTC)\tTASKS\tSCOPE\tCREATED BY\tPURPOSE")
 		for _, r := range rs {
-			fmt.Fprintf(tw, "%s\t%s\t%d of %d\t%d of %d\t%s .. %s\t%s\t%s\t%s\t%s\n", r.StandingID, r.State, r.Signatures, r.Required,
-				r.UsedToday, r.MaxPerDay, utc(r.ValidFrom), utc(r.ValidUntil), strings.Join(r.Tasks, ","), r.Scope, r.CreatedBy, cut(r.Purpose, 60))
+			valid := utc(r.ValidFrom) + " .. " + utc(r.ValidUntil)
+			switch {
+			case r.Renewal != nil && r.Renewal.State == "pending":
+				valid += " (renewal " + r.Renewal.StandingID + " pending)"
+			case r.Renewal != nil:
+				valid += " (renewal " + r.Renewal.StandingID + " " + r.Renewal.State + ")"
+			case r.Expiring:
+				valid += " (EXPIRING)"
+			}
+			fmt.Fprintf(tw, "%s\t%s\t%d of %d\t%d of %d\t%s\t%s\t%s\t%s\t%s\n", r.StandingID, r.State, r.Signatures, r.Required,
+				r.UsedToday, r.MaxPerDay, valid, strings.Join(r.Tasks, ","), r.Scope, r.CreatedBy, cut(r.Purpose, 60))
 		}
 		tw.Flush()
 	case "show":
@@ -126,6 +147,21 @@ func standingCmd(ctx context.Context, sub string, args []string) {
 			fmt.Printf("  windows     %s (the job must start inside one)\n", strings.Join(v.Windows, ", "))
 		}
 		fmt.Printf("  created by  %s\n", v.CreatedBy)
+		if v.Renews != "" {
+			fmt.Printf("  renews      %s\n", v.Renews)
+		}
+		switch {
+		case v.ReplacedBy != "":
+			fmt.Printf("  replaced by %s (active)\n", v.ReplacedBy)
+		case v.Renewal != nil:
+			fmt.Printf("  renewal     %s (%s)", v.Renewal.StandingID, v.Renewal.State)
+			if v.Renewal.State == "pending" {
+				fmt.Printf(": sign it with mmp-approve approve %s", v.Renewal.StandingID)
+			}
+			fmt.Println()
+		case v.Expiring:
+			fmt.Printf("  expires soon, no renewal yet: mmp-admin standing renew %s\n", v.StandingID)
+		}
 		if len(v.SignedBy) == 0 {
 			fmt.Println("  signed by   nobody yet: an approver signs it with mmp-approve approve " + v.StandingID)
 		}

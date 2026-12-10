@@ -33,7 +33,7 @@ const pendingTTL = 300
 // that each handler calling stepUp has its route here). Job and batch cancel came with N301 and were missing until
 // N357.
 var resumable = regexp.MustCompile(`^/(users/[0-9a-f-]{36}/registration-code|trust/export/[a-z]+|(jobs|batches)/[0-9a-f-]{36}/cancel|` +
-	`schedules/(new|[0-9a-f-]{36}/(edit|delete|enable|disable|run|rematch))|catalog/drafts/[0-9a-f-]{36}/request|catalog/requests/[0-9a-f-]{36}/upload|catalog/activate/sha256:[0-9a-f]{64})$`)
+	`schedules/(new|[0-9a-f-]{36}/(edit|delete|enable|disable|run|rematch))|standing/[0-9a-f-]{36}/renew|catalog/drafts/[0-9a-f-]{36}/request|catalog/requests/[0-9a-f-]{36}/upload|catalog/activate/sha256:[0-9a-f]{64})$`)
 
 type pendingAction struct {
 	Path string     `json:"path"`
@@ -110,6 +110,11 @@ func (s *Server) describe(ctx context.Context, p *pendingAction) (string, string
 			return fmt.Sprintf("Update the tag and class matching of the schedule %s: the devices that match now become its devices, and the ones that no longer match are dropped.", name), "Update matching"
 		}
 		return fmt.Sprintf("%s the schedule %s.", strings.ToUpper(parts[3][:1])+parts[3][1:], name), strings.ToUpper(parts[3][:1]) + parts[3][1:] + " schedule"
+	}
+	if strings.HasPrefix(p.Path, "/standing/") {
+		id, name := parts[2], parts[2]
+		s.DB.QueryRowContext(ctx, "SELECT purpose FROM standing_approvals WHERE standing_id = ?", id).Scan(&name)
+		return fmt.Sprintf("Renew the standing approval %q: make the replacement for an approver to sign.", name), "Renew standing approval"
 	}
 	if strings.HasPrefix(p.Path, "/users/") {
 		uid := strings.Split(p.Path, "/")[2]

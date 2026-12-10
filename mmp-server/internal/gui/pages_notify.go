@@ -24,7 +24,7 @@ var alertKinds = []string{
 	"approver_key_clone_suspected", "client_update_failed", "enrollment_failures", "job_rejected_by_device", "logs_dropped",
 	"missing_critical", notify.AlertNotifyFailed, "reboot_failed", "reboot_outstanding", "recovery_checkpoint_refused",
 	"result_job_mismatch", "revocation_fork", "rollout_stopped", "scan_too_old", "schedule_task_inactive",
-	"settings_out_of_baseline", "update_server_unavailable",
+	"settings_out_of_baseline", "standing_expired", "standing_expiring", "standing_handover_blocked", "update_server_unavailable",
 }
 
 type kindOpt struct {
