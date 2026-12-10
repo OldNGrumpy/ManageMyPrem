@@ -496,6 +496,8 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("POST /notifications/recipients/{id}/enable", s.wrap(rbac.ManageDevices, s.notifyEnable(true)))
 	m.HandleFunc("POST /notifications/recipients/{id}/disable", s.wrap(rbac.ManageDevices, s.notifyEnable(false)))
 	m.HandleFunc("POST /notifications/test", s.wrap(rbac.ManageDevices, s.notifyTest))
+	m.HandleFunc("POST /notifications/summary", s.wrap(rbac.ManageDevices, s.notifySummary))
+	m.HandleFunc("POST /notifications/summary/send", s.wrap(rbac.ManageDevices, s.notifySummarySend))
 	m.HandleFunc("GET /enrollment", s.wrap(rbac.ManageDevices, s.enrollment))
 	m.HandleFunc("POST /enrollment/tokens", s.wrap(rbac.ManageDevices, s.tokenCreate))
 	m.HandleFunc("POST /enrollment/tokens/{hash}/revoke", s.wrap(rbac.ManageDevices, s.tokenRevoke))

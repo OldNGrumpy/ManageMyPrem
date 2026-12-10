@@ -96,6 +96,7 @@ type Recipient struct {
 	MinSeverity string    `json:"min_severity"`
 	Kinds       []string  `json:"kinds"` // empty: every kind
 	Note        string    `json:"note"`
+	Summary     bool      `json:"summary"` // also gets the patch summary (no alert filter applies to it)
 	CreatedBy   string    `json:"created_by"`
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedBy   string    `json:"updated_by"`
@@ -109,6 +110,7 @@ type RecipientInput struct {
 	MinSeverity string   // default warning
 	Kinds       []string // empty: every kind
 	Note        string
+	Summary     bool // gets the patch summary
 }
 
 // Errors of the recipient functions (texts are safe to show).
@@ -160,14 +162,14 @@ func kindsJSON(k []string) string {
 }
 
 // Times are read as Unix seconds: the pool has no parseTime.
-const recipientCols = `recipient_id, address, enabled, min_severity, kinds, note, created_by, FLOOR(UNIX_TIMESTAMP(created_at)), updated_by,
+const recipientCols = `recipient_id, address, enabled, min_severity, kinds, note, summary, created_by, FLOOR(UNIX_TIMESTAMP(created_at)), updated_by,
 	FLOOR(UNIX_TIMESTAMP(updated_at))`
 
 func scanRecipient(sc interface{ Scan(...any) error }) (Recipient, error) {
 	var r Recipient
 	var kinds string
 	var created, updated int64
-	if err := sc.Scan(&r.ID, &r.Address, &r.Enabled, &r.MinSeverity, &kinds, &r.Note, &r.CreatedBy, &created, &r.UpdatedBy, &updated); err != nil {
+	if err := sc.Scan(&r.ID, &r.Address, &r.Enabled, &r.MinSeverity, &kinds, &r.Note, &r.Summary, &r.CreatedBy, &created, &r.UpdatedBy, &updated); err != nil {
 		return r, err
 	}
 	r.CreatedAt, r.UpdatedAt = time.Unix(created, 0).UTC(), time.Unix(updated, 0).UTC()
@@ -215,7 +217,7 @@ func FindRecipient(ctx context.Context, q db.Querier, address string) (Recipient
 }
 
 func auditView(r Recipient) map[string]any {
-	return map[string]any{"address": r.Address, "enabled": r.Enabled, "min_severity": r.MinSeverity, "kinds": r.Kinds, "note": r.Note}
+	return map[string]any{"address": r.Address, "enabled": r.Enabled, "min_severity": r.MinSeverity, "kinds": r.Kinds, "note": r.Note, "summary": r.Summary}
 }
 
 // AddRecipient adds an enabled recipient and appends a notify.recipient.add audit row in the same transaction.
@@ -238,13 +240,13 @@ func AddRecipient(ctx context.Context, d *sql.DB, actor string, in RecipientInpu
 		if n > 0 {
 			return ErrDuplicate
 		}
-		res, err := tx.ExecContext(ctx, `INSERT INTO notify_recipients (address, enabled, min_severity, kinds, note, created_by, created_at, updated_by, updated_at)
-			VALUES (?, 1, ?, ?, ?, ?, NOW(6), ?, NOW(6))`, addr, in.MinSeverity, kindsJSON(in.Kinds), in.Note, actor, actor)
+		res, err := tx.ExecContext(ctx, `INSERT INTO notify_recipients (address, enabled, min_severity, kinds, note, summary, created_by, created_at, updated_by, updated_at)
+			VALUES (?, 1, ?, ?, ?, ?, ?, NOW(6), ?, NOW(6))`, addr, in.MinSeverity, kindsJSON(in.Kinds), in.Note, in.Summary, actor, actor)
 		if err != nil {
 			return err
 		}
 		id, _ = res.LastInsertId()
-		r := Recipient{Address: addr, Enabled: true, MinSeverity: in.MinSeverity, Kinds: in.Kinds, Note: in.Note}
+		r := Recipient{Address: addr, Enabled: true, MinSeverity: in.MinSeverity, Kinds: in.Kinds, Note: in.Note, Summary: in.Summary}
 		if r.Kinds == nil {
 			r.Kinds = []string{}
 		}
@@ -253,7 +255,7 @@ func AddRecipient(ctx context.Context, d *sql.DB, actor string, in RecipientInpu
 	return id, err
 }
 
-// UpdateRecipient changes a recipient's filter and note (not its address) and appends a notify.recipient.update
+// UpdateRecipient changes a recipient's filter, note and patch-summary tick (not its address) and appends a notify.recipient.update
 // audit row with the old and new values, in one transaction. Nothing changed: no row, no audit.
 func UpdateRecipient(ctx context.Context, d *sql.DB, actor string, id int64, in RecipientInput) error {
 	if err := in.check(); err != nil {
@@ -268,15 +270,15 @@ func UpdateRecipient(ctx context.Context, d *sql.DB, actor string, id int64, in 
 			return err
 		}
 		nw := old
-		nw.MinSeverity, nw.Kinds, nw.Note = in.MinSeverity, in.Kinds, in.Note
+		nw.MinSeverity, nw.Kinds, nw.Note, nw.Summary = in.MinSeverity, in.Kinds, in.Note, in.Summary
 		if nw.Kinds == nil {
 			nw.Kinds = []string{}
 		}
-		if old.MinSeverity == nw.MinSeverity && slices.Equal(old.Kinds, nw.Kinds) && old.Note == nw.Note {
+		if old.MinSeverity == nw.MinSeverity && slices.Equal(old.Kinds, nw.Kinds) && old.Note == nw.Note && old.Summary == nw.Summary {
 			return nil
 		}
-		if _, err := tx.ExecContext(ctx, `UPDATE notify_recipients SET min_severity = ?, kinds = ?, note = ?, updated_by = ?, updated_at = NOW(6)
-			WHERE recipient_id = ?`, nw.MinSeverity, kindsJSON(nw.Kinds), nw.Note, actor, id); err != nil {
+		if _, err := tx.ExecContext(ctx, `UPDATE notify_recipients SET min_severity = ?, kinds = ?, note = ?, summary = ?, updated_by = ?, updated_at = NOW(6)
+			WHERE recipient_id = ?`, nw.MinSeverity, kindsJSON(nw.Kinds), nw.Note, nw.Summary, actor, id); err != nil {
 			return err
 		}
 		return audit.Append(ctx, tx, actor, "notify.recipient.update", fmt.Sprintf("notify_recipient:%d", id),
@@ -316,7 +318,7 @@ type Mail struct {
 	ID            int64      `json:"id"`
 	RecipientID   *int64     `json:"recipient_id,omitempty"`
 	Address       string     `json:"address"`
-	Kind          string     `json:"kind"` // alerts, test
+	Kind          string     `json:"kind"` // alerts, summary, test
 	Subject       string     `json:"subject"`
 	Body          string     `json:"body"`
 	AlertIDs      []int64    `json:"alert_ids"`

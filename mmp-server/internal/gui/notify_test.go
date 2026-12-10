@@ -13,6 +13,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"mmp/server/internal/config"
 	"mmp/server/internal/notify"
@@ -114,7 +115,8 @@ func TestNotificationsPermissions(t *testing.T) {
 	if strings.Contains(body, `href="/notifications"`) {
 		t.Error("the navigation offers Notifications to a user without manage-devices")
 	}
-	for _, p := range []string{"/notifications/recipients", "/notifications/recipients/1", "/notifications/recipients/1/disable", "/notifications/recipients/1/enable", "/notifications/test"} {
+	for _, p := range []string{"/notifications/recipients", "/notifications/recipients/1", "/notifications/recipients/1/disable", "/notifications/recipients/1/enable", "/notifications/test",
+		"/notifications/summary", "/notifications/summary/send"} {
 		if resp, _ := bo.post(p, url.Values{"address": {"a@example.com"}, "to": {"a@example.com"}}, nil, false); resp.StatusCode != 403 {
 			t.Errorf("operator POST %s: %d", p, resp.StatusCode)
 		}
@@ -124,6 +126,9 @@ func TestNotificationsPermissions(t *testing.T) {
 	}
 	if n := auditCount(w, "notify.recipient.add"); n != 0 {
 		t.Errorf("%d recipients written by refused requests", n)
+	}
+	if n := auditCount(w, "option.set"); n != 0 || auditCount(w, "notify.summary") != 0 {
+		t.Errorf("the summary was changed by refused requests")
 	}
 }
 
@@ -329,3 +334,137 @@ func TestAlertRowAnchors(t *testing.T) {
 }
 
 func itoa(n int64) string { return strconv.FormatInt(n, 10) }
+
+// The Patch summary section: the schedule form (defaults, save, refusal with the form kept, audit), the next send
+// time, the per-recipient tick in the add and edit forms, and "Send a summary now".
+func TestNotificationsSummary(t *testing.T) {
+	w := newWorld(t)
+	smtp := newPlainSMTP(t)
+	w.g.Notify = notify.New(smtp.cfg(), w.f.DB, log.New(io.Discard, "", 0))
+	w.g.Now = func() time.Time { return time.Date(2026, 12, 10, 9, 0, 0, 0, time.UTC) }
+	admin := w.user("olle", "both", "admin")
+	b := w.signedIn(admin)
+
+	// Defaults: weekly, Monday 07:00 UTC; the next one is Monday 14 December.
+	_, body := b.get("/notifications")
+	for _, want := range []string{`<h2 id="summary">Patch summary</h2>`, "weekly on monday at 07:00 UTC", "Monday 2026-12-14 07:00 UTC (07:00 UTC)",
+		`<option value="weekly" selected>`, `<option value="monday" selected>`, `name="hour" min="0" max="23" value="7"`, `name="zone" value="UTC"`,
+		"Send a summary now", "none yet", "0 enabled with the tick", "<th>Patch summary</th>", `name="summary" value="1"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("page lacks %q", want)
+		}
+	}
+
+	// Save a schedule in a zone: the next time is shown in the zone and in UTC; one audit row per changed option.
+	resp, _ := b.post("/notifications/summary", url.Values{"mode": {"daily"}, "weekday": {"monday"}, "hour": {"6"}, "zone": {"Europe/Stockholm"}}, nil, false)
+	if resp.StatusCode != 303 {
+		t.Fatalf("save: %d", resp.StatusCode)
+	}
+	_, body = b.get("/notifications")
+	for _, want := range []string{"daily at 06:00 Europe/Stockholm", "Friday 2026-12-11 06:00 Europe/Stockholm (05:00 UTC)", `<option value="daily" selected>`, `value="6"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("after save, page lacks %q", want)
+		}
+	}
+	var n int
+	w.f.DB.QueryRow("SELECT COUNT(*) FROM audit_log WHERE action = 'option.set' AND object_ref LIKE 'summary_%' AND actor = ?", "user:"+admin.id).Scan(&n)
+	if n != 3 { // mode, hour, zone (weekday unchanged)
+		t.Errorf("%d option.set rows, want 3", n)
+	}
+
+	// Refusals are shown on the page with the submitted form; nothing changes.
+	for name, f := range map[string]url.Values{
+		"mode":    {"mode": {"hourly"}, "weekday": {"monday"}, "hour": {"7"}, "zone": {"UTC"}},
+		"weekday": {"mode": {"weekly"}, "weekday": {"someday"}, "hour": {"7"}, "zone": {"UTC"}},
+		"hour":    {"mode": {"weekly"}, "weekday": {"monday"}, "hour": {"25"}, "zone": {"UTC"}},
+		"hour2":   {"mode": {"weekly"}, "weekday": {"monday"}, "hour": {"x"}, "zone": {"UTC"}},
+		"zone":    {"mode": {"weekly"}, "weekday": {"monday"}, "hour": {"7"}, "zone": {`<script>alert(1)</script>`}},
+	} {
+		resp, body := b.post("/notifications/summary", f, nil, false)
+		if resp.StatusCode != 400 || !strings.Contains(body, `<div class="error">`) {
+			t.Errorf("%s: %d, no error shown", name, resp.StatusCode)
+		}
+		if strings.Contains(body, "<script>alert(1)") {
+			t.Errorf("%s: the zone was not escaped", name)
+		}
+	}
+	if sc, _ := notify.GetSchedule(w.ctx, w.f.DB); sc.Mode != "daily" || sc.Hour != 6 || sc.Zone != "Europe/Stockholm" {
+		t.Errorf("a refused form changed the schedule: %+v", sc)
+	}
+	if resp, body = b.post("/notifications/summary", url.Values{"mode": {"weekly"}, "weekday": {"monday"}, "hour": {"7"}, "zone": {"Mars/Base"}}, nil, false); !strings.Contains(body, `value="Mars/Base"`) {
+		t.Error("the refused zone isn't shown again in the form")
+	}
+	if resp, _ = b.post("/notifications/summary", url.Values{"mode": {"off"}, "weekday": {"monday"}, "hour": {"6"}, "zone": {"Europe/Stockholm"}}, nil, false); resp.StatusCode != 303 {
+		t.Fatalf("off: %d", resp.StatusCode)
+	}
+	if _, body = b.get("/notifications"); !strings.Contains(body, "none: the schedule is off") {
+		t.Error("off shows a next time")
+	}
+
+	// The tick: add form and edit form.
+	resp, _ = b.post("/notifications/recipients", url.Values{"address": {"ops@example.com"}, "min_severity": {"warning"}, "summary": {"1"}}, nil, false)
+	if resp.StatusCode != 303 {
+		t.Fatalf("add: %d", resp.StatusCode)
+	}
+	resp, _ = b.post("/notifications/recipients", url.Values{"address": {"plain@example.com"}, "min_severity": {"warning"}}, nil, false)
+	rs, _ := notify.ListRecipients(w.ctx, w.f.DB)
+	if len(rs) != 2 {
+		t.Fatalf("recipients: %+v", rs)
+	}
+	byAddr := map[string]notify.Recipient{}
+	for _, r := range rs {
+		byAddr[r.Address] = r
+	}
+	if !byAddr["ops@example.com"].Summary || byAddr["plain@example.com"].Summary {
+		t.Errorf("ticks: %+v", rs)
+	}
+	_, body = b.get("/notifications")
+	if !strings.Contains(body, `name="summary" value="1" checked`) || !strings.Contains(body, "1 enabled with the tick") {
+		t.Error("the edit form doesn't show the tick")
+	}
+	id := itoa(byAddr["plain@example.com"].ID)
+	resp, _ = b.post("/notifications/recipients/"+id, url.Values{"min_severity": {"warning"}, "summary": {"1"}}, nil, false)
+	if r, _ := notify.GetRecipient(w.ctx, w.f.DB, byAddr["plain@example.com"].ID); resp.StatusCode != 303 || !r.Summary {
+		t.Errorf("edit tick: %d %+v", resp.StatusCode, r)
+	}
+	resp, _ = b.post("/notifications/recipients/"+id, url.Values{"min_severity": {"warning"}}, nil, false) // unticked box: not sent
+	if r, _ := notify.GetRecipient(w.ctx, w.f.DB, byAddr["plain@example.com"].ID); r.Summary {
+		t.Error("an unticked box left the tick on")
+	}
+	var upd int
+	w.f.DB.QueryRow("SELECT COUNT(*) FROM audit_log WHERE action = 'notify.recipient.update' AND JSON_EXTRACT(data, '$.value.summary') = true").Scan(&upd)
+	if upd != 1 {
+		t.Errorf("%d audit rows show the tick turned on", upd)
+	}
+
+	// Send now: queued for the ticked recipient (kind summary), audited, shown in the outbox.
+	resp, _ = b.post("/notifications/summary/send", nil, nil, false)
+	u, _ := url.Parse(resp.Header.Get("Location"))
+	if d := u.Query().Get("done"); resp.StatusCode != 303 || !strings.Contains(d, "queued for 1 recipient") {
+		t.Errorf("send: %d %q", resp.StatusCode, d)
+	}
+	ms, _ := notify.ListOutbox(w.ctx, w.f.DB, "", 10)
+	if len(ms) != 1 || ms[0].Kind != "summary" || ms[0].Address != "ops@example.com" || !strings.HasPrefix(ms[0].Subject, "[MMP] Patch summary 2026-12-10: ") {
+		t.Fatalf("outbox: %+v", ms)
+	}
+	if auditCount(w, "notify.summary") != 1 {
+		t.Error("the send isn't audited")
+	}
+	_, body = b.get("/notifications")
+	if !strings.Contains(body, "[MMP] Patch summary 2026-12-10") {
+		t.Error("the outbox doesn't show the summary")
+	}
+	// Nobody ticked: nothing queued, and it says so. Not configured: it says so.
+	b.post("/notifications/recipients/"+itoa(byAddr["ops@example.com"].ID)+"/disable", nil, nil, false)
+	resp, _ = b.post("/notifications/summary/send", nil, nil, false)
+	u, _ = url.Parse(resp.Header.Get("Location"))
+	if d := u.Query().Get("done"); !strings.Contains(d, "No recipient has the patch summary ticked") {
+		t.Errorf("nobody: %q", d)
+	}
+	w.g.Notify = nil
+	resp, _ = b.post("/notifications/summary/send", nil, nil, false)
+	u, _ = url.Parse(resp.Header.Get("Location"))
+	if d := u.Query().Get("done"); resp.StatusCode != 303 || !strings.Contains(d, "not configured") {
+		t.Errorf("no service: %d %q", resp.StatusCode, d)
+	}
+}

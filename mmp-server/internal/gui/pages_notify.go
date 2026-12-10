@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"mmp/server/internal/notify"
 )
@@ -66,6 +67,43 @@ func kindOptions(have []string) []kindOpt {
 type notifyForm struct {
 	Address, MinSeverity, Note string
 	Kinds                      []string
+	Summary                    bool
+	Schedule                   *notify.Schedule // the schedule form as submitted, when it was refused
+}
+
+// summaryView is the Patch summary section: the schedule, when the next mail goes out and who gets it.
+type summaryView struct {
+	notify.Schedule
+	Modes, Weekdays []string
+	Next            string // "Monday 2026-12-14 07:00 Europe/Stockholm (06:00 UTC)"; "" when off
+	Last            string
+	Recipients      int // enabled recipients with the tick
+}
+
+func (s *Server) summaryView(r *http.Request, form notifyForm, rs []notify.Recipient) (summaryView, error) {
+	ctx := r.Context()
+	sc, err := notify.GetSchedule(ctx, s.DB)
+	if err != nil {
+		return summaryView{}, err
+	}
+	v := summaryView{Schedule: sc, Modes: notify.Modes, Weekdays: notify.Weekdays}
+	now := s.now().UTC()
+	if next, ok := sc.Next(now); ok {
+		loc, _ := time.LoadLocation(sc.Zone)
+		v.Next = next.In(loc).Format("Monday 2006-01-02 15:04") + " " + sc.Zone + " (" + next.Format("15:04") + " UTC)"
+	}
+	if last, known, err := notify.LastSlot(ctx, s.DB); err == nil && known && !last.IsZero() {
+		v.Last = last.Format("2006-01-02 15:04 UTC")
+	}
+	for _, x := range rs {
+		if x.Enabled && x.Summary {
+			v.Recipients++
+		}
+	}
+	if form.Schedule != nil {
+		v.Schedule = *form.Schedule
+	}
+	return v, nil
 }
 
 func (s *Server) notifyPage(w http.ResponseWriter, r *http.Request, status int, msg string, form notifyForm) {
@@ -109,12 +147,17 @@ func (s *Server) notifyPage(w http.ResponseWriter, r *http.Request, status int, 
 	if form.MinSeverity == "" {
 		form.MinSeverity = "warning"
 	}
+	sv, err := s.summaryView(r, form, rs)
+	if err != nil {
+		s.fail(w, r, http.StatusInternalServerError, err)
+		return
+	}
 	if status != http.StatusOK {
 		w.WriteHeader(status)
 	}
 	s.render(w, r, "notifications", "Notifications", "notifications", map[string]any{
 		"Status": s.Notify.Status(), "Recipients": recips, "Mails": out, "Severities": notify.Severities, "Form": form,
-		"FormKinds": kindOptions(form.Kinds), "Problem": msg,
+		"FormKinds": kindOptions(form.Kinds), "Problem": msg, "Summary": sv,
 	})
 }
 
@@ -124,7 +167,8 @@ func (s *Server) notifications(w http.ResponseWriter, r *http.Request) {
 
 // notifyRefuse answers a refused change: the safe errors of package notify are shown on the page, others fail.
 func (s *Server) notifyRefuse(w http.ResponseWriter, r *http.Request, err error, form notifyForm) {
-	for _, safe := range []error{notify.ErrSeverity, notify.ErrKind, notify.ErrNote, notify.ErrDuplicate, notify.ErrAddress} {
+	for _, safe := range []error{notify.ErrSeverity, notify.ErrKind, notify.ErrNote, notify.ErrDuplicate, notify.ErrAddress,
+		notify.ErrMode, notify.ErrWeekday, notify.ErrHour, notify.ErrZone} {
 		if errors.Is(err, safe) {
 			s.notifyPage(w, r, http.StatusBadRequest, strings.TrimPrefix(err.Error(), "notify: "), form)
 			return
@@ -140,9 +184,9 @@ func (s *Server) notifyRefuse(w http.ResponseWriter, r *http.Request, err error,
 func (s *Server) notifyAdd(w http.ResponseWriter, r *http.Request) {
 	r.ParseForm()
 	in := notify.RecipientInput{Address: strings.TrimSpace(r.PostForm.Get("address")), MinSeverity: r.PostForm.Get("min_severity"),
-		Kinds: r.PostForm["kind"], Note: r.PostForm.Get("note")}
+		Kinds: r.PostForm["kind"], Note: r.PostForm.Get("note"), Summary: r.PostForm.Get("summary") != ""}
 	if _, err := notify.AddRecipient(r.Context(), s.DB, actor(r), in); err != nil {
-		s.notifyRefuse(w, r, err, notifyForm{Address: in.Address, MinSeverity: in.MinSeverity, Note: in.Note, Kinds: in.Kinds})
+		s.notifyRefuse(w, r, err, notifyForm{Address: in.Address, MinSeverity: in.MinSeverity, Note: in.Note, Kinds: in.Kinds, Summary: in.Summary})
 		return
 	}
 	done(w, r, "/notifications", in.Address+" added as a recipient")
@@ -155,7 +199,7 @@ func (s *Server) notifyUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	r.ParseForm()
-	in := notify.RecipientInput{MinSeverity: r.PostForm.Get("min_severity"), Kinds: r.PostForm["kind"], Note: r.PostForm.Get("note")}
+	in := notify.RecipientInput{MinSeverity: r.PostForm.Get("min_severity"), Kinds: r.PostForm["kind"], Note: r.PostForm.Get("note"), Summary: r.PostForm.Get("summary") != ""}
 	if err := notify.UpdateRecipient(r.Context(), s.DB, actor(r), id, in); err != nil {
 		s.notifyRefuse(w, r, err, notifyForm{})
 		return
@@ -204,6 +248,39 @@ func (s *Server) notifyTest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	done(w, r, "/notifications", "Test mail sent to "+to)
+}
+
+// notifySummary saves the patch-summary schedule.
+func (s *Server) notifySummary(w http.ResponseWriter, r *http.Request) {
+	r.ParseForm()
+	hour, err := strconv.Atoi(strings.TrimSpace(r.PostForm.Get("hour")))
+	if err != nil {
+		hour = -1
+	}
+	sc := notify.Schedule{Mode: r.PostForm.Get("mode"), Weekday: r.PostForm.Get("weekday"), Hour: hour, Zone: r.PostForm.Get("zone")}
+	if err := notify.SetSchedule(r.Context(), s.DB, actor(r), s.now().UTC(), sc); err != nil {
+		s.notifyRefuse(w, r, err, notifyForm{Schedule: &sc})
+		return
+	}
+	done(w, r, "/notifications", "Patch summary schedule saved")
+}
+
+// notifySummarySend queues a summary now for every enabled recipient with the tick; the worker sends it within a minute.
+func (s *Server) notifySummarySend(w http.ResponseWriter, r *http.Request) {
+	if s.Notify == nil {
+		done(w, r, "/notifications", "The mail server is not configured: no summary was queued")
+		return
+	}
+	n, err := s.Notify.SendSummary(r.Context(), actor(r), "")
+	if err != nil {
+		s.fail(w, r, http.StatusInternalServerError, err)
+		return
+	}
+	if n == 0 {
+		done(w, r, "/notifications", "No recipient has the patch summary ticked: nothing was queued")
+		return
+	}
+	done(w, r, "/notifications", "Patch summary queued for "+strconv.Itoa(n)+" recipient(s); it goes out within a minute")
 }
 
 func init() {

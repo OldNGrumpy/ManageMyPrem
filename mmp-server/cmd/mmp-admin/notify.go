@@ -18,7 +18,7 @@ import (
 	"mmp/server/internal/notify"
 )
 
-// notifyCmd is mmp-admin notify status|test|recipient|outbox (docs/notifications.md): set up and check e-mail
+// notifyCmd is mmp-admin notify status|test|summary|recipient|outbox (docs/notifications.md): set up and check e-mail
 // notifications before (or next to) the GUI.
 func notifyCmd(ctx context.Context, sub string, args []string) {
 	if sub == "recipient" {
@@ -29,10 +29,12 @@ func notifyCmd(ctx context.Context, sub string, args []string) {
 	}
 	fs := flag.NewFlagSet("notify "+sub, flag.ExitOnError)
 	cfgPath := fs.String("config", "/etc/mmp/server.json", "config")
-	to := fs.String("to", "", "test: the address to send the test mail to")
+	to := fs.String("to", "", "test: the address to send the test mail to; summary --send: send to this address only")
 	addr := fs.String("address", "", "recipient add: the address")
 	minSev := fs.String("min-severity", "", "recipient add|update: the lowest severity mailed (warning, error, high, critical); default warning")
 	note := fs.String("note", "", "recipient add|update: a note")
+	summaryTick := fs.String("summary", "", "recipient add|update: on or off, the recipient gets the patch summary (default off)")
+	send := fs.Bool("send", false, "summary: queue the mails (the server sends them within a minute) instead of printing the text")
 	allKinds := fs.Bool("all-kinds", false, "recipient update: every kind (clears --kind)")
 	state := fs.String("state", "", "outbox: queued, sent or failed (default all)")
 	limit := fs.Int("limit", 20, "outbox: at most this many mails, newest first")
@@ -43,6 +45,18 @@ func notifyCmd(ctx context.Context, sub string, args []string) {
 	cfg, d := openDB(*cfgPath)
 	actor := "admin:" + os.Getenv("USER")
 	svc := notify.New(cfg, d, log.New(io.Discard, "", 0)) // errors are printed by die
+	onOff := func() (bool, bool) {
+		switch *summaryTick {
+		case "":
+			return false, false
+		case "on":
+			return true, true
+		case "off":
+			return false, true
+		}
+		die(errors.New("--summary on|off"))
+		return false, false
+	}
 	recipient := func() int64 {
 		if fs.NArg() != 1 {
 			die(fmt.Errorf("notify %s ADDRESS|ID", sub))
@@ -80,11 +94,32 @@ func notifyCmd(ctx context.Context, sub string, args []string) {
 			die(err)
 		}
 		fmt.Printf("test mail to %s accepted by %s\n", strings.TrimSpace(*to), cfg.Notify.SMTP.Host)
+	case "summary":
+		if !*send {
+			m, err := svc.BuildSummary(ctx)
+			if err != nil {
+				die(err)
+			}
+			fmt.Printf("Subject: %s\n\n%s", m.Subject, m.Body)
+			return
+		}
+		if cfg.Notify.SMTP == nil {
+			die(errors.New("notify.smtp is not configured in the server config"))
+		}
+		n, err := svc.SendSummary(ctx, actor, *to)
+		if err != nil {
+			die(err)
+		}
+		if n == 0 {
+			die(errors.New("no enabled recipient has the patch summary on (notify recipient update ADDRESS --summary on), or give --to ADDRESS"))
+		}
+		fmt.Printf("patch summary queued for %d address(es); the server sends it within a minute (notify outbox)\n", n)
 	case "recipient add":
 		if *addr == "" && fs.NArg() == 1 {
 			*addr = fs.Arg(0)
 		}
-		id, err := notify.AddRecipient(ctx, d, actor, notify.RecipientInput{Address: *addr, MinSeverity: *minSev, Kinds: kinds, Note: *note})
+		summaryOn, _ := onOff()
+		id, err := notify.AddRecipient(ctx, d, actor, notify.RecipientInput{Address: *addr, MinSeverity: *minSev, Kinds: kinds, Note: *note, Summary: summaryOn})
 		if err != nil {
 			die(err)
 		}
@@ -95,7 +130,7 @@ func notifyCmd(ctx context.Context, sub string, args []string) {
 		if err != nil {
 			die(err)
 		}
-		in := notify.RecipientInput{MinSeverity: r.MinSeverity, Kinds: r.Kinds, Note: r.Note}
+		in := notify.RecipientInput{MinSeverity: r.MinSeverity, Kinds: r.Kinds, Note: r.Note, Summary: r.Summary}
 		fs.Visit(func(f *flag.Flag) {
 			switch f.Name {
 			case "min-severity":
@@ -106,6 +141,8 @@ func notifyCmd(ctx context.Context, sub string, args []string) {
 				in.Kinds = kinds
 			case "all-kinds":
 				in.Kinds = nil
+			case "summary":
+				in.Summary, _ = onOff()
 			}
 		})
 		if *allKinds && len(kinds) > 0 {
@@ -130,13 +167,13 @@ func notifyCmd(ctx context.Context, sub string, args []string) {
 			json.NewEncoder(os.Stdout).Encode(rs)
 			return
 		}
-		fmt.Printf("%-5s %-40s %-8s %-9s %-30s %s\n", "ID", "ADDRESS", "ENABLED", "MIN", "KINDS", "NOTE")
+		fmt.Printf("%-5s %-40s %-8s %-9s %-30s %-8s %s\n", "ID", "ADDRESS", "ENABLED", "MIN", "KINDS", "SUMMARY", "NOTE")
 		for _, r := range rs {
 			k := "all"
 			if len(r.Kinds) > 0 {
 				k = strings.Join(r.Kinds, ",")
 			}
-			fmt.Printf("%-5d %-40s %-8t %-9s %-30s %s\n", r.ID, r.Address, r.Enabled, r.MinSeverity, k, r.Note)
+			fmt.Printf("%-5d %-40s %-8t %-9s %-30s %-8t %s\n", r.ID, r.Address, r.Enabled, r.MinSeverity, k, r.Summary, r.Note)
 		}
 	case "outbox":
 		ms, err := notify.ListOutbox(ctx, d, *state, *limit)
@@ -155,7 +192,7 @@ func notifyCmd(ctx context.Context, sub string, args []string) {
 			}
 		}
 	default:
-		die(errors.New("notify status | test --to ADDRESS | recipient add|list|update|disable|enable | outbox"))
+		die(errors.New("notify status | test --to ADDRESS | summary [--send] [--to ADDRESS] | recipient add|list|update|disable|enable | outbox"))
 	}
 }
 

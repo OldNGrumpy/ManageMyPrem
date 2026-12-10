@@ -6,7 +6,6 @@ package gui
 import (
 	"context"
 	"fmt"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -83,21 +82,11 @@ func (s *Server) overviewPatch(ctx context.Context) *overviewPatch {
 	maxAge, _ := patchstate.Option(ctx, s.DB)
 	o.AgeDays = daysText(maxAge)
 
-	status := make(map[string]string, len(fleet))
-	var restart, critical int
-	for _, d := range fleet {
-		status[d.DeviceID] = d.Status
-		if d.RebootPending {
-			restart++
-		}
-		if d.Status == patchstate.StatusMissingCritical {
-			critical++
-		}
-	}
+	tot := patchstate.TotalsOf(fleet)
 	by := sum.ByStatus
-	secure := by[patchstate.StatusMissingCritical] + by[patchstate.StatusMissingSecurity]
-	o.NeverScanned = by[patchstate.StatusNeverScanned]
-	o.TooOldDevices = by[patchstate.StatusScanTooOld]
+	secure, critical, restart := tot.MissingSec, tot.MissingCrit, tot.Restart
+	o.NeverScanned = tot.NeverScanned
+	o.TooOldDevices = tot.ScanTooOld
 	n := strconv.Itoa
 	o.Tiles = []tileView{
 		{patchstate.StatusUpToDate, fmt.Sprintf("%d of %d", by[patchstate.StatusUpToDate], len(fleet)), "Fully patched", "Nothing missing, scan is fresh", updatesHref("device", "uptodate", "")},
@@ -107,24 +96,8 @@ func (s *Server) overviewPatch(ctx context.Context) *overviewPatch {
 		{patchstate.StatusUnknown, n(by[patchstate.StatusUnknown]), "Security status unknown", "The repositories don't mark security updates", updatesHref("device", "unknown", "")},
 	}
 
-	// Needs attention: every device that isn't up to date, the worst status first (the precedence of patchstate.Statuses).
-	rank := map[string]int{}
-	for i, st := range patchstate.Statuses {
-		rank[st] = i
-	}
-	var attn []patchstate.DeviceRow
-	for _, d := range fleet {
-		if d.Status != patchstate.StatusUpToDate {
-			attn = append(attn, d)
-		}
-	}
-	sort.SliceStable(attn, func(i, j int) bool {
-		a, b := attn[i], attn[j]
-		if rank[a.Status] != rank[b.Status] {
-			return rank[a.Status] < rank[b.Status]
-		}
-		return critCount(a.Scan) > critCount(b.Scan)
-	})
+	// Needs attention: every device that isn't up to date, the worst status first (patchstate.NeedsAttention).
+	attn := patchstate.NeedsAttention(fleet)
 	if len(attn) > attentionRows {
 		o.AttentionMore, attn = len(attn)-attentionRows, attn[:attentionRows]
 	}
@@ -154,19 +127,9 @@ func (s *Server) overviewPatch(ctx context.Context) *overviewPatch {
 	}
 
 	// Most widespread: security updates by the number of devices missing them; a scan that is too old isn't trusted
-	// (the Updates page leaves it out too). ByUpdate's order (severity) breaks ties.
+	// (patchstate.Widespread).
 	var rows []widespreadRow
-	for _, u := range ups {
-		var devs []patchstate.DeviceRef
-		for _, d := range u.Devices {
-			if status[d.DeviceID] != patchstate.StatusScanTooOld {
-				devs = append(devs, d)
-			}
-		}
-		if len(devs) == 0 || !isSecurityUpdate(u) {
-			continue
-		}
-		u.Devices = devs
+	for _, u := range patchstate.Widespread(ups, fleet) {
 		uv, _ := viewOfUpdate(u, true, 3)
 		key := u.KB
 		switch {
@@ -177,7 +140,6 @@ func (s *Server) overviewPatch(ctx context.Context) *overviewPatch {
 		}
 		rows = append(rows, widespreadRow{uv, updatesHref("update", "", key)})
 	}
-	sort.SliceStable(rows, func(i, j int) bool { return rows[i].N > rows[j].N })
 	if len(rows) > widespreadRows {
 		rows = rows[:widespreadRows]
 	}
@@ -185,12 +147,7 @@ func (s *Server) overviewPatch(ctx context.Context) *overviewPatch {
 	return o
 }
 
-func critCount(s *patchstate.Scan) int64 {
-	if s == nil || s.Critical == nil {
-		return 0
-	}
-	return *s.Critical
-}
+func critCount(s *patchstate.Scan) int64 { return patchstate.CriticalCount(s) }
 
 // buildFleetChart draws devices missing security updates for each of the last 14 days (UTC, as the data is): the
 // bar is split into devices missing critical security updates and devices missing only security updates. A day without a

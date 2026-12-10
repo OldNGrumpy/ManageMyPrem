@@ -444,12 +444,7 @@ func (s *Server) updates(w http.ResponseWriter, r *http.Request) {
 
 // isSecurityUpdate says whether a missing update counts as a security update: a Windows update with a severity, a
 // package the repositories mark as security.
-func isSecurityUpdate(u patchstate.UpdateRow) bool {
-	if u.Kind == patchstate.KindPkg {
-		return u.Security != nil && *u.Security
-	}
-	return u.Severity != "" || (u.Security != nil && *u.Security)
-}
+func isSecurityUpdate(u patchstate.UpdateRow) bool { return patchstate.IsSecurityUpdate(u) }
 
 // viewOfUpdate words one row of the By update table, and returns the text a filter searches; at most maxHosts hosts
 // are linked.

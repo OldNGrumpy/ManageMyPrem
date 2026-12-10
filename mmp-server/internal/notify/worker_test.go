@@ -329,8 +329,8 @@ func TestRecipients(t *testing.T) {
 	}
 	rows.Close()
 	if len(got) != 3 || !strings.Contains(got[0], `user:alice notify.recipient.add notify_recipient:`) ||
-		!strings.Contains(got[1], `"old":{"address":"ops@example.com","enabled":true,"kinds":["missing_critical","scan_too_old"],"min_severity":"high","note":""}`) ||
-		!strings.Contains(got[1], `"value":{"address":"ops@example.com","enabled":true,"kinds":[],"min_severity":"critical","note":"on call"}`) ||
+		!strings.Contains(got[1], `"old":{"address":"ops@example.com","enabled":true,"kinds":["missing_critical","scan_too_old"],"min_severity":"high","note":"","summary":false}`) ||
+		!strings.Contains(got[1], `"value":{"address":"ops@example.com","enabled":true,"kinds":[],"min_severity":"critical","note":"on call","summary":false}`) ||
 		!strings.Contains(got[2], `"enabled":false`) {
 		t.Fatalf("audit:\n%s", strings.Join(got, "\n"))
 	}

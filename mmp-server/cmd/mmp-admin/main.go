@@ -44,9 +44,10 @@
 //	mmp-admin db grants [--config CFG] [--app U@H] [--retention U@H] [--migrate U@H]   (N154 grants script, to stdout)
 //	mmp-admin keys seal [--config CFG] [--job FILE] [--device-ca FILE]    (N218: key files → systemd-creds, see INSTALL.md)
 //	mmp-admin rollout list|show [--json] [ROLLOUT_ID] | pause|resume ROLLOUT_ID | abort [--yes] ROLLOUT_ID
+//	mmp-admin notify summary [--send] [--to ADDRESS]   (the patch summary text on stdout, or queued for the ticked recipients / one address)
 //	mmp-admin notify status [--json] | notify test --to ADDRESS | notify outbox [--state S] [--limit N] [--json]   (docs/notifications.md)
-//	mmp-admin notify recipient add --address A [--min-severity S] [--kind K]... [--note T] | recipient list [--json]
-//	mmp-admin notify recipient update [--min-severity S] [--kind K]... [--all-kinds] [--note T] ADDRESS|ID | recipient disable|enable ADDRESS|ID
+//	mmp-admin notify recipient add --address A [--min-severity S] [--kind K]... [--note T] [--summary on|off] | recipient list [--json]
+//	mmp-admin notify recipient update [--min-severity S] [--kind K]... [--all-kinds] [--note T] [--summary on|off] ADDRESS|ID | recipient disable|enable ADDRESS|ID
 //
 // Run mmp-admin export with no options for the next version of the current object; see exportCmd for the options.
 package main
@@ -95,7 +96,7 @@ func die(err error) {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: mmp-admin new-id | keys new-job-key|seal | db grants | export KIND | import | import-history | group put|list|delete | settings show|publish | standing create|list|show|revoke | schedule put|list|show|delete|run | logs query|gaps | restore | recovery status|reconcile|finish | trust-file | user add|role|registration-code|codes|revoke-code|list | role list|bind|unbind | oidc list|map|unmap|sync|purge | notify status|test|outbox|recipient add|list|update|disable|enable | device list|show|tag|untag|record-draft | job create|show|cancel | batch create|cancel | rollout create|list|show|pause|resume|abort|reboot | pki init | enroll token create|list|revoke | enroll list|approve|reject (see package comment)")
+	fmt.Fprintln(os.Stderr, "usage: mmp-admin new-id | keys new-job-key|seal | db grants | export KIND | import | import-history | group put|list|delete | settings show|publish | standing create|list|show|revoke | schedule put|list|show|delete|run | logs query|gaps | restore | recovery status|reconcile|finish | trust-file | user add|role|registration-code|codes|revoke-code|list | role list|bind|unbind | oidc list|map|unmap|sync|purge | notify status|test|summary|outbox|recipient add|list|update|disable|enable | device list|show|tag|untag|record-draft | job create|show|cancel | batch create|cancel | rollout create|list|show|pause|resume|abort|reboot | pki init | enroll token create|list|revoke | enroll list|approve|reject (see package comment)")
 	os.Exit(2)
 }
 

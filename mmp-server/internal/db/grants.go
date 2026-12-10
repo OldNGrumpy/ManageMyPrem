@@ -85,9 +85,9 @@ var RunTime = []TableGrant{
 	{Table: "log_batches", Insert: true},
 	{Table: "log_entries", Insert: true},
 	{Table: "longpoll_sessions", Insert: true, Update: []string{"device_id", "node_id", "session_id", "started_at"}},
-	{Table: "notify_outbox", Insert: true, Update: []string{"attempts", "last_error", "next_attempt_at", "sent_at", "state"}},            // pruned by retention
-	{Table: "notify_recipients", Insert: true, Update: []string{"enabled", "kinds", "min_severity", "note", "updated_at", "updated_by"}}, // disabled, never deleted
-	{Table: "notify_state", Insert: true, Update: []string{"baseline_alert_id", "enabled", "updated_at"}},
+	{Table: "notify_outbox", Insert: true, Update: []string{"attempts", "last_error", "next_attempt_at", "sent_at", "state"}},                       // pruned by retention
+	{Table: "notify_recipients", Insert: true, Update: []string{"enabled", "kinds", "min_severity", "note", "summary", "updated_at", "updated_by"}}, // disabled, never deleted
+	{Table: "notify_state", Insert: true, Update: []string{"baseline_alert_id", "enabled", "last_slot", "updated_at"}},
 	{Table: "oidc_group_mappings", Insert: true, Delete: true},
 	{Table: "oidc_identities", Insert: true, Delete: true, Update: []string{"directory_id", "last_groups", "last_login_at",
 		"last_sync_at", "username"}},

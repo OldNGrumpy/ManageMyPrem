@@ -36,11 +36,12 @@ const (
 
 // TickResult is what one pass did.
 type TickResult struct {
-	Alerts   int // alerts taken (marked notified), mailed or not
-	Enqueued int // mails queued
-	Sent     int
-	Retried  int // failed attempts that will be tried again
-	Failed   int // mails given up
+	Alerts    int // alerts taken (marked notified), mailed or not
+	Enqueued  int // mails queued
+	Summaries int // patch-summary mails queued
+	Sent      int
+	Retried   int // failed attempts that will be tried again
+	Failed    int // mails given up
 }
 
 func (r TickResult) String() string {
@@ -60,6 +61,9 @@ func (s *Service) Tick(ctx context.Context) (TickResult, error) {
 		return r, err
 	}
 	if r.Alerts, r.Enqueued, err = s.enqueue(ctx, base); err != nil {
+		return r, err
+	}
+	if r.Summaries, err = s.summaryTick(ctx); err != nil {
 		return r, err
 	}
 	err = s.deliver(ctx, &r)

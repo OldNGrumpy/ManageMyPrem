@@ -10,22 +10,40 @@
 <p class="sub">These settings are in the server config file (<span class="mono">notify.smtp</span>) and are read-only here; secrets are never shown.</p>
 {{else}}<div class="note"><strong>Not configured: no mail is sent.</strong> Add the <span class="mono">notify.smtp</span> key to the server config and restart; see <span class="mono">docs/notifications.md</span>.</div>{{end}}{{end}}
 <h2>Recipients</h2>
-<div class="scroll"><table><thead><tr><th>Address</th><th>Enabled</th><th>Minimum severity</th><th>Kinds</th><th>Note</th><th>Last changed</th><th></th></tr></thead><tbody>
+<div class="scroll"><table><thead><tr><th>Address</th><th>Enabled</th><th>Minimum severity</th><th>Kinds</th><th>Patch summary</th><th>Note</th><th>Last changed</th><th></th></tr></thead><tbody>
 {{range .Data.Recipients}}<tr><td class="strong">{{.Address}}</td><td>{{if .Enabled}}<span class="pill tone-ok">Enabled</span>{{else}}<span class="pill tone-idle">Disabled</span>{{end}}</td>
-<td>{{template "pill" .MinSeverity}}</td><td>{{if .Kinds}}{{.KindsText}}{{else}}all{{end}}</td><td>{{.Note}}</td><td><span title="{{.UpdatedBy}}">{{.ByName}}</span><div class="sub">{{ts .At}}</div></td>
+<td>{{template "pill" .MinSeverity}}</td><td>{{if .Kinds}}{{.KindsText}}{{else}}all{{end}}</td><td>{{if .Summary}}<span class="pill tone-ok">Yes</span>{{else}}<span class="muted">no</span>{{end}}</td><td>{{.Note}}</td><td><span title="{{.UpdatedBy}}">{{.ByName}}</span><div class="sub">{{ts .At}}</div></td>
 <td class="nowrap">{{if index $.Can "manage-devices"}}<form method="post" action="/notifications/recipients/{{.ID}}/{{if .Enabled}}disable{{else}}enable{{end}}" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="quiet" type="submit">{{if .Enabled}}Disable{{else}}Enable{{end}}</button></form>
 <details class="cancel"><summary>Edit</summary><form class="stack" method="post" action="/notifications/recipients/{{.ID}}"><input type="hidden" name="csrf" value="{{$.CSRF}}">
 <label>Minimum severity {{template "sevselect" (dict2 $.Data.Severities .MinSeverity)}}</label>
 {{template "kinds" .Options}}
+<label class="check"><input type="checkbox" name="summary" value="1"{{if .Summary}} checked{{end}}> <span>Patch summary (the scheduled e-mail; the alert filters don't apply to it)</span></label>
 <label>Note <input type="text" name="note" value="{{.Note}}" maxlength="255"></label><button type="submit">Save</button></form></details>{{end}}</td></tr>
-{{else}}<tr><td colspan="7" class="muted">No recipients yet.</td></tr>{{end}}</tbody></table></div>
+{{else}}<tr><td colspan="8" class="muted">No recipients yet.</td></tr>{{end}}</tbody></table></div>
 <p class="sub">The address of a recipient can't be changed: add the new address and disable the old one.</p>
 <h3>Add a recipient</h3>
 <form class="stack" method="post" action="/notifications/recipients"><input type="hidden" name="csrf" value="{{.CSRF}}">
 <label>E-mail address <input type="text" name="address" value="{{.Data.Form.Address}}" maxlength="254" required></label>
 <label>Minimum severity {{template "sevselect" (dict2 .Data.Severities .Data.Form.MinSeverity)}}</label>
 {{template "kinds" .Data.FormKinds}}
+<label class="check"><input type="checkbox" name="summary" value="1"{{if .Data.Form.Summary}} checked{{end}}> <span>Patch summary (the scheduled e-mail; the alert filters don't apply to it)</span></label>
 <label>Note <input type="text" name="note" value="{{.Data.Form.Note}}" maxlength="255"></label><div><button type="submit">Add recipient</button></div></form>
+<h2 id="summary">Patch summary</h2>
+{{with .Data.Summary}}<p class="muted">One plain-text mail with the patch status of the Overview, what changed since the last period, the devices that need attention, the alerts and the installed-software changes. It goes to the enabled recipients with <em>Patch summary</em> ticked above; the alert filters don't apply to it.</p>
+<dl class="facts"><dt>Schedule</dt><dd>{{.Schedule.String}}</dd>
+<dt>Next summary</dt><dd>{{if .Next}}{{.Next}}{{else}}<span class="muted">none: the schedule is off</span>{{end}}</dd>
+<dt>Last slot handled</dt><dd>{{if .Last}}{{.Last}}{{else}}<span class="muted">none yet</span>{{end}}</dd>
+<dt>Recipients</dt><dd>{{.Recipients}} enabled with the tick</dd></dl>
+{{if index $.Can "manage-devices"}}<form class="filters" method="post" action="/notifications/summary"><input type="hidden" name="csrf" value="{{$.CSRF}}">
+<label>Send <select name="mode">{{range .Modes}}<option value="{{.}}"{{if eq . $.Data.Summary.Mode}} selected{{end}}>{{.}}</option>{{end}}</select></label>
+<label>on <select name="weekday">{{range .Weekdays}}<option value="{{.}}"{{if eq . $.Data.Summary.Weekday}} selected{{end}}>{{phrase .}}</option>{{end}}</select></label>
+<label>at <input type="number" name="hour" min="0" max="23" value="{{.Hour}}" size="3"> o'clock</label>
+<label>time zone <input type="text" name="zone" value="{{.Zone}}" maxlength="64" list="zones" required></label>
+<datalist id="zones"><option value="UTC"><option value="Europe/Stockholm"><option value="Europe/London"><option value="Europe/Berlin"><option value="America/New_York"><option value="America/Los_Angeles"><option value="Asia/Tokyo"><option value="Australia/Sydney"></datalist>
+<button type="submit">Save schedule</button></form>
+<p class="sub">The weekday only counts for a weekly schedule. A summary missed while MMP was down is sent late, up to 6 hours after its time, and never twice. Changing the schedule never sends a summary for a time that has passed already.</p>
+<form class="filters" method="post" action="/notifications/summary/send"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button type="submit">Send a summary now</button></form>
+<p class="sub">Queues the summary at once for every enabled recipient with the tick (outside the schedule); it goes out within a minute and shows in the outbox below.</p>{{end}}{{end}}
 <h2>Send a test mail</h2>
 <form class="filters" method="post" action="/notifications/test"><input type="hidden" name="csrf" value="{{.CSRF}}">
 <label>To <input type="text" name="to" maxlength="254" required></label><button type="submit">Send a test mail</button></form>

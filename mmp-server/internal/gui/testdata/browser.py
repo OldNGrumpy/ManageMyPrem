@@ -85,6 +85,30 @@ with sync_playwright() as p:
     assert "Recipient disabled" in page.inner_text(".flash")
     shot(page, "17d-notifications-test-failed")
 
+    # Patch summary: change the schedule, tick a recipient, queue a summary now.
+    page.goto(base + "/notifications")
+    assert "Patch summary" in page.inner_text("main") and "weekly on monday at 07:00 UTC" in page.inner_text("main")
+    f = "form[action='/notifications/summary']"
+    page.select_option(f + " select[name=mode]", "daily")
+    page.fill(f + " input[name=hour]", "6")
+    page.fill(f + " input[name=zone]", "Europe/Stockholm")
+    page.click(f + " button[type=submit]")
+    page.wait_for_selector(".flash", timeout=10000)
+    assert "Patch summary schedule saved" in page.inner_text(".flash"), page.inner_text("main")
+    assert "daily at 06:00 Europe/Stockholm" in page.inner_text("main")
+    page.click("tr:has-text('new@example.com') summary:has-text('Edit')")
+    page.check("tr:has-text('new@example.com') input[name=summary]")
+    page.click("tr:has-text('new@example.com') details button[type=submit]")
+    page.wait_for_selector(".flash", timeout=10000)
+    assert "Recipient updated" in page.inner_text(".flash")
+    page.click("tr:has-text('new@example.com') button:has-text('Enable')")
+    page.wait_for_selector(".flash", timeout=10000)
+    page.click("form[action='/notifications/summary/send'] button[type=submit]")
+    page.wait_for_selector(".flash", timeout=10000)
+    assert "Patch summary queued for 1 recipient" in page.inner_text(".flash"), page.inner_text(".flash")
+    assert "[MMP] Patch summary" in page.inner_text("main")
+    shot(page, "17e-notifications-patch-summary")
+
     # A browser approval of the waiting change job (simple-mode POLICY allows it from this origin).
     page.goto(base + "/approvals/" + conf["approve_job"])
     page.wait_for_selector("#approve-button")
