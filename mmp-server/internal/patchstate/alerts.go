@@ -6,8 +6,10 @@ package patchstate
 // Patch alerts (docs/patch-status.md): the worker raises scan_too_old and missing_critical per device when the
 // device enters that status, and resolves the alert when it has left it (or is no longer active). A device has at
 // most one alert of a kind that isn't resolved, so nothing repeats while it stays in the state, acknowledged or not;
-// a device that leaves and enters again gets a new alert. alerts is unique on (kind, object_ref), so each episode
-// carries its start time in object_ref.
+// a device that leaves and enters again gets a new alert. One exception: a missing_critical alert is not resolved
+// when the device's scan only went stale (scan_too_old with critical updates in its stored scan); it closes on
+// evidence, a newer scan without them. alerts is unique on (kind, object_ref), so each episode carries its start
+// time in object_ref.
 
 import (
 	"context"
@@ -74,6 +76,16 @@ func (a *Alerter) Tick(ctx context.Context) (raised, resolved int, err error) {
 			if fleet[i].Status == k.status {
 				in[[2]string{k.kind, fleet[i].DeviceID}] = &fleet[i]
 			}
+		}
+	}
+	// A missing_critical alert needs evidence to close: while the device's scan is too old, its stored scan still
+	// lists critical security updates, so the alert stays open next to scan_too_old. A fresh scan without them (or
+	// the device leaving the active fleet) resolves it.
+	for i := range fleet {
+		r := &fleet[i]
+		key := [2]string{AlertMissingCritical, r.DeviceID}
+		if have[key] && r.Status == StatusScanTooOld && r.Scan != nil && r.Scan.Critical != nil && *r.Scan.Critical > 0 {
+			in[key] = r
 		}
 	}
 	var todo bool

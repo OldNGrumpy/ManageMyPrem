@@ -78,11 +78,20 @@ func TestPatchAlerts(t *testing.T) {
 	if rows = e.alertRows(); len(rows) != 2 || rows[0].state != "resolved" || rows[1].state != "open" {
 		t.Fatalf("after re-entry: %+v", rows)
 	}
-	// Ten days on, both scans are too old: scan_too_old for both devices, the critical alert is resolved (a scan that is
-	// too old isn't trusted).
+	// Ten days on, both scans are too old: scan_too_old for both devices. The critical alert stays open: the stale
+	// scan still lists the critical update and nothing shows it was installed.
 	clock = time.Unix(e.now, 0).Add(10 * 24 * time.Hour)
-	tick(2, 1)
+	tick(2, 0)
 	tick(0, 0)
+	open := 0
+	for _, r := range e.alertRows() {
+		if r.kind == "missing_critical" && r.state == "open" {
+			open++
+		}
+	}
+	if open != 1 {
+		t.Fatalf("%d open missing_critical alerts while the scan is too old, want 1", open)
+	}
 	n := 0
 	for _, r := range e.alertRows() {
 		if r.kind != "scan_too_old" {
@@ -96,6 +105,16 @@ func TestPatchAlerts(t *testing.T) {
 	}
 	if n != 2 {
 		t.Fatalf("%d scan_too_old alerts, want 2", n)
+	}
+	// A fresh scan without the critical update is the evidence: the critical alert and the device's scan_too_old
+	// alert are resolved.
+	e.result("lab.wua.scan", e.win, "finished", clock.Unix()-60, wuaScan(false, wuRow(2, nil)))
+	clock = clock.Add(time.Minute)
+	tick(0, 2)
+	for _, r := range e.alertRows() {
+		if r.device == e.win && r.state != "resolved" {
+			t.Errorf("after a fresh scan: %+v", r)
+		}
 	}
 	// A retired device's alerts are resolved.
 	if _, err := e.f.DB.Exec("UPDATE devices SET state = 'retired' WHERE device_id = ?", e.lin); err != nil {
