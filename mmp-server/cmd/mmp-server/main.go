@@ -29,6 +29,7 @@ import (
 	"mmp/server/internal/ingest"
 	"mmp/server/internal/jobs"
 	"mmp/server/internal/keys"
+	"mmp/server/internal/notify"
 	"mmp/server/internal/oidc"
 	"mmp/server/internal/patchstate"
 	"mmp/server/internal/recovery"
@@ -123,6 +124,30 @@ func main() {
 			}
 			defer rd.Close()
 		}
+		// docs/notifications.md: alerts by e-mail, every minute in a loop of its own, so a mail server that doesn't
+		// answer (timeout_s) never holds up the rollouts and the sweep. Not configured, it only keeps the baseline.
+		nsvc := notify.New(cfg, d, logger)
+		if st := nsvc.Status(); st.Configured {
+			logger.Printf("notify: e-mail through %s:%d (tls %s, auth %s) from %s", st.Host, st.Port, st.TLS, st.Auth, st.From)
+		}
+		go func() {
+			t := time.NewTicker(time.Minute)
+			defer t.Stop()
+			for {
+				if !recovery.Active(ctx, d) {
+					if r, err := nsvc.Tick(ctx); err != nil {
+						logger.Printf("notify: %v", err)
+					} else if r.Alerts+r.Sent+r.Retried+r.Failed > 0 {
+						logger.Printf("notify: %s", r)
+					}
+				}
+				select {
+				case <-ctx.Done():
+					return
+				case <-t.C:
+				}
+			}
+		}()
 		var lastSettings, lastSchedule, lastRetention, lastOIDC, lastPatchAlerts time.Time
 		backfilled := false
 		t := time.NewTicker(time.Duration(cfg.Rollout.TickS) * time.Second)
@@ -195,6 +220,12 @@ func main() {
 					if !pr.Full(10000) {
 						break
 					}
+				}
+				// Outbox mails: sent after 30 days, given up after 90 (notify.KeepSent, KeepFailed); queued ones stay.
+				if n, err := notify.PruneOutbox(ctx, rd, time.Now(), 10000); err != nil {
+					logger.Printf("retention: outbox: %v", err)
+				} else if n > 0 {
+					logger.Printf("retention: %d old outbox mails removed", n)
 				}
 			}
 			if time.Since(lastOIDC) >= oidc.SyncInterval {

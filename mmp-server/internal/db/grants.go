@@ -16,7 +16,7 @@ import (
 //     column-level UPDATE only on the columns that change; DELETE only on working tables. It can't change or remove
 //     audit rows, job results or trust objects, and can't run DDL;
 //   - retention (the worker's retention role): DELETE only on the tables with retention (raw logs, installed-software
-//     and patch-status history), plus what the
+//     and patch-status history, sent mails), plus what the
 //     prune needs to read and the devices.log_retired_seq mark (R147);
 //   - migration (mmp-server migrate): DDL on the MMP schema, triggers included.
 //
@@ -38,7 +38,7 @@ type TableGrant struct {
 // RunTime is the run-time account's write grants (SELECT is on the whole schema). Taken from every INSERT, UPDATE,
 // REPLACE and DELETE in the server and mmp-admin (slice 12 scan, the slice-12 build notes); REPLACE needs INSERT and DELETE.
 var RunTime = []TableGrant{
-	{Table: "alerts", Insert: true, Update: []string{"state"}},
+	{Table: "alerts", Insert: true, Update: []string{"notified_at", "state"}},
 	{Table: "approvals", Insert: true},
 	{Table: "artifacts", Insert: true},
 	{Table: "audit_log", Insert: true}, // append-only (trigger)
@@ -85,6 +85,9 @@ var RunTime = []TableGrant{
 	{Table: "log_batches", Insert: true},
 	{Table: "log_entries", Insert: true},
 	{Table: "longpoll_sessions", Insert: true, Update: []string{"device_id", "node_id", "session_id", "started_at"}},
+	{Table: "notify_outbox", Insert: true, Update: []string{"attempts", "last_error", "next_attempt_at", "sent_at", "state"}},            // pruned by retention
+	{Table: "notify_recipients", Insert: true, Update: []string{"enabled", "kinds", "min_severity", "note", "updated_at", "updated_by"}}, // disabled, never deleted
+	{Table: "notify_state", Insert: true, Update: []string{"baseline_alert_id", "enabled", "updated_at"}},
 	{Table: "oidc_group_mappings", Insert: true, Delete: true},
 	{Table: "oidc_identities", Insert: true, Delete: true, Update: []string{"directory_id", "last_groups", "last_login_at",
 		"last_sync_at", "username"}},
@@ -124,7 +127,8 @@ var RunTime = []TableGrant{
 }
 
 // Retention is the retention account's grants: raw logs (3.6) and what the prune reads (ingest.PruneLogs), and the
-// installed-software history (software.Prune) and the patch-status history (patchstate.Prune).
+// installed-software history (software.Prune), the patch-status history (patchstate.Prune) and old outbox mails
+// (notify.PruneOutbox).
 var Retention = []TableGrant{
 	{Table: "log_batches", Delete: true},
 	{Table: "log_entries", Delete: true},
@@ -141,11 +145,13 @@ var Retention = []TableGrant{
 	{Table: "device_kbs", Delete: true},
 	{Table: "kb_installs", Delete: true},
 	{Table: "scan_followups", Delete: true},
+	// Mails sent or given up (notify.PruneOutbox); queued ones stay.
+	{Table: "notify_outbox", Delete: true},
 }
 
 // RetentionSelect are the tables the retention account may read.
 var RetentionSelect = []string{"device_kbs", "device_os_history", "device_software", "device_software_state", "devices", "kb_installs",
-	"log_batches", "log_entries", "patch_daily", "scan_followups", "schema_version", "server_options", "software_changes", "software_jobs"}
+	"log_batches", "log_entries", "notify_outbox", "patch_daily", "scan_followups", "schema_version", "server_options", "software_changes", "software_jobs"}
 
 var account = regexp.MustCompile(`^'?([A-Za-z0-9_]{1,32})'?@'?([A-Za-z0-9_.%:-]{1,255})'?$`)
 var schemaName = regexp.MustCompile(`^[A-Za-z0-9_]{1,64}$`)
@@ -210,7 +216,7 @@ func GrantsSQL(schema, runTime, retention, migrate string) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		fmt.Fprintf(&b, "\n-- Retention: raw logs, installed-software and patch-status history only.\n")
+		fmt.Fprintf(&b, "\n-- Retention: raw logs, installed-software and patch-status history, old outbox mails only.\n")
 		revoke(acc)
 		for _, t := range RetentionSelect {
 			fmt.Fprintf(&b, "GRANT SELECT ON %s.`%s` TO %s;\n", q, t, acc)

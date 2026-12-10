@@ -150,6 +150,35 @@ func TestForbiddenWrites(t *testing.T) {
 	mustFail(t, app, "run time", "UPDATE device_software SET first_seen_at = 0")
 	mustFail(t, app, "run time", "DELETE FROM device_software_state")
 
+	// Notifications (migration 0027): recipients are disabled, never deleted; outbox rows change state only; the
+	// alert's notified_at is the one new column the run-time account may set.
+	mustWork(t, app, "run time", `INSERT INTO notify_recipients (address, kinds, created_by, created_at, updated_by, updated_at)
+		VALUES ('ops@example.com', '[]', 'test', NOW(6), 'test', NOW(6))`)
+	mustWork(t, app, "run time", "UPDATE notify_recipients SET enabled = 0, min_severity = 'high', kinds = '[]', note = 'x', updated_by = 'test', updated_at = NOW(6)")
+	mustFail(t, app, "run time", "UPDATE notify_recipients SET address = 'x@example.com'")
+	mustFail(t, app, "run time", "UPDATE notify_recipients SET created_by = 'x'")
+	mustFail(t, app, "run time", "DELETE FROM notify_recipients")
+	mustWork(t, app, "run time", `INSERT INTO notify_outbox (address, kind, subject, body, alert_ids, state, created_at)
+		VALUES ('ops@example.com', 'alerts', 's', 'b', '[]', 'queued', NOW(6) - INTERVAL 100 DAY)`)
+	mustWork(t, app, "run time", "UPDATE notify_outbox SET state = 'sent', attempts = 1, sent_at = NOW(6), next_attempt_at = NULL, last_error = NULL")
+	mustFail(t, app, "run time", "UPDATE notify_outbox SET body = 'x'")
+	mustFail(t, app, "run time", "UPDATE notify_outbox SET address = 'x@example.com'")
+	mustFail(t, app, "run time", "DELETE FROM notify_outbox")
+	mustWork(t, app, "run time", "INSERT INTO notify_state (name, enabled, baseline_alert_id, updated_at) VALUES ('alerts', 0, 0, NOW(6))")
+	mustWork(t, app, "run time", "UPDATE notify_state SET enabled = 1, baseline_alert_id = 1, updated_at = NOW(6)")
+	mustFail(t, app, "run time", "DELETE FROM notify_state")
+	mustWork(t, app, "run time", "UPDATE alerts SET notified_at = NOW(6) WHERE alert_id = 0")
+	mustFail(t, app, "run time", "UPDATE alerts SET kind = 'x'")
+	mustFail(t, app, "run time", "DELETE FROM alerts")
+	mustWork(t, ret, "retention", "DELETE FROM notify_outbox WHERE state IN ('sent', 'failed') AND created_at < NOW(6) - INTERVAL 30 DAY")
+	if err := full.QueryRow("SELECT COUNT(*) FROM notify_outbox").Scan(&n); err != nil || n != 0 {
+		t.Errorf("retention left %d outbox rows %v", n, err)
+	}
+	mustFail(t, ret, "retention", "DELETE FROM notify_recipients")
+	mustFail(t, ret, "retention", "UPDATE notify_outbox SET state = 'queued'")
+	mustFail(t, ret, "retention", `INSERT INTO notify_outbox (address, kind, subject, body, alert_ids, state, created_at)
+		VALUES ('ops@example.com', 'alerts', 's', 'b', '[]', 'queued', NOW(6))`)
+
 	// Retention: logs only.
 	mustWork(t, ret, "retention", "DELETE FROM log_entries WHERE device_id = 'none'")
 	mustWork(t, ret, "retention", "DELETE FROM log_batches WHERE device_id = 'none'")

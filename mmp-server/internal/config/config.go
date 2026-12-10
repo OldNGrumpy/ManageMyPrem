@@ -10,6 +10,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
+	"net/mail"
+	"net/url"
 	"os"
 	"strings"
 
@@ -100,6 +103,14 @@ type Config struct {
 	Retention struct {
 		LogDays int64 `json:"log_days,omitempty"`
 	} `json:"retention"`
+	// Notify is the [notify] section (docs/notifications.md): alerts sent by e-mail. Without notify.smtp nothing is
+	// sent. Who gets which alerts is set in the GUI (notify_recipients), not here.
+	Notify struct {
+		// GUIURL is the GUI's public base URL for the links in the mails, e.g. "https://mmp.example.com:9443";
+		// default: the first admin origin.
+		GUIURL string `json:"gui_url,omitempty"`
+		SMTP   *SMTP  `json:"smtp,omitempty"`
+	} `json:"notify"`
 	// TrustRootKeyIDs pins the trust root for the first POLICY import (Common 5.1 step 5, LLD Server 6.1), like the
 	// installer's trust file on devices.
 	TrustRootKeyIDs []string `json:"trust_root_key_ids"`
@@ -141,6 +152,48 @@ type OIDCProvider struct {
 	Sync string `json:"sync,omitempty"`
 	// CAFile is an extra PEM CA bundle for the issuer's TLS (a lab provider with a private CA).
 	CAFile string `json:"ca_file,omitempty"`
+}
+
+// SMTP is notify.smtp: the mail server the alerts go through (docs/notifications.md). Secrets are never in this
+// file: password_credential, oauth2.client_secret_credential and client_key_credential name systemd credentials,
+// read like the OIDC client secrets ($CREDENTIALS_DIRECTORY/<name> in the units, /etc/credstore.encrypted/<name>
+// through systemd-creds or /etc/credstore/<name> outside them).
+type SMTP struct {
+	Host string `json:"host"`
+	Port int    `json:"port,omitempty"` // default 587 (starttls), 465 (implicit), 25 (none)
+	// TLS is "starttls" (default: the server must offer STARTTLS, else nothing is sent), "implicit" (TLS from the
+	// first byte, port 465) or "none", which needs "plaintext": true as well and allows auth none only.
+	TLS       string `json:"tls,omitempty"`
+	Plaintext bool   `json:"plaintext,omitempty"`
+	// TLSServerName is the name the server certificate must carry; default host.
+	TLSServerName string `json:"tls_server_name,omitempty"`
+	// CAFile is an extra PEM CA bundle next to the system roots (a mail server with a private CA).
+	CAFile string `json:"ca_file,omitempty"`
+	From   string `json:"from"`           // envelope and header sender, a bare address; the display name is "ManageMyPrem"
+	HELO   string `json:"helo,omitempty"` // EHLO name; default the first public name, else the host name
+	// Auth is "none" (default; the mail server relays for this host's address), "password" (AUTH PLAIN or LOGIN),
+	// "oauth2" (client credentials → SASL XOAUTH2) or "certificate" (a TLS client certificate; SASL EXTERNAL when the
+	// server offers it, otherwise the certificate alone).
+	Auth               string      `json:"auth,omitempty"`
+	Username           string      `json:"username,omitempty"` // password: required; oauth2: the mailbox, default from
+	PasswordCredential string      `json:"password_credential,omitempty"`
+	OAuth2             *SMTPOAuth2 `json:"oauth2,omitempty"`
+	// ClientCertFile is the client certificate (PEM, may hold the chain); its key is the credential client_key_credential.
+	ClientCertFile      string `json:"client_cert_file,omitempty"`
+	ClientKeyCredential string `json:"client_key_credential,omitempty"`
+	TimeoutS            int    `json:"timeout_s,omitempty"` // per mail, connect to QUIT; default 30
+}
+
+// SMTPOAuth2 is notify.smtp.oauth2: the client-credentials grant for SASL XOAUTH2 (Microsoft 365: token_url
+// https://login.microsoftonline.com/<tenant>/oauth2/v2.0/token, scope https://outlook.office365.com/.default).
+type SMTPOAuth2 struct {
+	TokenURL               string `json:"token_url"`
+	ClientID               string `json:"client_id"`
+	ClientSecretCredential string `json:"client_secret_credential"`
+	Scope                  string `json:"scope,omitempty"`
+	// ClientAuth is how the client authenticates at the token endpoint: "post" (default, in the form) or "basic".
+	ClientAuth string `json:"client_auth,omitempty"`
+	CAFile     string `json:"ca_file,omitempty"` // extra PEM CA bundle for the token endpoint
 }
 
 // Load reads and checks a config file.
@@ -242,6 +295,26 @@ func Load(path string) (*Config, error) {
 			p.RedirectURL = c.Admin.Origins[0] + "/auth/oidc/" + p.Name + "/callback"
 		}
 	}
+	if c.Notify.GUIURL == "" && len(c.Admin.Origins) > 0 {
+		c.Notify.GUIURL = c.Admin.Origins[0]
+	}
+	c.Notify.GUIURL = strings.TrimRight(c.Notify.GUIURL, "/")
+	if c.Notify.GUIURL != "" {
+		if u, err := url.Parse(c.Notify.GUIURL); err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || strings.ContainsAny(c.Notify.GUIURL, " \r\n") {
+			return nil, errors.New("config: notify.gui_url must be an http(s) URL")
+		}
+	}
+	if s := c.Notify.SMTP; s != nil {
+		if s.HELO == "" && len(c.PublicNames) > 0 {
+			s.HELO = c.PublicNames[0]
+		}
+		if s.HELO == "" {
+			s.HELO = c.NodeID
+		}
+		if err := s.check(); err != nil {
+			return nil, err
+		}
+	}
 	if c.DB.DSN == "" || len(c.TrustRootKeyIDs) == 0 {
 		return nil, errors.New("config: db.dsn and trust_root_key_ids are required")
 	}
@@ -280,6 +353,167 @@ func withPassword(dsn, file string) (string, error) {
 		return "", errors.New("config: a dsn must be user@tcp(host:port)/db when its password file is set")
 	}
 	return user + ":" + strings.TrimSpace(string(pw)) + "@" + rest, nil
+}
+
+// check validates notify.smtp and fills its defaults. Errors name the key, never a value that could be a secret.
+func (s *SMTP) check() error {
+	bad := func(f string, a ...any) error { return fmt.Errorf("config: notify.smtp: "+f, a...) }
+	if !validHost(s.Host) {
+		return bad("host must be a DNS name or an IP address")
+	}
+	if s.TLS == "" {
+		s.TLS = "starttls"
+	}
+	switch s.TLS {
+	case "starttls":
+		if s.Port == 0 {
+			s.Port = 587
+		}
+	case "implicit":
+		if s.Port == 0 {
+			s.Port = 465
+		}
+	case "none":
+		if !s.Plaintext {
+			return bad(`tls "none" sends mail unencrypted; it needs "plaintext": true as well`)
+		}
+		if s.Port == 0 {
+			s.Port = 25
+		}
+	default:
+		return bad(`tls is "starttls" (default), "implicit" or "none"`)
+	}
+	if s.Plaintext && s.TLS != "none" {
+		return bad(`plaintext goes with tls "none" only`)
+	}
+	if s.Port < 1 || s.Port > 65535 {
+		return bad("port must be 1..65535")
+	}
+	if s.TLSServerName != "" && !validHost(s.TLSServerName) {
+		return bad("tls_server_name must be a DNS name or an IP address")
+	}
+	if !validMailbox(s.From) {
+		return bad("from must be a bare e-mail address (user@domain)")
+	}
+	if !validHost(s.HELO) {
+		return bad("helo must be a DNS name")
+	}
+	if s.Auth == "" {
+		s.Auth = "none"
+	}
+	if s.TimeoutS == 0 {
+		s.TimeoutS = 30
+	}
+	if s.TimeoutS < 5 || s.TimeoutS > 300 {
+		return bad("timeout_s must be 5..300")
+	}
+	cred := func(key, name string) error {
+		if name == "" {
+			return bad("auth %s needs %s", s.Auth, key)
+		}
+		if strings.ContainsAny(name, "/\\") || name[0] == '.' || len(name) > 128 {
+			return bad("%s must be a credential name, not a path or a secret", key)
+		}
+		return nil
+	}
+	if s.TLS == "none" && s.Auth != "none" {
+		return bad(`auth %s needs TLS; tls "none" allows auth "none" only`, s.Auth)
+	}
+	if s.Auth != "password" && ((s.Username != "" && s.Auth != "oauth2") || s.PasswordCredential != "") {
+		return bad("username and password_credential go with auth password (username also with oauth2)")
+	}
+	if s.Auth != "oauth2" && s.OAuth2 != nil {
+		return bad("oauth2 goes with auth oauth2")
+	}
+	if s.Auth != "certificate" && (s.ClientCertFile != "" || s.ClientKeyCredential != "") {
+		return bad("client_cert_file and client_key_credential go with auth certificate")
+	}
+	switch s.Auth {
+	case "none":
+	case "password":
+		if s.Username == "" {
+			return bad("auth password needs username")
+		}
+		if err := cred("password_credential", s.PasswordCredential); err != nil {
+			return err
+		}
+	case "oauth2":
+		o := s.OAuth2
+		if o == nil {
+			return bad("auth oauth2 needs oauth2 {token_url, client_id, client_secret_credential, scope}")
+		}
+		if u, err := url.Parse(o.TokenURL); err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil {
+			return bad("oauth2.token_url must be an https URL")
+		}
+		if o.ClientID == "" || strings.ContainsAny(o.ClientID, "\r\n") {
+			return bad("oauth2.client_id is required")
+		}
+		if err := cred("oauth2.client_secret_credential", o.ClientSecretCredential); err != nil {
+			return err
+		}
+		if strings.ContainsAny(o.Scope, "\r\n") {
+			return bad("oauth2.scope: one line")
+		}
+		if o.ClientAuth == "" {
+			o.ClientAuth = "post"
+		}
+		if o.ClientAuth != "post" && o.ClientAuth != "basic" {
+			return bad(`oauth2.client_auth is "post" (default) or "basic"`)
+		}
+		if s.Username == "" {
+			s.Username = s.From
+		}
+		if !validMailbox(s.Username) {
+			return bad("username (the mailbox for XOAUTH2) must be an e-mail address")
+		}
+	case "certificate":
+		if s.ClientCertFile == "" {
+			return bad("auth certificate needs client_cert_file")
+		}
+		if err := cred("client_key_credential", s.ClientKeyCredential); err != nil {
+			return err
+		}
+	default:
+		return bad(`auth is "none", "password", "oauth2" or "certificate"`)
+	}
+	if strings.ContainsAny(s.Username, "\x00\r\n") {
+		return bad("username: one line")
+	}
+	return nil
+}
+
+// validHost: a DNS name (letters, digits, '-', '.', '_') or an IP address.
+func validHost(h string) bool {
+	if h == "" || len(h) > 253 {
+		return false
+	}
+	if net.ParseIP(h) != nil {
+		return true
+	}
+	for _, r := range h {
+		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '-' || r == '.' || r == '_') {
+			return false
+		}
+	}
+	return h[0] != '-' && h[0] != '.'
+}
+
+// validMailbox: a bare ASCII address local@domain as net/mail reads it, no display name.
+func validMailbox(s string) bool {
+	if s == "" || len(s) > 254 {
+		return false
+	}
+	for _, r := range s {
+		if r <= ' ' || r >= 0x7f {
+			return false
+		}
+	}
+	a, err := mail.ParseAddress(s)
+	if err != nil || a.Name != "" || a.Address != s {
+		return false
+	}
+	at := strings.LastIndexByte(s, '@')
+	return at > 0 && at < len(s)-1
 }
 
 func validName(n string) bool {

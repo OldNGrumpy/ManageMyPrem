@@ -52,3 +52,76 @@ func TestOIDC(t *testing.T) {
 		}
 	}
 }
+
+func loadNotify(t *testing.T, notify string) (*Config, error) {
+	t.Helper()
+	p := filepath.Join(t.TempDir(), "server.json")
+	os.WriteFile(p, []byte(`{"installation_id":"0193f6a2-5b1c-7d4e-9f00-3a1b2c3d4e5f","public_names":["mmp.example.test"],"listen":{"agent":":8445"},
+		"db":{"dsn":"mmp@tcp(127.0.0.1:3306)/mmp"},"tls":{"cert":"c","key":"k","device_ca":"d","pki_dir":"p"},
+		"trust_root_key_ids":["ed25519:00"],"notify":`+notify+`}`), 0o600)
+	return Load(p)
+}
+
+// notify.smtp (docs/notifications.md): defaults, the four auth modes, and the checks.
+func TestNotify(t *testing.T) {
+	c, err := loadNotify(t, `{"smtp":{"host":"mail.example.com","from":"mmp@example.com"}}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := c.Notify.SMTP
+	if s.Port != 587 || s.TLS != "starttls" || s.Auth != "none" || s.HELO != "mmp.example.test" || s.TimeoutS != 30 ||
+		c.Notify.GUIURL != "https://mmp.example.test:9443" {
+		t.Fatalf("defaults %+v %q", s, c.Notify.GUIURL)
+	}
+	c, err = loadNotify(t, `{}`)
+	if err != nil || c.Notify.SMTP != nil {
+		t.Fatalf("no smtp: %v", err)
+	}
+	for _, good := range []string{
+		`{"smtp":{"host":"mail.example.com","tls":"implicit","from":"mmp@example.com","auth":"password","username":"mmp","password_credential":"mmp-smtp-password"}}`,
+		`{"gui_url":"https://mmp.example.com/","smtp":{"host":"smtp.office365.com","from":"mmp@example.com","auth":"oauth2","oauth2":{"token_url":"https://login.microsoftonline.com/00000000-0000-0000-0000-000000000000/oauth2/v2.0/token","client_id":"c","client_secret_credential":"mmp-smtp-oauth2","scope":"https://outlook.office365.com/.default"}}}`,
+		`{"smtp":{"host":"192.0.2.25","from":"mmp@example.com","auth":"certificate","client_cert_file":"/etc/mmp/smtp.crt","client_key_credential":"mmp-smtp-client-key","ca_file":"/etc/mmp/mail-ca.pem"}}`,
+		`{"smtp":{"host":"mail.example.com","port":25,"tls":"none","plaintext":true,"from":"mmp@example.com"}}`,
+	} {
+		c, err := loadNotify(t, good)
+		if err != nil {
+			t.Errorf("%s: %v", good, err)
+			continue
+		}
+		if s := c.Notify.SMTP; s.Auth == "oauth2" && (s.Username != "mmp@example.com" || s.OAuth2.ClientAuth != "post" || c.Notify.GUIURL != "https://mmp.example.com") {
+			t.Errorf("oauth2 defaults %+v %+v %s", s, s.OAuth2, c.Notify.GUIURL)
+		}
+		if s := c.Notify.SMTP; s.TLS == "implicit" && s.Port != 465 {
+			t.Errorf("implicit port %d", s.Port)
+		}
+	}
+	for _, bad := range []struct{ conf, want string }{
+		{`{"smtp":{"from":"mmp@example.com"}}`, "host"},
+		{`{"smtp":{"host":"mail.example.com\r\nX","from":"mmp@example.com"}}`, "host"},
+		{`{"smtp":{"host":"mail.example.com","from":"MMP <mmp@example.com>"}}`, "from"},
+		{`{"smtp":{"host":"mail.example.com","from":"mmp@example.com\r\nBcc: x@example.com"}}`, "from"},
+		{`{"smtp":{"host":"mail.example.com","from":"mmp@example.com","tls":"none"}}`, "plaintext"},
+		{`{"smtp":{"host":"mail.example.com","from":"mmp@example.com","plaintext":true}}`, "plaintext"},
+		{`{"smtp":{"host":"mail.example.com","from":"mmp@example.com","tls":"ssl"}}`, "tls is"},
+		{`{"smtp":{"host":"mail.example.com","from":"mmp@example.com","tls":"none","plaintext":true,"auth":"password","username":"u","password_credential":"p"}}`, "needs TLS"},
+		{`{"smtp":{"host":"mail.example.com","from":"mmp@example.com","auth":"password","username":"u"}}`, "password_credential"},
+		{`{"smtp":{"host":"mail.example.com","from":"mmp@example.com","auth":"password","password_credential":"p"}}`, "username"},
+		{`{"smtp":{"host":"mail.example.com","from":"mmp@example.com","auth":"password","username":"u","password_credential":"/etc/secret"}}`, "credential name"},
+		{`{"smtp":{"host":"mail.example.com","from":"mmp@example.com","auth":"password","username":"u","password":"hunter2"}}`, "unknown"},
+		{`{"smtp":{"host":"mail.example.com","from":"mmp@example.com","password_credential":"p"}}`, "go with auth password"},
+		{`{"smtp":{"host":"mail.example.com","from":"mmp@example.com","auth":"oauth2"}}`, "needs oauth2"},
+		{`{"smtp":{"host":"mail.example.com","from":"mmp@example.com","auth":"oauth2","oauth2":{"token_url":"http://idp.example.com/token","client_id":"c","client_secret_credential":"s"}}}`, "https"},
+		{`{"smtp":{"host":"mail.example.com","from":"mmp@example.com","auth":"oauth2","oauth2":{"token_url":"https://idp.example.com/token","client_id":"c"}}}`, "client_secret_credential"},
+		{`{"smtp":{"host":"mail.example.com","from":"mmp@example.com","auth":"oauth2","oauth2":{"token_url":"https://idp.example.com/token","client_id":"c","client_secret_credential":"s","client_auth":"jwt"}}}`, "client_auth"},
+		{`{"smtp":{"host":"mail.example.com","from":"mmp@example.com","auth":"certificate","client_key_credential":"k"}}`, "client_cert_file"},
+		{`{"smtp":{"host":"mail.example.com","from":"mmp@example.com","auth":"certificate","client_cert_file":"c"}}`, "client_key_credential"},
+		{`{"smtp":{"host":"mail.example.com","from":"mmp@example.com","auth":"kerberos"}}`, "auth is"},
+		{`{"smtp":{"host":"mail.example.com","from":"mmp@example.com","timeout_s":1}}`, "timeout_s"},
+		{`{"smtp":{"host":"mail.example.com","from":"mmp@example.com","port":70000}}`, "port"},
+		{`{"gui_url":"javascript:alert(1)","smtp":{"host":"mail.example.com","from":"mmp@example.com"}}`, "gui_url"},
+	} {
+		if _, err := loadNotify(t, bad.conf); err == nil || !strings.Contains(err.Error(), bad.want) {
+			t.Errorf("%s: %v, want %q", bad.conf, err, bad.want)
+		}
+	}
+}
