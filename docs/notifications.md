@@ -219,6 +219,17 @@ Recipient changes are audited, with the old and new values, as `notify.recipient
 | `notify recipient disable\|enable ADDRESS\|ID` | Stops or resumes a recipient's mails |
 | `notify outbox [--state queued\|sent\|failed] [--limit N] [--json]` | The newest mails, with their last error |
 
+## In the GUI
+
+The **Notifications** page is under *Set up* in the sidebar (`/notifications`). It needs the `manage-devices` permission, the one that guards the other settings (Enrollment, the options on Groups and settings), so like those it is off in a totp-level session. Changes are plain form posts with the usual CSRF check; they are audited by the notify package (`notify.recipient.add`, `notify.recipient.update`, `notify.test`).
+
+- **Mail server**: whether notifications are configured, host and port, TLS mode, authentication (and the login name for `password` and `oauth2`), the sender and the base of the links in the mails. It is read-only: the settings are in the config file and no secret is ever shown. Without `notify.smtp` the box says so and points here.
+- **Recipients**: address, enabled, minimum severity, kinds (`all` when none are chosen), note, and who changed it last and when. *Add a recipient* takes an address, a minimum severity and the alert kinds as tick boxes; none ticked means every kind, also kinds that come later. *Edit* changes the severity, the kinds and the note. The address of a recipient cannot be changed: add the new one and disable the old one. *Disable* and *Enable* stop and resume the mail to one recipient.
+- **Send a test mail**: sends at once through the same path as the alerts. The result, success or the error text (`connect: ...`, `not_configured: ...`), is shown as the message at the top of the page, and the mail appears in the outbox. The field starts empty: MMP does not keep e-mail addresses of its users.
+- **Outbox**: the newest 50 mails with state (queued, sent, failed), recipient, subject, tries, when it was queued, the next try or the time it was sent, and the last error.
+
+The links in the mails (`<gui_url>/alerts#alert-<id>`) open the Alerts page at the row of the alert.
+
 ## For the GUI
 
 Package `mmp/server/internal/notify`:

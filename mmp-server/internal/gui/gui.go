@@ -42,6 +42,7 @@ import (
 	"mmp/server/internal/authn"
 	"mmp/server/internal/enroll"
 	"mmp/server/internal/keys"
+	"mmp/server/internal/notify"
 	"mmp/server/internal/oidc"
 	"mmp/server/internal/rbac"
 	"mmp/server/internal/rollout"
@@ -76,7 +77,8 @@ type Server struct {
 	SourceURL      string   // About: [about] source_url, default the release tag (HLD R168)
 	Log            *log.Logger
 	Now            func() time.Time
-	OIDC           *oidc.Service // sign-in providers (slice 11b); nil = local sign-in only
+	OIDC           *oidc.Service   // sign-in providers (slice 11b); nil = local sign-in only
+	Notify         *notify.Service // e-mail notifications: the Notifications page; nil = shown as not configured
 	// RetentionAccount is whether the worker has a retention account (config db.retention_dsn): without one the
 	// installed-software and patch-status histories are never pruned, and the settings page says so.
 	RetentionAccount bool
@@ -488,6 +490,12 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("POST /options/patch-retention", s.wrap(rbac.ManageDevices, s.optionPatchRetention))
 	m.HandleFunc("POST /options/software-retention", s.wrap(rbac.ManageDevices, s.optionSoftwareRetention))
 	m.HandleFunc("POST /options/scan-after-install", s.wrap(rbac.ManageDevices, s.optionScanAfterInstall))
+	m.HandleFunc("GET /notifications", s.wrap(rbac.ManageDevices, s.notifications))
+	m.HandleFunc("POST /notifications/recipients", s.wrap(rbac.ManageDevices, s.notifyAdd))
+	m.HandleFunc("POST /notifications/recipients/{id}", s.wrap(rbac.ManageDevices, s.notifyUpdate))
+	m.HandleFunc("POST /notifications/recipients/{id}/enable", s.wrap(rbac.ManageDevices, s.notifyEnable(true)))
+	m.HandleFunc("POST /notifications/recipients/{id}/disable", s.wrap(rbac.ManageDevices, s.notifyEnable(false)))
+	m.HandleFunc("POST /notifications/test", s.wrap(rbac.ManageDevices, s.notifyTest))
 	m.HandleFunc("GET /enrollment", s.wrap(rbac.ManageDevices, s.enrollment))
 	m.HandleFunc("POST /enrollment/tokens", s.wrap(rbac.ManageDevices, s.tokenCreate))
 	m.HandleFunc("POST /enrollment/tokens/{hash}/revoke", s.wrap(rbac.ManageDevices, s.tokenRevoke))

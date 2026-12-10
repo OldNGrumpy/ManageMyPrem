@@ -277,3 +277,6 @@ svg.chart text.day { fill: var(--muted); }
 .twocol { display: flex; flex-wrap: wrap; gap: 26px; align-items: flex-start; margin: 0 0 14px; }
 .twocol > section { flex: 1 1 420px; min-width: 0; }
 h3 { font-size: 15px; margin: 14px 0 6px; }
+.kindlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 2px 12px; }
+.kindlist label.check { padding: 3px 0; font-size: 13px; }
+tr:target { background: #fff8e6; }

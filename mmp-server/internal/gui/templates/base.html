@@ -42,6 +42,7 @@
   <a href="/catalog" class="{{if eq .Nav "catalog"}}on{{end}}">Catalog</a>
   {{if .Can.author}}<a href="/catalog/requests" class="{{if eq .Nav "requests"}}on{{end}}">Signing requests{{with index .Counts "requests"}} <span class="cnt">{{.}}</span>{{end}}</a>{{end}}
   <a href="/groups" class="{{if eq .Nav "groups"}}on{{end}}">Groups and settings</a>
+  {{if index .Can "manage-devices"}}<a href="/notifications" class="{{if eq .Nav "notifications"}}on{{end}}">Notifications</a>{{end}}
   <a href="/trust" class="{{if eq .Nav "trust"}}on{{end}}">Trust</a>
   <div class="grp">Follow up</div>
   <a href="/alerts" class="{{if eq .Nav "alerts"}}on{{end}}">Alerts{{with index .Counts "alerts"}} <span class="cnt">{{.}}</span>{{end}}</a>

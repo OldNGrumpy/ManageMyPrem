@@ -1,0 +1,38 @@
+{{define "kinds"}}<fieldset class="picker"><legend>Alert kinds (none ticked: every kind)</legend><div class="kindlist">{{range .}}<label class="check"><input type="checkbox" name="kind" value="{{.Kind}}"{{if .On}} checked{{end}}> <span>{{phrase .Kind}} <span class="sub mono">{{.Kind}}</span></span></label>{{end}}</div></fieldset>{{end}}
+{{define "sevselect"}}<select name="min_severity">{{range .List}}<option value="{{.}}"{{if eq . $.Sel}} selected{{end}}>{{phrase .}} and above</option>{{end}}</select>{{end}}
+{{define "content"}}<h1>Notifications</h1>
+{{if .Data.Problem}}<div class="error">{{.Data.Problem}}</div>{{end}}
+<p class="muted">MMP mails the alerts of the Alerts page to the recipients below. Alerts raised while notifications are off are never mailed later.</p>
+<h2>Mail server</h2>
+{{with .Data.Status}}{{if .Configured}}<dl class="facts"><dt>Mail server</dt><dd class="mono">{{.Host}}:{{.Port}}</dd>
+<dt>TLS</dt><dd>{{.TLS}}</dd><dt>Authentication</dt><dd>{{.Auth}}{{if .Username}} as <span class="mono">{{.Username}}</span>{{end}}</dd>
+<dt>Sender</dt><dd class="mono">{{.From}}</dd><dt>Links in mails point to</dt><dd class="mono">{{if .GUIURL}}{{.GUIURL}}{{else}}<span class="muted">no links</span>{{end}}</dd></dl>
+<p class="sub">These settings are in the server config file (<span class="mono">notify.smtp</span>) and are read-only here; secrets are never shown.</p>
+{{else}}<div class="note"><strong>Not configured: no mail is sent.</strong> Add the <span class="mono">notify.smtp</span> key to the server config and restart; see <span class="mono">docs/notifications.md</span>.</div>{{end}}{{end}}
+<h2>Recipients</h2>
+<div class="scroll"><table><thead><tr><th>Address</th><th>Enabled</th><th>Minimum severity</th><th>Kinds</th><th>Note</th><th>Last changed</th><th></th></tr></thead><tbody>
+{{range .Data.Recipients}}<tr><td class="strong">{{.Address}}</td><td>{{if .Enabled}}<span class="pill tone-ok">Enabled</span>{{else}}<span class="pill tone-idle">Disabled</span>{{end}}</td>
+<td>{{template "pill" .MinSeverity}}</td><td>{{if .Kinds}}{{.KindsText}}{{else}}all{{end}}</td><td>{{.Note}}</td><td><span title="{{.UpdatedBy}}">{{.ByName}}</span><div class="sub">{{ts .At}}</div></td>
+<td class="nowrap">{{if index $.Can "manage-devices"}}<form method="post" action="/notifications/recipients/{{.ID}}/{{if .Enabled}}disable{{else}}enable{{end}}" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="quiet" type="submit">{{if .Enabled}}Disable{{else}}Enable{{end}}</button></form>
+<details class="cancel"><summary>Edit</summary><form class="stack" method="post" action="/notifications/recipients/{{.ID}}"><input type="hidden" name="csrf" value="{{$.CSRF}}">
+<label>Minimum severity {{template "sevselect" (dict2 $.Data.Severities .MinSeverity)}}</label>
+{{template "kinds" .Options}}
+<label>Note <input type="text" name="note" value="{{.Note}}" maxlength="255"></label><button type="submit">Save</button></form></details>{{end}}</td></tr>
+{{else}}<tr><td colspan="7" class="muted">No recipients yet.</td></tr>{{end}}</tbody></table></div>
+<p class="sub">The address of a recipient can't be changed: add the new address and disable the old one.</p>
+<h3>Add a recipient</h3>
+<form class="stack" method="post" action="/notifications/recipients"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<label>E-mail address <input type="text" name="address" value="{{.Data.Form.Address}}" maxlength="254" required></label>
+<label>Minimum severity {{template "sevselect" (dict2 .Data.Severities .Data.Form.MinSeverity)}}</label>
+{{template "kinds" .Data.FormKinds}}
+<label>Note <input type="text" name="note" value="{{.Data.Form.Note}}" maxlength="255"></label><div><button type="submit">Add recipient</button></div></form>
+<h2>Send a test mail</h2>
+<form class="filters" method="post" action="/notifications/test"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<label>To <input type="text" name="to" maxlength="254" required></label><button type="submit">Send a test mail</button></form>
+<p class="sub">Sent at once through the same path as the alerts, and shown in the outbox below.</p>
+<h2>Outbox</h2>
+<p class="sub">The newest 50 mails.</p>
+<div class="scroll"><table><thead><tr><th>State</th><th>To</th><th>Subject</th><th>Tries</th><th>Queued</th><th>Next try / sent</th><th>Last error</th></tr></thead><tbody>
+{{range .Data.Mails}}<tr><td><span class="pill tone-{{.Tone}}">{{.StateText}}</span></td><td>{{.Address}}</td><td>{{.Subject}}</td><td>{{.Attempts}}</td><td class="nowrap">{{ts .At}}</td>
+<td class="nowrap">{{if .Sent}}sent {{ts .Sent}}{{else if .Next}}next {{ts .Next}}{{else}}–{{end}}</td><td>{{if .LastError}}{{.LastError}}{{else}}–{{end}}</td></tr>
+{{else}}<tr><td colspan="7" class="muted">No mail yet.</td></tr>{{end}}</tbody></table></div>{{end}}

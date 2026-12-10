@@ -30,6 +30,7 @@ import (
 	"mmp/server/internal/fixture"
 	"mmp/server/internal/gui"
 	"mmp/server/internal/jobs"
+	"mmp/server/internal/notify"
 	"mmp/server/internal/oidc"
 	"mmp/server/internal/oidc/oidctest"
 	"mmp/server/internal/rbac"
@@ -81,6 +82,10 @@ func TestBrowser(t *testing.T) {
 	}
 	g := &gui.Server{DB: f.DB, Auth: api.Auth, Approvals: api.Approvals, Rollouts: api.Rollouts, Enroll: api.Enroll, Signer: f.JobKey,
 		InstallationID: f.Installation, TrustRoots: cfg.TrustRootKeyIDs, Origins: cfg.Admin.Origins, Log: lg}
+	ncfg := &config.Config{}
+	ncfg.Notify.SMTP = &config.SMTP{Host: "smtp.example.com", Port: 587, TLS: "starttls", From: "mmp@example.com", Auth: "password", Username: "mmp-relay"}
+	ncfg.Notify.GUIURL = base
+	g.Notify = notify.New(ncfg, f.DB, lg)
 	if err := g.Init(); err != nil {
 		t.Fatal(err)
 	}
@@ -184,6 +189,16 @@ func TestBrowser(t *testing.T) {
 	f.DB.Exec(`INSERT INTO alerts (kind, severity, device_id, object_ref, data, state, created_at) VALUES
 		('logs_dropped', 'warning', ?, 'logs:1', '{"dropped":12}', 'open', NOW(6)),
 		('job_rejected_by_device', 'high', ?, 'job:x', '{"code":"E_TASK_UNKNOWN"}', 'open', NOW(6))`, hosts["WS2025-HOST"], hosts["ubuntu-host"])
+	for _, in := range []notify.RecipientInput{{Address: "oncall@example.com", MinSeverity: "high", Note: "on call this week"},
+		{Address: "patching@example.com", MinSeverity: "warning", Kinds: []string{"missing_critical", "scan_too_old"}}} {
+		if _, err := notify.AddRecipient(ctx, f.DB, "admin:root", in); err != nil {
+			t.Fatal(err)
+		}
+	}
+	f.DB.Exec(`INSERT INTO notify_outbox (recipient_id, address, kind, subject, body, alert_ids, severity, state, attempts, next_attempt_at, last_error, created_at, sent_at) VALUES
+		(NULL, 'oncall@example.com', 'alerts', '[MMP] 2 alerts: high', 'b', '[1,2]', 'high', 'sent', 1, NULL, NULL, NOW(6), NOW(6)),
+		(NULL, 'patching@example.com', 'alerts', '[MMP] 1 alert: warning', 'b', '[1]', 'warning', 'queued', 2, NOW(6) + INTERVAL 10 MINUTE, 'connect: dial tcp: connection refused', NOW(6), NULL),
+		(NULL, 'old@example.com', 'alerts', '[MMP] 1 alert: error', 'b', '[2]', 'error', 'failed', 6, NULL, 'rcpt: 550 mailbox unavailable', NOW(6), NULL)`)
 	sa, _, err := (&standingstore.Store{DB: f.DB, InstallationID: f.Installation}).Create(ctx, payload.StandingApproval{
 		Tasks: []payload.StandingTask{{TaskID: "lab.wua.scan"}}, DeviceIDs: []string{hosts["WS2025-HOST"], hosts["WIN11-HOST"]}, MaxJobsPerDevicePerDay: 2,
 		Purpose: "Windows lab: daily Windows Update scan", ValidUntil: now + 30*86400}, "admin:root")

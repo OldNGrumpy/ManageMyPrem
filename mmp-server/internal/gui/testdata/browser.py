@@ -50,11 +50,40 @@ with sync_playwright() as p:
     for name, path in [("03-devices", "/devices"), ("04-device", "/devices/" + conf["device"]), ("05-jobs", "/jobs"),
                        ("06-approvals", "/approvals"), ("08-rollouts", "/rollouts"), ("09-schedules", "/schedules"),
                        ("10-standing", "/standing/" + conf["standing"]), ("11-catalog", "/catalog"), ("12-trust", "/trust"),
-                       ("14-alerts", "/alerts"), ("15-audit", "/audit"), ("16-users", "/users"), ("17-enrollment", "/enrollment"),
+                       ("14-alerts", "/alerts"), ("15-audit", "/audit"), ("16-users", "/users"), ("17-enrollment", "/enrollment"), ("17b-notifications", "/notifications"),
                        ("18-about", "/about")]:
         resp = page.goto(base + path)
         assert resp.status == 200, (path, resp.status)
         shot(page, name)
+
+    # Notifications: add a recipient through the form, a refused one, a test mail that fails (no mail server here).
+    page.goto(base + "/notifications")
+    assert "smtp.example.com:587" in page.inner_text("main") and "oncall@example.com" in page.inner_text("main")
+    page.fill("input[name=address]", "new@example.com")
+    page.select_option("form[action='/notifications/recipients'] select[name=min_severity]", "error")
+    page.check("form[action='/notifications/recipients'] input[value=rollout_stopped]")
+    page.fill("form[action='/notifications/recipients'] input[name=note]", "added in the browser")
+    page.click("form[action='/notifications/recipients'] button[type=submit]")
+    page.wait_for_selector(".flash, .error", timeout=10000)
+    assert "new@example.com added as a recipient" in page.inner_text(".flash"), page.inner_text("main")
+    before = len(problems)
+    page.fill("form[action='/notifications/recipients'] input[name=address]", "not an address")
+    page.click("form[action='/notifications/recipients'] button[type=submit]")
+    page.wait_for_selector(".error", timeout=10000)
+    # The refused form answers 400 on purpose; Chromium logs that one status as a console error.
+    expected = [m for m in problems[before:] if "status of 400" in m]
+    assert len(expected) == 1, problems[before:]
+    problems.remove(expected[0])
+    shot(page, "17c-notifications-refused")
+    page.goto(base + "/notifications")
+    page.fill("form[action='/notifications/test'] input[name=to]", "me@example.com")
+    page.click("form[action='/notifications/test'] button[type=submit]")
+    page.wait_for_selector(".flash", timeout=30000)
+    assert "Test mail to me@example.com failed" in page.inner_text(".flash"), page.inner_text(".flash")
+    page.click("tr:has-text('new@example.com') button:has-text('Disable')")
+    page.wait_for_selector(".flash", timeout=10000)
+    assert "Recipient disabled" in page.inner_text(".flash")
+    shot(page, "17d-notifications-test-failed")
 
     # A browser approval of the waiting change job (simple-mode POLICY allows it from this origin).
     page.goto(base + "/approvals/" + conf["approve_job"])
