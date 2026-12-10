@@ -294,6 +294,16 @@ type ScheduleRow struct {
 	// TaskInactive: the schedule's task version isn't in the newest catalog (N385: a catalog replaced it and the
 	// schedule didn't move); it creates no jobs until it points at an active version.
 	TaskInactive bool `json:"task_inactive,omitempty"`
+	// The rule's every-device, tag and class parts are a snapshot (scheduler.Schedule.Matched): RuleBased says there
+	// is one, Matched is its size, MatchedAt (UTC, "" before the first) and MatchedBy when and by whom it was taken.
+	// NewMatching and NoLongerMatching compare it with what the rule matches now (scheduler.Diff).
+	RuleBased        bool   `json:"rule_based"`
+	Matched          int    `json:"matched_devices"`
+	MatchedAt        string `json:"matched_at,omitempty"`
+	MatchedAtUnix    int64  `json:"-"`
+	MatchedBy        string `json:"matched_by,omitempty"`
+	NewMatching      int    `json:"new_matching"`
+	NoLongerMatching int    `json:"no_longer_matching"`
 }
 
 // ScheduleDetail is the show view.
@@ -404,6 +414,15 @@ func (v *Views) schedRow(ctx context.Context, s scheduler.Schedule) ScheduleRow 
 	if js, err := v.jobRefs(ctx, "SELECT "+jobCols+" WHERE j.origin = 'schedule' AND j.origin_ref LIKE ? ORDER BY j.created_at DESC LIMIT 1",
 		"schedule:"+s.ID+":%"); err == nil && len(js) == 1 {
 		r.LastJob = &js[0]
+	}
+	if r.RuleBased = scheduler.RuleBased(s.Rule); r.RuleBased {
+		r.Matched, r.MatchedBy = len(s.Matched), s.MatchedBy
+		if r.MatchedAtUnix = s.MatchedAt; s.MatchedAt > 0 {
+			r.MatchedAt = time.Unix(s.MatchedAt, 0).UTC().Format("2006-01-02 15:04 UTC")
+		}
+		if added, removed, err := scheduler.Diff(ctx, v.DB, s); err == nil {
+			r.NewMatching, r.NoLongerMatching = len(added), len(removed)
+		}
 	}
 	r.Problems, r.ProblemText = summarize(s.LastError)
 	return r

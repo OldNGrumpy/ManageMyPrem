@@ -5,11 +5,13 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"text/tabwriter"
 	"time"
@@ -160,13 +162,13 @@ func standingCmd(ctx context.Context, sub string, args []string) {
 	}
 }
 
-// scheduleCmd is mmp-admin schedule put|list|show|delete|run (LLD Server 9.1; list/show N298).
+// scheduleCmd is mmp-admin schedule put|list|show|rematch|delete|run (LLD Server 9.1; list/show N298).
 func scheduleCmd(ctx context.Context, sub string, args []string) {
 	fs := flag.NewFlagSet("schedule "+sub, flag.ExitOnError)
 	cfgPath := fs.String("config", "/etc/mmp/server.json", "config")
 	name := fs.String("name", "", "put: schedule name")
 	task := fs.String("task", "", "put: task digest (sha256:…)")
-	rr := fs.String("rrule", "", "put: FREQ=DAILY|WEEKLY|MONTHLY;BYDAY=…;BYHOUR=…;BYMINUTE=… (MONTHLY: BYDAY=2TU)")
+	rr := fs.String("rrule", "", "put: FREQ=DAILY|WEEKLY|MONTHLY;BYDAY=…;BYMONTHDAY=…;BYHOUR=…;BYMINUTE=… (MONTHLY: BYDAY=2TU or BYMONTHDAY=15 or -1, not both)")
 	tz := fs.String("tz", "UTC", "put: IANA time zone of the RRULE")
 	win := fs.String("window", "", "put: maintenance window ID; each job runs from its occurrence to the window's end")
 	validity := fs.Int64("validity", 3600, "put: each job's not_after − not_before, seconds (capped by --window)")
@@ -201,6 +203,9 @@ func scheduleCmd(ctx context.Context, sub string, args []string) {
 			die(err)
 		}
 		fmt.Printf("schedule %s (%s) saved; the scheduler plans its jobs every 5 min (or: mmp-admin schedule run)\n", s.Name, s.ID)
+		if scheduler.RuleBased(s.Rule) {
+			fmt.Printf("its --all, --tag and --class targets matched %d device(s) now and that list is stored with the schedule; devices that start matching later get no jobs from it until: mmp-admin schedule rematch %s\n", len(s.Matched), s.Name)
+		}
 	case "list":
 		rs, err := (&opsview.Views{DB: d, Now: time.Now}).Schedules(ctx)
 		if err != nil {
@@ -230,7 +235,15 @@ func scheduleCmd(ctx context.Context, sub string, args []string) {
 			if !r.Enabled {
 				when += " (disabled)"
 			}
-			fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%d\n", r.Name, r.ScheduleID, r.Task, cut(r.Targets, 50), when, win, stand,
+			targets := cut(r.Targets, 50)
+			if r.RuleBased {
+				targets += fmt.Sprintf(" [%d matched", r.Matched)
+				if r.NewMatching > 0 {
+					targets += fmt.Sprintf(", %d new matching", r.NewMatching)
+				}
+				targets += "]"
+			}
+			fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%d\n", r.Name, r.ScheduleID, r.Task, targets, when, win, stand,
 				r.Next, last, r.Problems)
 		}
 		tw.Flush()
@@ -258,6 +271,10 @@ func scheduleCmd(ctx context.Context, sub string, args []string) {
 		if win == "" {
 			win = "none: each job is valid for " + fmt.Sprint(v.ValidityS) + " s"
 		}
+		if v.RuleBased {
+			fmt.Printf("  matching    %d device(s) matched by all/tags/classes when last updated (%s, by %s); now +%d new / -%d no longer matching\n",
+				v.Matched, v.MatchedAt, v.MatchedBy, v.NewMatching, v.NoLongerMatching)
+		}
 		fmt.Printf("  window      %s\n", win)
 		if v.StandingID != "" {
 			fmt.Printf("  standing    %s (%s)\n", v.StandingID, v.StandingState)
@@ -277,6 +294,34 @@ func scheduleCmd(ctx context.Context, sub string, args []string) {
 		}
 		fmt.Println("  jobs it created (newest first):")
 		printJobs(v.Jobs)
+	case "rematch":
+		if fs.NArg() != 1 {
+			die(errors.New("schedule rematch NAME|ID"))
+		}
+		ss, err := scheduler.List(ctx, d)
+		if err != nil {
+			die(err)
+		}
+		i := slices.IndexFunc(ss, func(x scheduler.Schedule) bool { return x.ID == fs.Arg(0) || x.Name == fs.Arg(0) })
+		if i < 0 {
+			die(fmt.Errorf("no schedule %s", fs.Arg(0)))
+		}
+		added, removed, err := scheduler.Rematch(ctx, d, ss[i].ID, actor)
+		if err != nil {
+			die(err)
+		}
+		host := func(id string) string {
+			var h sql.NullString
+			d.QueryRowContext(ctx, "SELECT hostname_reported FROM devices WHERE device_id = ?", id).Scan(&h)
+			return strings.TrimSpace(id + " " + h.String)
+		}
+		fmt.Printf("schedule %s: matching updated; %d device(s) added, %d removed, %d in the list now\n", ss[i].Name, len(added), len(removed), len(ss[i].Matched)+len(added)-len(removed))
+		for _, id := range added {
+			fmt.Printf("  + %s\n", host(id))
+		}
+		for _, id := range removed {
+			fmt.Printf("  - %s\n", host(id))
+		}
 	case "delete":
 		if fs.NArg() != 1 {
 			die(errors.New("schedule delete NAME"))

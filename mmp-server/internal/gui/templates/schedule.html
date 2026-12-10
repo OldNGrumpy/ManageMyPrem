@@ -9,6 +9,12 @@
 <p class="sub">“Plan jobs now” does what the scheduler does every 5 minutes: it creates the jobs of occurrences that are due or about to be (within each device's advance horizon). It doesn't add an extra run.</p>{{end}}
 {{if $v.TaskInactive}}<div class="error"><strong>Its task version isn't in the catalog.</strong> A newer catalog replaced or removed it and this schedule didn't move along, so it creates no jobs. Point it at an active version with {{if and (index .Can "manage-devices") .Can.run}}<a href="/schedules/{{$v.ScheduleID}}/edit">Edit</a>{{else}}Edit (it needs the manage-devices permission){{end}}. The last problems below say why it didn't move.</div>{{end}}
 <div class="cols"><section class="main">
+{{if $v.RuleBased}}<h2>Tag and class matching</h2>
+<p>Matched when last updated ({{if $v.MatchedAtUnix}}{{ts $v.MatchedAtUnix}}{{else}}not recorded{{end}}, {{if eq $v.MatchedBy "migration"}}by the upgrade that introduced this list{{else if $v.MatchedBy}}by {{.Data.MatchedBy}}{{else}}by nobody recorded{{end}}): <strong>{{$v.Matched}} device{{if ne $v.Matched 1}}s{{end}}</strong>.</p>
+<p>Matching now: <strong>+{{$v.NewMatching}} new</strong> / <strong>−{{$v.NoLongerMatching}} no longer matching</strong>.{{if or $v.NewMatching $v.NoLongerMatching}} <span class="pill tone-warn">Not up to date</span>{{else}} <span class="pill tone-ok">Up to date</span>{{end}}</p>
+<p class="sub">This schedule plans jobs for the devices it lists and for the devices on this list. A device that starts matching a tag or class later is <strong>not</strong> included until someone updates the matching; a device that leaves the tag or class stays on the list until then (it gets no job if it is no longer an active device).</p>
+{{if and (index .Can "manage-devices") .Can.run}}<div class="btnrow"><a class="button quiet" href="/schedules/{{$v.ScheduleID}}/rematch">Update tag/class matching</a></div>{{end}}
+{{end}}
 <h2>Jobs it created</h2>
 <table><thead><tr><th>Device</th><th>State</th><th>Starts</th><th>ID</th></tr></thead><tbody>
 {{range $v.Jobs}}<tr><td><a class="strong" href="/jobs/{{.JobID}}">{{.Host}}</a></td><td>{{template "pill" .State}}</td><td class="nowrap">{{ts .NotBefore}}</td><td class="nowrap">{{template "id" .JobID}}</td></tr>{{else}}<tr><td colspan="4" class="muted">none</td></tr>{{end}}</tbody></table>
@@ -19,7 +25,7 @@
 <dl class="facts">
 <dt>Task</dt><dd>{{.Data.TaskName}}<div class="sub mono">{{$v.Task}}</div></dd>
 <dt>Parameters</dt><dd class="mono">{{.Data.Params}}</dd>
-<dt>Targets</dt><dd>{{$v.Targets}}</dd>
+<dt>Targets</dt><dd>{{$v.Targets}}{{if $v.RuleBased}}<div class="sub">{{$v.Matched}} matched by the tags, classes or “all” when last updated</div>{{end}}</dd>
 <dt>When</dt><dd>{{$v.When}}<div class="sub mono">{{$v.RRule}}</div></dd>
 <dt>Window</dt><dd>{{if $v.WindowID}}{{$v.WindowID}}{{else}}none: each job valid {{dur $v.ValidityS}}{{end}}</dd>
 <dt>Standing approval</dt><dd>{{if $v.StandingID}}<a href="/standing/{{$v.StandingID}}">{{if .Data.Standing}}{{.Data.Standing}}{{else}}{{short $v.StandingID}}{{end}}</a> {{template "pill" $v.StandingState}}{{else}}none{{end}}</dd>

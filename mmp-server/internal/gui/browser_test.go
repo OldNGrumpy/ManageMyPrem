@@ -228,6 +228,17 @@ func TestBrowser(t *testing.T) {
 		TZ: "Europe/Stockholm", StandingID: pin.StandingID, Rule: settings.Rule{DeviceIDs: []string{hosts["WIN11-HOST"]}}}, "admin:root"); err != nil {
 		t.Fatal(err)
 	}
+	// A schedule by tag, monthly on day 15: it was matched with ubuntu-host and rhel-host tagged canary; since then
+	// WIN11-HOST got the tag and rhel-host lost it (the schedule page offers to update its matching).
+	for _, h := range []string{"ubuntu-host", "rhel-host"} {
+		f.DB.Exec("INSERT INTO device_tags (device_id, tag) VALUES (?, 'canary')", hosts[h])
+	}
+	if _, err := scheduler.Put(ctx, f.DB, scheduler.Schedule{Name: "canary-uptime", TaskDigest: f.Tasks["lab.uptime"], RRule: "FREQ=MONTHLY;BYMONTHDAY=15;BYHOUR=3;BYMINUTE=0",
+		TZ: "Europe/Stockholm", Rule: settings.Rule{Tags: []string{"canary"}}}, "user:"+u.ID); err != nil {
+		t.Fatal(err)
+	}
+	f.DB.Exec("INSERT INTO device_tags (device_id, tag) VALUES (?, 'canary')", hosts["WIN11-HOST"])
+	f.DB.Exec("DELETE FROM device_tags WHERE device_id = ? AND tag = 'canary'", hosts["rhel-host"])
 	(&scheduler.Engine{DB: f.DB, Creator: cr, Now: time.Now}).Tick(ctx)
 	if _, err := api.Rollouts.Create(ctx, rollout.CreateRequest{Name: "uptime check", TaskDigest: f.Tasks["lab.uptime"],
 		DeviceIDs: []string{hosts["ubuntu-host"], hosts["rhel-host"], hosts["WS2025-HOST"], hosts["WIN11-HOST"]}, Auth: "none", CreatedBy: "user:" + u.ID}); err != nil {

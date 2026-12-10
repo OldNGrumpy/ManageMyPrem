@@ -932,12 +932,13 @@ func (s *Server) schedule(w http.ResponseWriter, r *http.Request) {
 	pb, _ := json.Marshal(v.Params)
 	n := s.names(ctx)
 	by, _ := n.actor(v.CreatedBy)
+	matchedBy, _ := n.actor(v.MatchedBy)
 	standing := ""
 	if v.StandingID != "" {
 		standing = n.standing(v.StandingID)
 	}
 	s.render(w, r, "schedule", "Schedule "+v.Name, "schedules", map[string]any{"V": v, "Params": string(pb), "TaskName": s.taskName(ctx, v.TaskDigest).Name,
-		"By": by, "Standing": standing})
+		"By": by, "Standing": standing, "MatchedBy": matchedBy})
 }
 
 type standingRow struct {

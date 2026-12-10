@@ -10,27 +10,30 @@
 <div class="field"><label class="name" for="task">Task</label>
 <select id="task" name="task" required>{{if not $f.Task}}<option value="" selected disabled>Choose a task</option>{{end}}{{range $d.Tasks}}<option value="{{.Digest}}"{{if eq .Digest $f.Task}} selected{{end}}>{{if .Name}}{{.Name}} – {{end}}{{.ID}} {{.Version}} · risk: {{.Risk}}{{if .Params}} · params: {{.Params}}{{end}}</option>{{end}}</select></div>
 <fieldset class="picker"><legend>Devices</legend><div class="devlist">{{range $d.Devices}}<label class="pick"><input type="checkbox" name="device" value="{{.DeviceID}}"{{if index $d.Ticked .DeviceID}} checked{{end}}><span class="name">{{.Hostname}}</span><span class="muted">{{.OSFamily}} · {{join .Classes ","}}</span></label>{{end}}</div>
-<label class="check"><input type="checkbox" name="all"{{if $f.All}} checked{{end}}><span>Also every active device, now and in the future</span></label>
+<label class="check"><input type="checkbox" name="all"{{if $f.All}} checked{{end}}><span>Also every active device (those that exist when you save)</span></label>
 <div class="row3"><div class="field"><label class="name" for="tags">Also devices with a tag <span class="opt">(comma separated)</span></label><input id="tags" type="text" name="tags" value="{{$f.Tags}}" maxlength="200"></div>
 <div class="field"><label class="name" for="classes">Also devices of a class <span class="opt">(comma separated)</span></label><input id="classes" type="text" name="classes" value="{{$f.Classes}}" maxlength="200"></div></div>
-<div class="sub">The schedule plans jobs for every device that matches any of these, each time it runs: devices that join a tag or class later are included.</div></fieldset>
+<div class="sub">Every device, tag and class is matched to a list of devices when you save, and the schedule plans jobs for the devices you ticked plus that list. A device that starts matching a tag or class later is <strong>not</strong> included until someone uses “Update tag/class matching” on the schedule's page. Preview shows the list that Save will store.</div></fieldset>
 <div class="field"><label class="name" for="params">Parameters <span class="opt">(one name=value per line)</span></label><textarea id="params" name="params">{{$f.Params}}</textarea></div>
 <fieldset class="picker"><legend>Recurrence</legend>
 <div class="stack">
 <label class="check"><input type="radio" name="freq" value="daily"{{if eq $f.Freq "daily"}} checked{{end}}><span>Every day</span></label>
 <label class="check"><input type="radio" name="freq" value="weekly"{{if eq $f.Freq "weekly"}} checked{{end}}><span>Every week on</span></label>
 <div class="chips">{{range $d.Days}}<label class="check"><input type="checkbox" name="day" value="{{.}}"{{if has $f.Days .}} checked{{end}}><span>{{index $d.DayTxt .}}</span></label>{{end}}</div>
-<label class="check"><input type="radio" name="freq" value="monthly"{{if eq $f.Freq "monthly"}} checked{{end}}><span>Every month on the</span></label>
-<div class="chips"><select name="month" aria-label="Which one in the month">{{range $d.Months}}<option value="{{.Val}}"{{if eq .Val $f.Month}} selected{{end}}>{{.Text}}</option>{{end}}</select>
+<label class="check"><input type="radio" name="freq" value="monthly"{{if eq $f.Freq "monthly"}} checked{{end}}><span>Every month</span></label>
+<div class="chips"><label class="check"><input type="radio" name="monthmode" value="weekday"{{if ne $f.MonthMode "day"}} checked{{end}}><span>on the</span></label>
+<select name="month" aria-label="Which one in the month">{{range $d.Months}}<option value="{{.Val}}"{{if eq .Val $f.Month}} selected{{end}}>{{.Text}}</option>{{end}}</select>
 <select name="monthday" aria-label="Weekday">{{range $d.Days}}<option value="{{.}}"{{if eq . $f.MonthDay}} selected{{end}}>{{index $d.DayTxt .}}</option>{{end}}</select></div>
-<div class="sub">A day of the month (the 15th) isn't supported: the recurrence is the first to fourth or the last weekday of the month, such as the second Tuesday.</div>
+<div class="chips"><label class="check"><input type="radio" name="monthmode" value="day"{{if eq $f.MonthMode "day"}} checked{{end}}><span>on day</span></label>
+<select name="dom" aria-label="Day of the month">{{range $d.MonthDays}}<option value="{{.Val}}"{{if eq .Val $f.DayOfMonth}} selected{{end}}>{{.Text}}</option>{{end}}</select></div>
+<div class="sub">The second Tuesday is the same day of every month; day 15 is the 15th. A day a month doesn't have is skipped that month, it doesn't move to another day: day 31 gives no run in April, June, September and November, and days 29 to 31 give none in February (29 only in a leap year). Choose “last day” to run on the last day of every month.</div>
 <div class="row3"><div class="field"><label class="name" for="hour">At hour (0-23)</label><input id="hour" type="number" name="hour" min="0" max="23" value="{{$f.Hour}}"></div>
 <div class="field"><label class="name" for="minute">Minute (0-59)</label><input id="minute" type="number" name="minute" min="0" max="59" value="{{$f.Minute}}"></div>
 <div class="field"><label class="name" for="tz">Time zone</label><input id="tz" type="text" name="tz" value="{{$f.TZ}}" maxlength="64" list="zones" required{{if $d.Fresh}} data-browser-tz="1"{{end}}>
 <datalist id="zones"><option value="UTC"><option value="Europe/Stockholm"><option value="Europe/London"><option value="Europe/Berlin"><option value="America/New_York"><option value="America/Los_Angeles"><option value="Asia/Tokyo"><option value="Australia/Sydney"></datalist><div class="sub">An IANA name. The hour and minute are in this zone.</div></div></div>
 <label class="check"><input type="radio" name="freq" value="custom"{{if eq $f.Freq "custom"}} checked{{end}}><span>Custom RRULE</span></label>
 <input type="text" name="custom" value="{{$f.Custom}}" maxlength="200" placeholder="FREQ=WEEKLY;BYDAY=MO,TH;BYHOUR=2,14;BYMINUTE=30" aria-label="Custom RRULE">
-<div class="sub">The subset: FREQ=DAILY, WEEKLY or MONTHLY, BYDAY (MONTHLY: with an ordinal, 2TU or -1FR), BYHOUR and BYMINUTE, each with one or more values. The custom text is used only with Custom RRULE chosen.</div>
+<div class="sub">The subset: FREQ=DAILY, WEEKLY or MONTHLY, BYDAY (MONTHLY: with an ordinal, 2TU or -1FR), BYMONTHDAY (MONTHLY only, 1 to 31 or -1 to -31 from the end of the month, -1 = the last day; not together with BYDAY; a day the month doesn't have is skipped), BYHOUR and BYMINUTE, each with one or more values. The custom text is used only with Custom RRULE chosen.</div>
 </div></fieldset>
 <div class="row3">
 <div class="field"><label class="name" for="window">Maintenance window</label><select id="window" name="window"><option value="">None</option>{{range $d.Windows}}<option value="{{.}}"{{if eq . $f.Window}} selected{{end}}>{{.}}</option>{{end}}</select>
@@ -44,6 +47,8 @@
 <dl class="facts"><dt>Runs</dt><dd>{{.Words}} <span class="sub">({{$f.TZ}})</span><div class="sub mono">{{.RRule}}</div></dd>
 <dt>Next five</dt><dd>{{range .Next}}<div>{{.}}</div>{{else}}<span class="muted">none in the next 400 days</span>{{end}}</dd>
 <dt>Devices now</dt><dd>{{len .Targets}}: {{join .Targets ", "}}</dd>
+{{with .Matching}}<dt>Matching</dt><dd>Saving stores these {{len .Hosts}} device(s) as what the every-device, tag and class targets match: {{if .Hosts}}{{join .Hosts ", "}}{{else}}none{{end}}.{{if .Changed}} Compared with the stored matching: <strong>+{{len .Added}} added</strong>{{if .Added}} ({{join .Added ", "}}){{end}}, <strong>−{{len .Removed}} removed</strong>{{if .Removed}} ({{join .Removed ", "}}){{end}}.{{end}}
+<div class="sub">Devices that start matching later are not included until someone updates the matching on the schedule's page.</div></dd>{{end}}
 <dt>Approval</dt><dd>{{with .Approval}}{{if eq .Mode "standing"}}<strong>Runs under the standing approval <a href="/standing/{{.StandingID}}">{{.StandingName}}</a>.</strong> Jobs are ready as soon as they are created; nobody is asked per run, within the approval's quota and validity.{{if not .NeedCount}} This task needs no approval on these devices; the jobs still count against the quota.{{end}}
 {{else if eq .Mode "approval"}}<strong>Each run waits for an approval.</strong> This task needs one on {{.NeedCount}} of {{.All}} device(s) and no standing approval is chosen. {{if .MaxAge}}About {{.MaxAge}} before each start{{else}}Shortly before each start{{end}} the scheduler creates the job; it waits on <a href="/approvals">Approvals</a> until an approver signs it, and if nobody does before it must start by, it expires and nothing runs. The schedule isn't refused. To run unattended, choose a <a href="/standing">standing approval</a> that covers this task and these devices.
 {{else if .All}}No approval is needed for this task on the chosen devices (its risk there: {{.Risk}}), so each job is ready at once.{{else}}Not known for these devices.{{end}}

@@ -467,6 +467,8 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("POST /schedules/{id}/enable", s.wrap(rbac.ManageDevices, s.schedEnable(true)))
 	m.HandleFunc("POST /schedules/{id}/disable", s.wrap(rbac.ManageDevices, s.schedEnable(false)))
 	m.HandleFunc("POST /schedules/{id}/run", s.wrap(rbac.ManageDevices, s.schedRun))
+	m.HandleFunc("GET /schedules/{id}/rematch", s.wrap(rbac.ManageDevices, s.schedRematchReview))
+	m.HandleFunc("POST /schedules/{id}/rematch", s.wrap(rbac.ManageDevices, s.schedRematch))
 	m.HandleFunc("GET /standing", s.wrap(rbac.Run, s.standingList))
 	m.HandleFunc("GET /standing/{id}", s.wrap(rbac.Run, s.standing))
 	m.HandleFunc("GET /catalog", s.wrap(rbac.Run, s.catalog))

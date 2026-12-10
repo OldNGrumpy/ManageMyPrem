@@ -110,8 +110,8 @@ var RunTime = []TableGrant{
 		"wait_ends_at"}},
 	{Table: "rollouts", Insert: true, Update: []string{"current_ring", "last_error", "state", "updated_at"}},
 	{Table: "scan_followups", Insert: true, Update: []string{"closed_at", "note", "scan_job", "state"}},
-	{Table: "schedules", Insert: true, Delete: true, Update: []string{"enabled", "last_error", "params", "rrule", "rule",
-		"standing_id", "task_digest", "tz", "validity_s", "window_id"}},
+	{Table: "schedules", Insert: true, Delete: true, Update: []string{"enabled", "last_error", "matched_at", "matched_by", "matched_devices",
+		"params", "rrule", "rule", "standing_id", "task_digest", "tz", "validity_s", "window_id"}},
 	{Table: "schema_version"},
 	{Table: "server_options", Insert: true, Update: []string{"name", "updated_at", "updated_by", "value"}}, // ON DUPLICATE KEY UPDATE, as patch_daily
 	{Table: "sessions", Insert: true, Delete: true, Update: []string{"last_seen_at"}},

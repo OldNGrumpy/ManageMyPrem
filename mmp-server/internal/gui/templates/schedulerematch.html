@@ -1,0 +1,15 @@
+{{define "content"}}{{$d := .Data}}{{$v := $d.V}}<nav class="crumbs" aria-label="Breadcrumb"><a href="/schedules">Schedules</a> › <a href="/schedules/{{$v.ScheduleID}}">{{$v.Name}}</a> › Update matching</nav>
+<h1>Update tag/class matching of {{$v.Name}}</h1>
+<p>This schedule's every-device, tag and class targets ({{$v.Targets}}) were matched to a list of devices when it was last updated ({{if $v.MatchedAtUnix}}{{ts $v.MatchedAtUnix}}{{else}}not recorded{{end}}, {{if eq $v.MatchedBy "migration"}}by the upgrade that introduced the list{{else}}by {{$d.MatchedBy}}{{end}}): {{$v.Matched}} device{{if ne $v.Matched 1}}s{{end}}. Devices that start matching a tag or class later are not included until someone updates the matching, and that is what this page does.</p>
+{{if $d.Errs}}<div class="error"><strong>Can't update the matching.</strong><ul>{{range $d.Errs}}<li>{{.}}</li>{{end}}</ul><div class="sub">The schedule's standing approval has to cover the devices it plans for. Change the approval or the schedule first.</div></div>{{end}}
+<h2>Would be added ({{len $d.Added}})</h2>
+{{if $d.Added}}<table><thead><tr><th>Device</th><th>System</th></tr></thead><tbody>{{range $d.Added}}<tr><td><a class="strong" href="/devices/{{.ID}}">{{.Host}}</a></td><td>{{.OS}}</td></tr>{{end}}</tbody></table>
+<p class="sub">These devices match now and get jobs from this schedule from the next occurrence on.</p>{{else}}<p class="muted">none</p>{{end}}
+<h2>Would be removed ({{len $d.Removed}})</h2>
+{{if $d.Removed}}<table><thead><tr><th>Device</th><th>System</th></tr></thead><tbody>{{range $d.Removed}}<tr><td><a class="strong" href="/devices/{{.ID}}">{{.Host}}</a></td><td>{{.OS}}</td></tr>{{end}}</tbody></table>
+<p class="sub">These devices no longer match the tags or classes, or are no longer active devices. They get no more jobs from this schedule; jobs already created stay.</p>{{else}}<p class="muted">none</p>{{end}}
+<p>Unchanged: {{$d.Kept}} device{{if ne $d.Kept 1}}s{{end}}. After the update the list has {{$d.Total}} device{{if ne $d.Total 1}}s{{end}}. The devices that match are worked out again when you confirm, so the result can differ from this page if something changed meanwhile; the audit log records what was added and removed.</p>
+{{if not $d.Changed}}<p class="muted">The matching is up to date; there is nothing to change.</p>{{end}}
+<form method="post" action="/schedules/{{$v.ScheduleID}}/rematch" class="stack"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="btnrow">{{if and $d.Changed (not $d.Errs)}}<button class="big" type="submit">Update matching</button>{{end}}<a class="chip" href="/schedules/{{$v.ScheduleID}}">{{if $d.Changed}}Cancel{{else}}Back{{end}}</a></div>
+<p class="sub">Updating is a step-up action: if you signed in more than 5 minutes ago you confirm it first. It needs the manage-devices permission and the run permission for the task on every device of the new list.</p></form>{{end}}

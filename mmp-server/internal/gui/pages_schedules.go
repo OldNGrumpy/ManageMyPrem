@@ -22,6 +22,7 @@ import (
 	"mmp/server/internal/db"
 	"mmp/server/internal/devlist"
 	"mmp/server/internal/jobs"
+	"mmp/server/internal/opsview"
 	"mmp/server/internal/rbac"
 	"mmp/server/internal/scheduler"
 	"mmp/server/internal/settings"
@@ -43,19 +44,28 @@ func init() { funcs["has"] = func(l []string, s string) bool { return slices.Con
 
 // schedForm is what the form submits, kept as text so a refused form comes back as it was typed.
 type schedForm struct {
-	Name, Task, Params                  string
-	Freq, Month, MonthDay, Hour, Minute string
-	Custom, TZ, Window, Validity        string
-	Standing, Tags, Classes             string
-	Days, Devices                       []string
-	All                                 bool
+	Name, Task, Params               string
+	Freq, MonthMode, Month, MonthDay string // MonthMode: weekday (the 2nd Tuesday) or day (day 15)
+	DayOfMonth                       string // 1..31, or -1 = the last day
+	Hour, Minute                     string
+	Custom, TZ, Window, Validity     string
+	Standing, Tags, Classes          string
+	Days, Devices                    []string
+	All                              bool
 }
 
 var (
 	schedDays   = []string{"MO", "TU", "WE", "TH", "FR", "SA", "SU"}
 	schedDayTxt = map[string]string{"MO": "Monday", "TU": "Tuesday", "WE": "Wednesday", "TH": "Thursday", "FR": "Friday", "SA": "Saturday", "SU": "Sunday"}
 	schedMonths = []struct{ Val, Text string }{{"1", "first"}, {"2", "second"}, {"3", "third"}, {"4", "fourth"}, {"-1", "last"}}
-	schedValid  = []struct {
+	schedDoM    = func() []struct{ Val, Text string } {
+		var out []struct{ Val, Text string }
+		for i := 1; i <= 31; i++ {
+			out = append(out, struct{ Val, Text string }{strconv.Itoa(i), strconv.Itoa(i)})
+		}
+		return append(out, struct{ Val, Text string }{"-1", "last day"})
+	}()
+	schedValid = []struct {
 		S    int64
 		Text string
 	}{{3600, "1 hour"}, {10800, "3 hours"}, {28800, "8 hours"}, {86400, "24 hours"}, {604800, "7 days"}}
@@ -64,13 +74,13 @@ var (
 func readSchedForm(r *http.Request) schedForm {
 	v := func(k string) string { return strings.TrimSpace(r.PostFormValue(k)) }
 	return schedForm{Name: v("name"), Task: v("task"), Params: strings.ReplaceAll(r.PostFormValue("params"), "\r\n", "\n"),
-		Freq: v("freq"), Month: v("month"), MonthDay: v("monthday"), Hour: v("hour"), Minute: v("minute"), Custom: v("custom"), TZ: v("tz"),
+		Freq: v("freq"), MonthMode: v("monthmode"), DayOfMonth: v("dom"), Month: v("month"), MonthDay: v("monthday"), Hour: v("hour"), Minute: v("minute"), Custom: v("custom"), TZ: v("tz"),
 		Window: v("window"), Validity: v("validity"), Standing: v("standing"), Tags: v("tags"), Classes: v("classes"),
 		Days: r.PostForm["day"], Devices: r.PostForm["device"], All: r.PostFormValue("all") == "on"}
 }
 
 func defaultSchedForm() schedForm {
-	return schedForm{Freq: "daily", Month: "2", MonthDay: "TU", Hour: "2", Minute: "0", TZ: "UTC", Validity: "3600", Days: []string{"MO"}}
+	return schedForm{Freq: "daily", MonthMode: "weekday", DayOfMonth: "1", Month: "2", MonthDay: "TU", Hour: "2", Minute: "0", TZ: "UTC", Validity: "3600", Days: []string{"MO"}}
 }
 
 // rrule writes the recurrence the builder describes (or the custom text).
@@ -103,6 +113,12 @@ func (f schedForm) rrule() (string, error) {
 		}
 		return "FREQ=WEEKLY;BYDAY=" + strings.Join(days, ",") + at, nil
 	case "monthly":
+		if f.MonthMode == "day" {
+			if n, err := strconv.Atoi(f.DayOfMonth); err != nil || n == 0 || n < -1 || n > 31 {
+				return "", errors.New("choose the day of the month: 1 to 31, or the last day")
+			}
+			return "FREQ=MONTHLY;BYMONTHDAY=" + f.DayOfMonth + at, nil
+		}
 		if _, ok := schedDayTxt[f.MonthDay]; !ok || !slices.ContainsFunc(schedMonths, func(x struct{ Val, Text string }) bool { return x.Val == f.Month }) {
 			return "", errors.New("choose which weekday of the month")
 		}
@@ -133,7 +149,7 @@ func (f *schedForm) fillRecurrence(rrule string) {
 		return
 	}
 	for k := range kv {
-		if k != "FREQ" && k != "BYDAY" && k != "BYHOUR" && k != "BYMINUTE" {
+		if k != "FREQ" && k != "BYDAY" && k != "BYMONTHDAY" && k != "BYHOUR" && k != "BYMINUTE" {
 			return
 		}
 	}
@@ -154,6 +170,13 @@ func (f *schedForm) fillRecurrence(rrule string) {
 		f.Days = days
 		set("weekly")
 	case "MONTHLY":
+		if md := kv["BYMONTHDAY"]; md != "" {
+			if n, err := strconv.Atoi(md); kv["BYDAY"] == "" && err == nil && (n >= 1 && n <= 31 || n == -1) {
+				f.MonthMode, f.DayOfMonth = "day", md
+				set("monthly")
+			}
+			return // several days, or -2 and further from the end: the custom box
+		}
 		d := kv["BYDAY"]
 		if len(d) < 3 || strings.Contains(d, ",") {
 			return
@@ -162,7 +185,7 @@ func (f *schedForm) fillRecurrence(rrule string) {
 		if _, ok := schedDayTxt[day]; !ok || !slices.ContainsFunc(schedMonths, func(x struct{ Val, Text string }) bool { return x.Val == n }) {
 			return
 		}
-		f.Month, f.MonthDay = n, day
+		f.MonthMode, f.Month, f.MonthDay = "weekday", n, day
 		set("monthly")
 	}
 }
@@ -178,7 +201,17 @@ type schedPreview struct {
 	RRule, Words string
 	Next         []string
 	Targets      []string // the devices the schedule plans for now, by name
+	Matching     *matchNote
 	Approval     approvalNote
+}
+
+// matchNote is the snapshot a save would store (the devices the every-device, tag and class parts match now) and, for a
+// change, how it differs from the stored one.
+type matchNote struct {
+	Hosts          []string
+	Changed        bool // an edit of a schedule that has a snapshot
+	Added, Removed []string
+	First          bool // the schedule has no snapshot yet (new, or its rule was devices only)
 }
 
 // approvalNote says what happens to the schedule's jobs as far as approval goes, from the task and the devices.
@@ -211,6 +244,7 @@ type schedPage struct {
 	Days         []string
 	DayTxt       map[string]string
 	Months       []struct{ Val, Text string }
+	MonthDays    []struct{ Val, Text string }
 	Preview      *schedPreview
 	TaskInactive bool
 	Fresh        bool // a new, untouched form: the browser's time zone may be filled in
@@ -239,7 +273,7 @@ func (s *Server) windowIDs(ctx context.Context) []string {
 func (s *Server) schedPage(ctx context.Context, f schedForm, id, name string) *schedPage {
 	devs, _ := devlist.List(ctx, s.DB, "active")
 	pg := &schedPage{ID: id, Name: name, Form: f, Tasks: s.activeTasks(ctx), Devices: devs, Ticked: map[string]bool{}, Windows: s.windowIDs(ctx),
-		Validity: schedValid, Days: schedDays, DayTxt: schedDayTxt, Months: schedMonths}
+		Validity: schedValid, Days: schedDays, DayTxt: schedDayTxt, Months: schedMonths, MonthDays: schedDoM}
 	for _, d := range f.Devices {
 		pg.Ticked[d] = true
 	}
@@ -279,6 +313,7 @@ type schedRead struct {
 	task    *payload.Task
 	targets []scheduler.Target
 	members []string
+	snap    []string // what the rule's every-device, tag and class parts match now: the snapshot a save stores
 	errs    []string
 }
 
@@ -356,6 +391,10 @@ func (s *Server) readSched(ctx context.Context, pg *schedPage, f schedForm) *sch
 		fail("%v", err)
 		return rd
 	}
+	if rd.snap, err = scheduler.Resolve(ctx, s.DB, rule); err != nil {
+		fail("%v", err)
+		return rd
+	}
 	rd.targets = targetsOf(rd.members, pg.Devices)
 	if len(rd.members) == 0 {
 		rd.errs = append(rd.errs, "no active device matches these targets yet: a schedule needs at least one")
@@ -374,7 +413,7 @@ func targetsOf(ids []string, devs []devlist.Device) []scheduler.Target {
 }
 
 // preview builds the preview: the RRULE and its words, the next five occurrences, and what happens about approval.
-func (s *Server) preview(ctx context.Context, rd *schedRead) *schedPreview {
+func (s *Server) preview(ctx context.Context, rd *schedRead, old *scheduler.Schedule) *schedPreview {
 	pv := &schedPreview{RRule: rd.sc.RRule}
 	rr, err := scheduler.ParseRRule(rd.sc.RRule)
 	if err != nil {
@@ -394,6 +433,24 @@ func (s *Server) preview(ctx context.Context, rd *schedRead) *schedPreview {
 		pv.Targets = append(pv.Targets, t.Host)
 	}
 	sort.Strings(pv.Targets)
+	if scheduler.RuleBased(rd.sc.Rule) {
+		m := &matchNote{Hosts: s.hostNames(ctx, rd.snap), First: true}
+		if old != nil && scheduler.RuleBased(old.Rule) {
+			m.First, m.Changed = false, true
+			for _, id := range rd.snap {
+				if !slices.Contains(old.Matched, id) {
+					m.Added = append(m.Added, id)
+				}
+			}
+			for _, id := range old.Matched {
+				if !slices.Contains(rd.snap, id) {
+					m.Removed = append(m.Removed, id)
+				}
+			}
+			m.Added, m.Removed = s.hostNames(ctx, m.Added), s.hostNames(ctx, m.Removed)
+		}
+		pv.Matching = m
+	}
 	if rd.task != nil {
 		pv.Approval = s.approvalFor(ctx, rd)
 	}
@@ -521,6 +578,10 @@ func (s *Server) schedSave(w http.ResponseWriter, r *http.Request, id string, st
 		name, f.Name = old.Name, old.Name // the name stays: schedules are keyed by it
 	}
 	pg := s.schedPage(ctx, f, id, name)
+	var old *scheduler.Schedule
+	if id != "" {
+		old, _ = s.schedByID(ctx, id)
+	}
 	title := "New schedule"
 	if id != "" {
 		title = "Edit " + name
@@ -543,7 +604,7 @@ func (s *Server) schedSave(w http.ResponseWriter, r *http.Request, id string, st
 	}
 	pg.Errs = rd.errs
 	if len(rd.errs) == 0 || rd.task != nil && len(rd.targets) > 0 {
-		pg.Preview = s.preview(ctx, rd)
+		pg.Preview = s.preview(ctx, rd, old)
 	}
 	if len(rd.errs) > 0 {
 		show(http.StatusBadRequest)
@@ -597,7 +658,7 @@ func (s *Server) schedAct(w http.ResponseWriter, r *http.Request) (*scheduler.Sc
 	if t, err := s.taskOf(ctx, sc.TaskDigest); err == nil {
 		taskID = t.TaskID
 	}
-	members, _ := settings.Members(ctx, s.DB, sc.Rule)
+	members, _ := scheduler.Planned(ctx, s.DB, *sc) // the devices it plans for: the listed ones and its snapshot
 	if !s.canFor(r, rbac.Run, taskID, members) {
 		s.fail(w, r, http.StatusForbidden, errors.New("your roles don't cover this schedule's task and devices"))
 		return nil, false
@@ -671,4 +732,142 @@ func (s *Server) schedRun(w http.ResponseWriter, r *http.Request) {
 		msg += "; problems are listed below"
 	}
 	done(w, r, "/schedules/"+sc.ID, msg)
+}
+
+// hostNames writes device IDs as host names (the ID where the name isn't known), sorted.
+func (s *Server) hostNames(ctx context.Context, ids []string) []string {
+	n := s.names(ctx)
+	out := make([]string, 0, len(ids))
+	for _, id := range ids {
+		h := n.host(id)
+		if h == "" {
+			h = id
+		}
+		out = append(out, h)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// ---- Update tag/class matching: GET /schedules/{id}/rematch (the review), POST (confirm)
+//
+// A schedule's every-device, tag and class targets are a snapshot (scheduler.Schedule.Matched). The review lists the
+// devices an update would add and remove; the confirm POST resolves the rule again, stores the result and audits it
+// (schedule.rematch). Permission as for an edit: manage-devices for the route, run for the task on every device of the
+// new list (the ones listed in the rule too), a step-up; and a standing approval of the schedule has to cover the
+// devices that would be added, as it must when the schedule is saved.
+
+type rematchDev struct{ ID, Host, OS string }
+
+type rematchPage struct {
+	V                 *schedView
+	Added, Removed    []rematchDev
+	Kept              int
+	Total             int // the size of the new snapshot
+	Errs              []string
+	MatchedBy, TaskNm string
+	Changed           bool
+}
+
+type schedView = opsview.ScheduleDetail
+
+// rematchPrepare loads the schedule and works out the update; it refuses (and answers) when the schedule has no rule
+// to match, or the person may not run its task on the devices of the new list.
+func (s *Server) rematchPrepare(w http.ResponseWriter, r *http.Request) (*scheduler.Schedule, *rematchPage, bool) {
+	ctx := r.Context()
+	sc, err := s.schedByID(ctx, r.PathValue("id"))
+	if err != nil {
+		s.fail(w, r, http.StatusNotFound, err)
+		return nil, nil, false
+	}
+	if !scheduler.RuleBased(sc.Rule) {
+		s.fail(w, r, http.StatusConflict, scheduler.ErrNoRuleTargets)
+		return nil, nil, false
+	}
+	now, err := scheduler.Resolve(ctx, s.DB, sc.Rule)
+	if err != nil {
+		s.fail(w, r, http.StatusInternalServerError, err)
+		return nil, nil, false
+	}
+	added, removed, _ := scheduler.Diff(ctx, s.DB, *sc)
+	task, terr := s.taskOf(ctx, sc.TaskDigest)
+	taskID := ""
+	if terr == nil {
+		taskID = task.TaskID
+	}
+	next := slices.Concat(sc.Rule.DeviceIDs, now)
+	if !s.canFor(r, rbac.Run, taskID, next) {
+		s.fail(w, r, http.StatusForbidden, errors.New("your roles don't let you run this schedule's task on the devices it would have after the update, so you can't update its matching"))
+		return nil, nil, false
+	}
+	devs, _ := devlist.List(ctx, s.DB, "active")
+	row := func(id string) rematchDev {
+		d := rematchDev{ID: id, Host: s.names(ctx).host(id)}
+		if i := slices.IndexFunc(devs, func(x devlist.Device) bool { return x.DeviceID == id }); i >= 0 {
+			d.Host, d.OS = devs[i].Hostname, devs[i].OSFamily
+		}
+		if d.Host == "" {
+			d.Host = id
+		}
+		return d
+	}
+	pg := &rematchPage{Total: len(now), Kept: len(now) - len(added), Changed: len(added)+len(removed) > 0}
+	for _, id := range added {
+		pg.Added = append(pg.Added, row(id))
+	}
+	for _, id := range removed {
+		pg.Removed = append(pg.Removed, row(id))
+	}
+	byHost := func(x []rematchDev) { sort.Slice(x, func(i, j int) bool { return x[i].Host < x[j].Host }) }
+	byHost(pg.Added)
+	byHost(pg.Removed)
+	if terr == nil && len(added) > 0 {
+		pg.Errs = scheduler.CheckStanding(ctx, s.DB, *sc, task, targetsOf(slices.Concat(sc.Rule.DeviceIDs, now), devs), s.now().Unix())
+	}
+	return sc, pg, true
+}
+
+func (s *Server) schedRematchReview(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	sc, pg, ok := s.rematchPrepare(w, r)
+	if !ok {
+		return
+	}
+	v, err := s.views().ScheduleShow(ctx, sc.ID)
+	if err != nil {
+		s.fail(w, r, http.StatusNotFound, err)
+		return
+	}
+	pg.V = v
+	pg.MatchedBy, _ = s.names(ctx).actor(v.MatchedBy)
+	pg.TaskNm = s.taskName(ctx, v.TaskDigest).Name
+	s.render(w, r, "schedulerematch", "Update matching of "+sc.Name, "schedules", pg)
+}
+
+func (s *Server) schedRematch(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	sc, pg, ok := s.rematchPrepare(w, r)
+	if !ok {
+		return
+	}
+	if len(pg.Errs) > 0 {
+		s.fail(w, r, http.StatusConflict, errors.New("not updated: "+strings.Join(pg.Errs, "; ")))
+		return
+	}
+	if !s.stepUp(w, r, "/schedules/"+sc.ID) {
+		return
+	}
+	added, removed, err := scheduler.Rematch(ctx, s.DB, sc.ID, actor(r))
+	switch {
+	case errors.Is(err, scheduler.ErrNotFound):
+		s.fail(w, r, http.StatusNotFound, err)
+		return
+	case errors.Is(err, scheduler.ErrNoRuleTargets):
+		s.fail(w, r, http.StatusConflict, err)
+		return
+	case err != nil:
+		s.fail(w, r, http.StatusInternalServerError, err)
+		return
+	}
+	done(w, r, "/schedules/"+sc.ID, fmt.Sprintf("matching updated: %d device(s) added, %d removed", len(added), len(removed)))
 }

@@ -2,7 +2,9 @@
 // Repository: https://github.com/OldNGrumpy/ManageMyPrem
 
 // Package scheduler is the scheduler role's schedules (LLD Server 9.1): a task with parameters for the devices a
-// rule selects, on an RRULE subset in a time zone. Every 5 minutes Tick creates one job per occurrence and device
+// rule selects, on an RRULE subset in a time zone. A rule's every-device, tag and class parts are resolved to a device
+// list (the snapshot, Schedule.Matched) when the schedule is saved or Rematch runs, and the jobs are planned for the
+// rule's listed devices plus that snapshot: devices that start matching later are not planned for until Rematch. Every 5 minutes Tick creates one job per occurrence and device
 // that has entered the device's max_advance_s horizon, with origin schedule and origin_ref schedule:<id>:<unix time>
 // (UNIQUE (origin, origin_ref, device_id) keeps it to one, also across workers). With a standing approval the jobs
 // are ready at once (mode standing, 7.6); without one a change/privileged task's jobs wait for approval like any
@@ -52,6 +54,13 @@ type Schedule struct {
 	Enabled    bool           `json:"enabled"`
 	LastError  string         `json:"last_error,omitempty"`
 	CreatedBy  string         `json:"created_by"`
+	// Matched is the snapshot of the rule's all/tags/classes (see Resolve): the device IDs they matched when the
+	// schedule was saved or its matching was last updated (MatchedAt, Unix seconds, by MatchedBy). The jobs are
+	// planned for Rule.DeviceIDs plus Matched, not for what the rule matches now. Put, Create and Update take the
+	// snapshot afresh and ignore these fields.
+	Matched   []string `json:"matched_devices"`
+	MatchedAt int64    `json:"matched_at,omitempty"`
+	MatchedBy string   `json:"matched_by,omitempty"`
 }
 
 // ErrExists: a schedule of that name exists (Create).
@@ -155,6 +164,16 @@ func put(ctx context.Context, d *sql.DB, s Schedule, by string, mode putMode) (*
 	err := db.Tx(ctx, d, func(tx *sql.Tx) error {
 		var id string
 		var err error
+		// The rule's all/tags/classes become a device list now (Resolve); the rule is kept to resolve it again.
+		if s.Matched, err = Resolve(ctx, tx, s.Rule); err != nil {
+			return err
+		}
+		matched, _ := json.Marshal(s.Matched)
+		s.MatchedAt, s.MatchedBy = 0, ""
+		ruleBased, matchedBy := RuleBased(s.Rule), sql.NullString{String: by, Valid: RuleBased(s.Rule)}
+		if ruleBased {
+			s.MatchedAt, s.MatchedBy = time.Now().Unix(), by
+		}
 		if mode == putUpdate {
 			err = tx.QueryRowContext(ctx, "SELECT schedule_id FROM schedules WHERE schedule_id = ? FOR UPDATE", s.ID).Scan(&id)
 			if errors.Is(err, sql.ErrNoRows) {
@@ -167,8 +186,9 @@ func put(ctx context.Context, d *sql.DB, s Schedule, by string, mode putMode) (*
 		case errors.Is(err, sql.ErrNoRows):
 			s.ID, s.Enabled = ids.NewUUIDv7(), true
 			_, err = tx.ExecContext(ctx, `INSERT INTO schedules (schedule_id, name, task_digest, params, rule, rrule, tz, window_id, validity_s,
-				standing_id, enabled, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, TRUE, ?, NOW(6))`,
-				s.ID, s.Name, s.TaskDigest, string(params), string(rule), s.RRule, s.TZ, nul(s.WindowID), s.ValidityS, nul(s.StandingID), by)
+				standing_id, enabled, created_by, created_at, matched_devices, matched_at, matched_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, TRUE, ?, NOW(6), ?, IF(?, NOW(6), NULL), ?)`,
+				s.ID, s.Name, s.TaskDigest, string(params), string(rule), s.RRule, s.TZ, nul(s.WindowID), s.ValidityS, nul(s.StandingID), by,
+				string(matched), ruleBased, matchedBy)
 		case err == nil && mode == putCreate:
 			return ErrExists
 		case err == nil:
@@ -178,8 +198,10 @@ func put(ctx context.Context, d *sql.DB, s Schedule, by string, mode putMode) (*
 				enabled = "enabled"
 			}
 			_, err = tx.ExecContext(ctx, `UPDATE schedules SET task_digest = ?, params = ?, rule = ?, rrule = ?, tz = ?, window_id = ?,
-				validity_s = ?, standing_id = ?, enabled = `+enabled+`, last_error = NULL WHERE schedule_id = ?`,
-				s.TaskDigest, string(params), string(rule), s.RRule, s.TZ, nul(s.WindowID), s.ValidityS, nul(s.StandingID), id)
+				validity_s = ?, standing_id = ?, enabled = `+enabled+`, last_error = NULL, matched_devices = ?, matched_at = IF(?, NOW(6), NULL), matched_by = ?
+				WHERE schedule_id = ?`,
+				s.TaskDigest, string(params), string(rule), s.RRule, s.TZ, nul(s.WindowID), s.ValidityS, nul(s.StandingID),
+				string(matched), ruleBased, matchedBy, id)
 			if err == nil {
 				err = tx.QueryRowContext(ctx, "SELECT enabled, created_by FROM schedules WHERE schedule_id = ?", id).Scan(&s.Enabled, &s.CreatedBy)
 			}
@@ -193,7 +215,7 @@ func put(ctx context.Context, d *sql.DB, s Schedule, by string, mode putMode) (*
 			return err
 		}
 		return audit.Append(ctx, tx, by, "schedule.put", s.ID, map[string]any{"name": s.Name, "task_digest": s.TaskDigest,
-			"rrule": s.RRule, "tz": s.TZ, "window_id": s.WindowID, "standing_id": s.StandingID, "rule": s.Rule, "validity_s": s.ValidityS})
+			"rrule": s.RRule, "tz": s.TZ, "window_id": s.WindowID, "standing_id": s.StandingID, "rule": s.Rule, "validity_s": s.ValidityS, "matched": len(s.Matched)})
 	})
 	if err != nil {
 		return nil, err
@@ -252,7 +274,8 @@ func SetEnabled(ctx context.Context, d *sql.DB, id string, on bool, by string) e
 // List returns the schedules by name.
 func List(ctx context.Context, q db.Querier) ([]Schedule, error) {
 	rows, err := q.QueryContext(ctx, `SELECT schedule_id, name, task_digest, params, rule, rrule, tz, COALESCE(window_id, ''), validity_s,
-		COALESCE(standing_id, ''), enabled, COALESCE(last_error, ''), created_by FROM schedules ORDER BY name`)
+		COALESCE(standing_id, ''), enabled, COALESCE(last_error, ''), created_by, matched_devices,
+		COALESCE(CAST(UNIX_TIMESTAMP(matched_at) AS SIGNED), 0), COALESCE(matched_by, '') FROM schedules ORDER BY name`)
 	if err != nil {
 		return nil, err
 	}
@@ -260,15 +283,18 @@ func List(ctx context.Context, q db.Querier) ([]Schedule, error) {
 	out := []Schedule{}
 	for rows.Next() {
 		var s Schedule
-		var params, rule []byte
+		var params, rule, matched []byte
 		if err := rows.Scan(&s.ID, &s.Name, &s.TaskDigest, &params, &rule, &s.RRule, &s.TZ, &s.WindowID, &s.ValidityS,
-			&s.StandingID, &s.Enabled, &s.LastError, &s.CreatedBy); err != nil {
+			&s.StandingID, &s.Enabled, &s.LastError, &s.CreatedBy, &matched, &s.MatchedAt, &s.MatchedBy); err != nil {
 			return nil, err
 		}
 		if err := canon.Decode(params, &s.Params); err != nil {
 			return nil, err
 		}
 		json.Unmarshal(rule, &s.Rule)
+		if err := json.Unmarshal(matched, &s.Matched); err != nil || s.Matched == nil {
+			s.Matched = []string{}
+		}
 		out = append(out, s)
 	}
 	return out, rows.Err()
@@ -294,6 +320,104 @@ func Delete(ctx context.Context, d *sql.DB, name, by string) error {
 		}
 		return audit.Append(ctx, tx, by, "schedule.delete", name, map[string]any{"schedule_id": id})
 	})
+}
+
+// RuleBased reports whether the rule has a part that is resolved to a snapshot: every active device, tags or classes.
+func RuleBased(r settings.Rule) bool { return r.All || len(r.Tags)+len(r.Classes) > 0 }
+
+// Resolve is the snapshot of a rule: the active devices (with a device record) that its all, tags and classes match
+// now, by device ID. The rule's explicit device IDs aren't part of it: they stay in the rule.
+func Resolve(ctx context.Context, q db.Querier, r settings.Rule) ([]string, error) {
+	if !RuleBased(r) {
+		return []string{}, nil
+	}
+	ids, err := settings.Members(ctx, q, settings.Rule{All: r.All, Tags: r.Tags, Classes: r.Classes})
+	if ids == nil {
+		ids = []string{}
+	}
+	return ids, err
+}
+
+// Planned lists the devices a schedule plans jobs for: the rule's explicit device IDs and the snapshot, as far as
+// they are active devices with a device record now (a device that was decommissioned since the snapshot is skipped,
+// but stays in the snapshot until the matching is updated). A device that has joined a tag or class since the
+// snapshot is not in it.
+func Planned(ctx context.Context, q db.Querier, s Schedule) ([]string, error) {
+	ids := slices.Concat(s.Rule.DeviceIDs, s.Matched)
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	return settings.Members(ctx, q, settings.Rule{DeviceIDs: ids})
+}
+
+// Diff compares the snapshot with what the rule matches now: added are the devices that match now and aren't in the
+// snapshot, removed are the ones in the snapshot that don't match now (they left the tag or class, or are no longer
+// active devices). Both are sorted by device ID.
+func Diff(ctx context.Context, q db.Querier, s Schedule) (added, removed []string, err error) {
+	now, err := Resolve(ctx, q, s.Rule)
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, id := range now {
+		if !slices.Contains(s.Matched, id) {
+			added = append(added, id)
+		}
+	}
+	for _, id := range s.Matched {
+		if !slices.Contains(now, id) {
+			removed = append(removed, id)
+		}
+	}
+	slices.Sort(added)
+	slices.Sort(removed)
+	return added, removed, nil
+}
+
+// ErrNoRuleTargets: the schedule's rule has no every-device, tag or class part, so there is no matching to update.
+var ErrNoRuleTargets = errors.New("schedule: its targets are only listed devices (no every-device, tag or class rule): there is no matching to update")
+
+// Rematch resolves the schedule's rule again and stores the result as its snapshot (audited as schedule.rematch,
+// with the added and removed device IDs and the actor): the devices that have joined a tag or class since are added,
+// the ones that left it, or are not active any more, are removed. It returns what changed.
+func Rematch(ctx context.Context, d *sql.DB, id, by string) (added, removed []string, err error) {
+	err = db.Tx(ctx, d, func(tx *sql.Tx) error {
+		var name string
+		var rule, old []byte
+		if err := tx.QueryRowContext(ctx, "SELECT name, rule, matched_devices FROM schedules WHERE schedule_id = ? FOR UPDATE", id).Scan(&name, &rule, &old); errors.Is(err, sql.ErrNoRows) {
+			return ErrNotFound
+		} else if err != nil {
+			return err
+		}
+		s := Schedule{ID: id, Name: name}
+		if err := json.Unmarshal(rule, &s.Rule); err != nil {
+			return err
+		}
+		json.Unmarshal(old, &s.Matched)
+		if !RuleBased(s.Rule) {
+			return ErrNoRuleTargets
+		}
+		var err error
+		if added, removed, err = Diff(ctx, tx, s); err != nil {
+			return err
+		}
+		now, err := Resolve(ctx, tx, s.Rule)
+		if err != nil {
+			return err
+		}
+		nb, _ := json.Marshal(now)
+		if _, err := tx.ExecContext(ctx, "UPDATE schedules SET matched_devices = ?, matched_at = NOW(6), matched_by = ? WHERE schedule_id = ?", string(nb), by, id); err != nil {
+			return err
+		}
+		return audit.Append(ctx, tx, by, "schedule.rematch", id, map[string]any{"name": name, "added": orEmpty(added), "removed": orEmpty(removed), "matched": len(now)})
+	})
+	return added, removed, err
+}
+
+func orEmpty(x []string) []string {
+	if x == nil {
+		return []string{}
+	}
+	return x
 }
 
 // Engine runs the schedules.
@@ -431,7 +555,7 @@ func (e *Engine) run(ctx context.Context, s Schedule, bl *payload.Baseline, now 
 	if err != nil {
 		return 0, []string{err.Error()}
 	}
-	devs, err := settings.Members(ctx, e.DB, s.Rule)
+	devs, err := Planned(ctx, e.DB, s)
 	if err != nil {
 		return 0, []string{err.Error()}
 	}

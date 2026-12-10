@@ -17,7 +17,7 @@
 //	mmp-admin job cancel --config CFG [--reason TEXT] JOB_ID...   (7.7, N296: undelivered → cancelled; delivered/queued → CANCEL)
 //	mmp-admin batch cancel --config CFG [--reason TEXT] BATCH_ID  (every job of the batch, and the batch; not a rollout ring's)
 //	mmp-admin standing create --file PAYLOAD.json [--days N] | standing list [--state S] [--json] | standing show [--json] ID | standing revoke ID
-//	mmp-admin schedule put … | schedule list [--json] | schedule show [--json] NAME|ID | schedule delete NAME | schedule run
+//	mmp-admin schedule put … | schedule list [--json] | schedule show [--json] NAME|ID | schedule rematch NAME|ID | schedule delete NAME | schedule run
 //	mmp-admin logs query [--device ID|HOST] [--since 24h] [--level L] [--source S] [--text T] [--json] | logs gaps --device ID|HOST
 //	mmp-admin restore [--note TEXT] | recovery status [--json] | recovery reconcile | recovery finish [--accept-partial]
 //	mmp-admin pki init --out DIR --name HOST...                (server TLS CA, server certificate, device CA)
@@ -96,7 +96,7 @@ func die(err error) {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: mmp-admin new-id | keys new-job-key|seal | db grants | export KIND | import | import-history | group put|list|delete | settings show|publish | standing create|list|show|revoke | schedule put|list|show|delete|run | logs query|gaps | restore | recovery status|reconcile|finish | trust-file | user add|role|registration-code|codes|revoke-code|list | role list|bind|unbind | oidc list|map|unmap|sync|purge | notify status|test|summary|outbox|recipient add|list|update|disable|enable | device list|show|tag|untag|record-draft | job create|show|cancel | batch create|cancel | rollout create|list|show|pause|resume|abort|reboot | pki init | enroll token create|list|revoke | enroll list|approve|reject (see package comment)")
+	fmt.Fprintln(os.Stderr, "usage: mmp-admin new-id | keys new-job-key|seal | db grants | export KIND | import | import-history | group put|list|delete | settings show|publish | standing create|list|show|revoke | schedule put|list|show|rematch|delete|run | logs query|gaps | restore | recovery status|reconcile|finish | trust-file | user add|role|registration-code|codes|revoke-code|list | role list|bind|unbind | oidc list|map|unmap|sync|purge | notify status|test|summary|outbox|recipient add|list|update|disable|enable | device list|show|tag|untag|record-draft | job create|show|cancel | batch create|cancel | rollout create|list|show|pause|resume|abort|reboot | pki init | enroll token create|list|revoke | enroll list|approve|reject (see package comment)")
 	os.Exit(2)
 }
 

@@ -297,6 +297,47 @@ with sync_playwright() as p:
     page.click("button:has-text('Delete schedule')")
     page.wait_for_url(base + "/schedules?done=*")
     assert "browser-windows-scan" not in page.inner_text("table")
+
+    # Monthly on a day of the month, and the tag snapshot (09g-09j).
+    page.goto(base + "/schedules/new")
+    page.fill("#name", "browser-monthly-day")
+    page.select_option("#task", conf["batch_task"])
+    page.locator("input[name=device][value='" + conf["device"] + "']").check()
+    page.check("input[name=freq][value=monthly]")
+    page.check("input[name=monthmode][value=day]")
+    page.select_option("select[name=dom]", "-1")
+    page.fill("#hour", "22")
+    page.fill("#minute", "15")
+    page.fill("#tz", "Europe/Stockholm")
+    page.click("button[value=preview]")
+    page.wait_for_selector("section.preview")
+    assert "FREQ=MONTHLY;BYMONTHDAY=-1;BYHOUR=22;BYMINUTE=15" in page.inner_text("section.preview")
+    assert "monthly on the last day at 22:15" in page.inner_text("section.preview"), page.inner_text("section.preview")
+    assert page.locator("section.preview dd div:has-text('22:15')").count() >= 5
+    shot(page, "09g-schedule-monthly-day")
+    page.goto(base + "/schedules")
+    assert "1 new matching" in page.inner_text("table"), page.inner_text("table")
+    shot(page, "09h-schedules-new-matching")
+    page.click("table a:has-text('canary-uptime')")
+    page.wait_for_selector("h2:has-text('Tag and class matching')")
+    main = page.inner_text("main")
+    assert "monthly on day 15 at 03:00" in main and "+1 new" in main and "−1 no longer matching" in main, main
+    assert "Matched when last updated (" in main and "2 devices" in main, main
+    shot(page, "09i-schedule-matching")
+    page.click("a.button:has-text('Update tag/class matching')")
+    page.wait_for_url("**/rematch")
+    rev = page.inner_text("main")
+    assert "Would be added (1)" in rev and "WIN11-HOST" in rev and "Would be removed (1)" in rev and "rhel-host" in rev, rev
+    assert "not included until someone updates the matching" in rev
+    shot(page, "09j-schedule-rematch-review")
+    page.click("button:has-text('Update matching')")
+    page.wait_for_url("**/schedules/*?done=*")
+    assert "matching updated: 1 device(s) added, 1 removed" in page.inner_text(".flash"), page.inner_text("main")
+    assert "+0 new" in page.inner_text("main") and "Up to date" in page.inner_text("main")
+    shot(page, "09k-schedule-matching-updated")
+    page.click("a.button:has-text('Edit')")
+    page.wait_for_url("**/edit")
+    assert page.is_checked("input[name=freq][value=monthly]") and page.is_checked("input[name=monthmode][value=day]") and page.input_value("select[name=dom]") == "15"
     page.goto(base + "/standing")
     shot(page, "10b-standing-list")
 
