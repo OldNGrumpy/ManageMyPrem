@@ -3,6 +3,7 @@
 <table>
 <tr><th>Product</th><td>ManageMyPrem</td></tr>
 <tr><th>Version</th><td class="mono">{{.Data.Version}}</td></tr>
+<tr><th>Server time zone</th><td>{{.Data.Zone}} <span class="sub">(config <span class="mono">time_zone</span>: the default zone of the patch summary and of new schedules; stored times and logs are UTC)</span></td></tr>
 <tr><th>Source</th><td><a href="{{.Data.Source}}">{{.Data.Source}}</a></td></tr>
 <tr><th>License</th><td>AGPL-3.0-only (see <span class="mono">LICENSE</span> in the <a href="{{.Data.Source}}">source</a>), except the brand assets (see <a href="/static/TRADEMARKS.md">TRADEMARKS.md</a>): the name, the logos, lockups, favicon and icons are © Mats Westman and not licensed under the AGPL. The GUI uses htmx (0BSD).</td></tr>
 </table>

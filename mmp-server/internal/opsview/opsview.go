@@ -41,9 +41,9 @@ type StandingRow struct {
 	Signatures int      `json:"signatures"`
 	Required   int      `json:"signatures_required"`
 	CreatedBy  string   `json:"created_by"`
-	// Expiring: active and ending within the standing_warn_days option, with no active renewal. Renews is the
+	// Expiring: active and ending within the standing_warn_days option, with no signed renewal (active, or signed and starting before it ends). Renews is the
 	// approval this one renews (""), Renewal the newest renewal of this one that isn't revoked (nil: none; its State
-	// pending or active), ReplacedBy the ID of an active renewal that schedules and rollouts moved to ("" until then).
+	// pending, not_yet_valid (signed, starts later) or active), ReplacedBy the ID of an active renewal that schedules and rollouts moved to ("" until then).
 	Expiring   bool        `json:"expiring"`
 	Renews     string      `json:"renews,omitempty"`
 	Renewal    *RenewalRef `json:"renewal,omitempty"`
@@ -160,7 +160,7 @@ func (v *Views) row(ctx context.Context, r *standingstore.Row, required int) Sta
 	}
 	if warn, err := standingwatch.WarnDays(ctx, v.DB); err == nil {
 		left := r.SA.ValidUntil - v.now().Unix()
-		sr.Expiring = sr.State == "active" && left <= warn*86400 && (sr.Renewal == nil || sr.Renewal.State != "active")
+		sr.Expiring = sr.State == "active" && left <= warn*86400 && (sr.Renewal == nil || (sr.Renewal.State != "active" && sr.Renewal.State != "not_yet_valid"))
 	}
 	day := v.now().UTC().Truncate(24 * time.Hour).Unix()
 	v.DB.QueryRowContext(ctx, `SELECT COALESCE(MAX(n), 0) FROM (SELECT COUNT(*) n FROM jobs WHERE standing_id = ? AND not_before >= ?

@@ -65,6 +65,7 @@ mmp-admin keys new-job-key --out /etc/mmp/job.key --policy-entry /etc/mmp/job-en
 {
   "installation_id": "<from mmp-admin new-id>",
   "public_names": ["SERVER"],
+  "time_zone": "Europe/Stockholm",
   "listen": {"agent": ":8445", "enroll": ":8444", "admin": ":9443", "artifacts": ":8446"},
   "artifacts": {"dir": "/var/lib/mmp/artifacts"},
   "admin": {"rp_id": "SERVER", "server_name": "SERVER", "origins": ["https://SERVER:9443"]},
@@ -79,6 +80,8 @@ mmp-admin keys new-job-key --out /etc/mmp/job.key --policy-entry /etc/mmp/job-en
   "trust_root_key_ids": ["<ed25519:… from mmp-sign>"]
 }
 ```
+
+`time_zone` is optional (an IANA name; default `UTC`; a name that isn't a zone stops the server at start, naming the key). It is the default for the choices people make about time: the zone of the patch summary (`summary_tz`, until one is set on the Notifications page), the zone pre-filled in a new schedule when the browser's isn't known, and `mmp-admin schedule put --tz`. It is shown on the About page. Stored times, logs and the audit log stay in UTC.
 
 Then the schema and the grants. Run the grants again after every upgrade that migrates:
 

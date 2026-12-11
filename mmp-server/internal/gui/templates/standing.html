@@ -4,6 +4,7 @@
 {{if $v.Renews}}<p class="sub">Renews <a href="/standing/{{$v.Renews}}">{{.Data.RenewsName}}</a> {{template "id" $v.Renews}}</p>{{end}}
 {{if $v.ReplacedBy}}<div class="okbox"><strong>Replaced by</strong> <a href="/standing/{{$v.ReplacedBy}}">{{.Data.RenewalName}}</a> {{template "id" $v.ReplacedBy}}. The schedules and rollouts that used this approval moved to it; jobs already created stay under this one.</div>
 {{else if $v.Renewal}}{{if eq $v.Renewal.State "pending"}}<div class="warnbox"><strong>Renewal pending signature:</strong> <a href="/standing/{{$v.Renewal.StandingID}}">{{.Data.RenewalName}}</a> {{template "id" $v.Renewal.StandingID}} — sign with <span class="mono">mmp-approve approve {{$v.Renewal.StandingID}}</span>{{if .Can.approve}} or <a href="/approvals/{{$v.Renewal.StandingID}}">on the Approvals page</a>{{end}}. Until then {{if eq $v.State "expired"}}this approval has ended and what uses it creates no jobs{{else}}this approval ends {{ts $v.ValidUntil}}{{end}}.</div>
+{{else if eq $v.Renewal.State "not_yet_valid"}}<div class="okbox">Renewal <a href="/standing/{{$v.Renewal.StandingID}}">{{.Data.RenewalName}}</a> is signed, starts {{ts $v.Renewal.ValidFrom}}, before this approval ends {{ts $v.ValidUntil}}. The schedules and rollouts move to it then.</div>
 {{else}}<div class="sub">Renewal <a href="/standing/{{$v.Renewal.StandingID}}">{{.Data.RenewalName}}</a> is {{$v.Renewal.State}}.</div>{{end}}
 {{else if $v.Expiring}}<div class="warnbox"><strong>Expires {{ts $v.ValidUntil}}</strong> and has no renewal yet. {{if .Data.CanRenew}}{{if index .Can "manage-devices"}}Use Renew below to make the replacement for an approver to sign.{{end}}{{end}}</div>
 {{else if eq $v.State "expired"}}<div class="warnbox"><strong>Expired {{ts $v.ValidUntil}}.</strong> Schedules and rollouts that use it create no jobs.</div>{{end}}
@@ -25,7 +26,8 @@
 </dl>
 {{if and .Data.CanRenew (index .Can "manage-devices")}}<h2>Renew</h2>
 <form method="post" action="/standing/{{$v.StandingID}}/renew" class="setting-form"><input type="hidden" name="csrf" value="{{.CSRF}}">
-<p class="sub">Makes a new approval with the same tasks, parameter limits, devices, classes, windows and quota, valid from now, so there is no gap. Approvers sign it; then the schedules and rollouts move to it by themselves.</p>
-<div class="setting-row"><label for="renew-days">Runs past the end for</label> <input id="renew-days" type="number" name="days" min="1" max="{{.Data.MaxDays}}" step="1" size="4" placeholder="{{.Data.RenewDays}}"> <span class="unit">days (empty: {{.Data.RenewDays}}, as long as this one; at most {{.Data.MaxDays}} days from now)</span> <button type="submit">Renew</button></div></form>{{end}}
+<p class="sub">Makes a new approval with the same tasks, parameter limits, devices, classes, windows and quota, as long as this one. It starts 24 hours before this one ends (at once if that has passed), so there is no gap. Approvers sign it; then the schedules and rollouts move to it by themselves.</p>
+<p>Renewal runs <strong>{{ts .Data.RenewFrom}}</strong> – <strong>{{ts .Data.RenewUntil}}</strong> ({{.Data.RenewDays}} days).</p>
+<div class="setting-row"><label for="renew-days">Length</label> <input id="renew-days" type="number" name="days" min="1" max="{{.Data.MaxDays}}" step="1" size="4" placeholder="{{.Data.RenewDays}}"> <span class="unit">days (empty: {{.Data.RenewDays}}, as long as this one; at most {{.Data.MaxDays}})</span> <button type="submit">Renew</button></div></form>{{end}}
 <details class="tech"><summary>Technical details</summary><dl class="facts"><dt>Standing ID</dt><dd class="mono">{{$v.StandingID}}</dd><dt>Digest</dt><dd class="mono">{{$v.Digest}}</dd></dl></details>
 </aside></div>{{end}}

@@ -51,12 +51,32 @@ func RenewalPurpose(id, purpose string) string {
 	return base + suffix
 }
 
+// RenewOverlap is how long before the old approval ends its renewal starts, so the hand-over (which waits until the
+// renewal is active and valid) happens before the old one ends.
+const RenewOverlap = 24 * time.Hour
+
+// RenewDates are the dates of the renewal of an approval valid oldFrom..oldUntil, made at now: it starts at the
+// later of now and RenewOverlap before the old end (an approval that has ended renews from now) and is as long as
+// the old one (oldUntil - oldFrom, itself at most MaxValidDays), or days days when days > 0. The overlap is at most
+// half the length, so even a very short approval gets a renewal that ends later than it. The length of a renewal
+// never exceeds the signed-contract maximum, since the old length and days both don't.
+func RenewDates(oldFrom, oldUntil, now, days int64) (from, until int64) {
+	length := oldUntil - oldFrom
+	if days > 0 {
+		length = days * 86400
+	}
+	overlap := min(int64(RenewOverlap/time.Second), length/2)
+	from = max(now, oldUntil-overlap)
+	return from, from + length
+}
+
 // Renew creates the replacement of a standing approval for approvers to sign: a new pending standing approval with
-// the old one's tasks, parameter constraints, devices, classes, windows and quota, the purpose
-// "<purpose> (renewal of <short ID>)", valid_from now (so it overlaps the old one: no gap) and valid_until the old
-// valid_until plus the old approval's length, or plus days when days > 0 (an expired approval counts from now). The
-// result never ends later than 90 days after valid_from (capped, with a warning) and must end later than the old
-// one. The link renews -> old ID is stored; the audit row is standing.renew.
+// the old one's tasks, parameter constraints, devices, classes, windows and quota, and the purpose
+// "<purpose> (renewal of <short ID>)". Its dates are RenewDates: valid_from the later of now and 24 hours before the
+// old end, and always the old approval's full length (or days days). The 90-day maximum of a standing approval is a
+// rule of the signed contract (mmp-common standing.MaxValidity); a renewal keeps within it because it is no longer
+// than the original, and is never moved by capping. The link renews -> old ID is stored; the audit row is
+// standing.renew.
 //
 // An active (also not yet valid or expired) approval can be renewed once: one that is pending (not signed yet) or
 // revoked can't, nor one that has a renewal that isn't revoked.
@@ -76,23 +96,13 @@ func (s *Store) Renew(ctx context.Context, oldID, by string, days int64) (*Row, 
 	case old.State != "active":
 		return nil, nil, fmt.Errorf("%w: it is %s (nothing to renew until its approvers have signed it)", ErrNotRenewable, old.State)
 	}
-	now := s.now().Unix()
-	length := old.SA.ValidUntil - old.SA.ValidFrom
-	if days > 0 {
-		length = days * 86400
+	from, until := RenewDates(old.SA.ValidFrom, old.SA.ValidUntil, s.now().Unix(), days)
+	if until-from > MaxValidDays*86400 || until <= old.SA.ValidFrom {
+		return nil, nil, fmt.Errorf("%w: its length is out of range", ErrNotRenewable)
 	}
-	until := max(old.SA.ValidUntil, now) + length
 	var warnings []string
-	if limit := now + MaxValidDays*86400; until > limit {
-		until = limit
-		warnings = append(warnings, fmt.Sprintf("the renewal is cut to %d days from now, the longest a standing approval may be valid", MaxValidDays))
-	}
-	if until <= old.SA.ValidUntil {
-		return nil, nil, fmt.Errorf("%w: it already runs until %s, as far as a renewal made now can reach (%d days from now)", ErrNotRenewable,
-			utcTime(old.SA.ValidUntil), MaxValidDays)
-	}
 	sa := old.SA
-	sa.StandingID, sa.ValidFrom, sa.ValidUntil = "", now, until
+	sa.StandingID, sa.ValidFrom, sa.ValidUntil = "", from, until
 	sa.Purpose = RenewalPurpose(oldID, old.SA.Purpose)
 	// A copy of every slice and map the new payload shares with the old row, so the two can't change each other.
 	sa.Tasks = slices.Clone(sa.Tasks)
@@ -103,8 +113,6 @@ func (s *Store) Renew(ctx context.Context, oldID, by string, days int64) (*Row, 
 	}
 	return r, append(warnings, w...), nil
 }
-
-func utcTime(t int64) string { return time.Unix(t, 0).UTC().Format("2006-01-02 15:04 UTC") }
 
 // Successor is the newest renewal of the approval that isn't revoked, nil when there is none. Its stored state says
 // whether the renewal is pending (waiting for signatures) or active.

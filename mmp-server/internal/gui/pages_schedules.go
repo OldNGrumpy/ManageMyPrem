@@ -79,8 +79,8 @@ func readSchedForm(r *http.Request) schedForm {
 		Days: r.PostForm["day"], Devices: r.PostForm["device"], All: r.PostFormValue("all") == "on"}
 }
 
-func defaultSchedForm() schedForm {
-	return schedForm{Freq: "daily", MonthMode: "weekday", DayOfMonth: "1", Month: "2", MonthDay: "TU", Hour: "2", Minute: "0", TZ: "UTC", Validity: "3600", Days: []string{"MO"}}
+func (s *Server) defaultSchedForm() schedForm {
+	return schedForm{Freq: "daily", MonthMode: "weekday", DayOfMonth: "1", Month: "2", MonthDay: "TU", Hour: "2", Minute: "0", TZ: s.zone(), Validity: "3600", Days: []string{"MO"}}
 }
 
 // rrule writes the recurrence the builder describes (or the custom text).
@@ -328,7 +328,7 @@ func (s *Server) readSched(ctx context.Context, pg *schedPage, f schedForm) *sch
 	sc := &rd.sc
 	sc.Name, sc.TaskDigest, sc.TZ, sc.WindowID, sc.StandingID = f.Name, f.Task, f.TZ, f.Window, f.Standing
 	if sc.TZ == "" {
-		sc.TZ = "UTC"
+		sc.TZ = s.zone()
 	}
 	var err error
 	if sc.RRule, err = f.rrule(); err != nil {
@@ -498,7 +498,7 @@ func (s *Server) approvalFor(ctx context.Context, rd *schedRead) approvalNote {
 
 func (s *Server) schedNew(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	f := defaultSchedForm()
+	f := s.defaultSchedForm()
 	pg := s.schedPage(ctx, f, "", "")
 	pg.Standing = s.standingOptions(ctx, scheduler.Schedule{}, nil, nil)
 	pg.Fresh = true
@@ -524,7 +524,7 @@ func (s *Server) schedEdit(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, http.StatusNotFound, err)
 		return
 	}
-	f := defaultSchedForm()
+	f := s.defaultSchedForm()
 	f.Name, f.Task, f.TZ, f.Window, f.Standing = sc.Name, sc.TaskDigest, sc.TZ, sc.WindowID, sc.StandingID
 	f.Validity = strconv.FormatInt(sc.ValidityS, 10)
 	f.Devices, f.All = sc.Rule.DeviceIDs, sc.Rule.All

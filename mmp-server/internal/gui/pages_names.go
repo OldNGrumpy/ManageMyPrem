@@ -993,6 +993,7 @@ func (s *Server) standing(w http.ResponseWriter, r *http.Request) {
 	pg["CanRenew"] = v.Renewal == nil && v.Signatures >= v.Required && (v.State == "active" || v.State == "not_yet_valid" || v.State == "expired")
 	pg["RenewDays"] = (v.ValidUntil - v.ValidFrom + 43200) / 86400
 	pg["MaxDays"] = standingstore.MaxValidDays
+	pg["RenewFrom"], pg["RenewUntil"] = standingstore.RenewDates(v.ValidFrom, v.ValidUntil, s.now().Unix(), 0)
 	if v.Renews != "" {
 		pg["RenewsName"] = s.names(ctx).standing(v.Renews)
 	}

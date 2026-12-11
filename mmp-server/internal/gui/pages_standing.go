@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"mmp/common/refusal"
 	"mmp/server/internal/standingstore"
@@ -19,11 +20,11 @@ import (
 // Renew on a standing approval's page (docs/standing-renewal.md). The GUI has no form to create a standing approval
 // (mmp-admin standing create does), so Renew uses the permission that guards the other server-wide settings,
 // manage-devices, with a step-up (a sign-in within 5 minutes): it only makes the replacement for approvers to sign,
-// from the old approval's own scope, and every date is bounded by the 90 days a standing approval may last. The
+// from the old approval's own scope and for the old approval's length (at most the 90 days a standing approval may last). The
 // signing stays with the approvers (mmp-approve, or the Approvals page when the POLICY allows browser approvals).
 // The step-up page keeps the form and finishes it from /resume.
 
-// standingRenew creates the renewal of the approval in the path; days (optional) is how far past the old end it runs.
+// standingRenew creates the renewal of the approval in the path; days (optional) is its length.
 func (s *Server) standingRenew(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	back := "/standing/" + id
@@ -61,7 +62,7 @@ func (s *Server) standingRenew(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, http.StatusInternalServerError, err)
 		return
 	}
-	msg := "Renewal created: it waits for an approver's signature"
+	msg := fmt.Sprintf("Renewal created, valid %s to %s UTC: it waits for an approver's signature", time.Unix(nr.SA.ValidFrom, 0).UTC().Format("2006-01-02 15:04"), time.Unix(nr.SA.ValidUntil, 0).UTC().Format("2006-01-02 15:04"))
 	if len(warnings) > 0 {
 		msg += " (" + strings.Join(warnings, "; ") + ")"
 	}

@@ -60,6 +60,7 @@ func main() {
 	if err != nil {
 		logger.Fatal(err)
 	}
+	notify.SetServerZone(cfg.TimeZone) // summary_tz defaults to it
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	if cmd == "migrate" { // the migration account (N154): db.migrate_dsn, else db.dsn
@@ -337,7 +338,7 @@ func main() {
 			// The GUI (12.2) on the same listener; it creates and cancels jobs with the job key when this node has it.
 			g := &gui.Server{DB: d, Auth: as.Auth, Approvals: as.Approvals, Rollouts: as.Rollouts, Enroll: as.Enroll,
 				InstallationID: cfg.InstallationID, TrustRoots: cfg.TrustRootKeyIDs, Origins: cfg.Admin.Origins, SourceURL: cfg.About.SourceURL, Log: logger,
-				OIDC: oidc.New(cfg.Auth.OIDC, d, as.Auth, logger), Notify: notify.New(cfg, d, logger), RetentionAccount: cfg.DB.RetentionDSN != ""}
+				OIDC: oidc.New(cfg.Auth.OIDC, d, as.Auth, logger), Notify: notify.New(cfg, d, logger), RetentionAccount: cfg.DB.RetentionDSN != "", TimeZone: cfg.TimeZone}
 			for _, p := range g.OIDC.Providers {
 				logger.Printf("GUI: OIDC provider %s (%s), redirect %s", p.Cfg.Name, p.Cfg.Issuer, p.Cfg.RedirectURL)
 			}

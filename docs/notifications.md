@@ -195,9 +195,9 @@ The schedule is global. It is stored as four server options, set on the Notifica
 | `summary_schedule` | `off`, `daily`, `weekly` | `weekly` |
 | `summary_weekday` | `monday` ... `sunday` (weekly only) | `monday` |
 | `summary_hour` | 0 to 23, the hour of the zone | `7` |
-| `summary_tz` | an IANA zone name, for example `Europe/Stockholm` | `UTC` |
+| `summary_tz` | an IANA zone name, for example `Europe/Stockholm` | the server's `time_zone` (config), `UTC` when none is set |
 
-The server config has no time zone, so the default is `UTC`: set the zone on the page. The default schedule is therefore Monday 07:00 UTC, and nobody gets it until a recipient is ticked.
+The default zone is the server's `time_zone` in `/etc/mmp/server.json` (an IANA name such as `Europe/Stockholm`; `UTC` when the key is absent), which is also shown, read-only, on the About page and on Groups and settings. With `"time_zone": "Europe/Stockholm"` the default schedule is Monday 07:00 Stockholm time. It applies only while `summary_tz` has never been stored: a zone set on the page (or with the option) wins, also `UTC`, and a later change of `time_zone` doesn't move it. Saving the form with the zone that is the default at that moment stores nothing, so the summary keeps following `time_zone`. Changing `time_zone` moves the slot of a summary that has no stored zone, like changing the zone on the page; restart `mmp-server serve` and `worker` to apply it. Nobody gets the summary until a recipient is ticked.
 
 A **slot** is one scheduled time: for example Monday 07:00 in `Europe/Stockholm`, which is 06:00 UTC in winter and 05:00 UTC in summer. The worker follows these rules:
 

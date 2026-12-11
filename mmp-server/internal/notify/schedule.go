@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 	_ "time/tzdata" // zone names work on a server without zoneinfo
 
@@ -19,7 +20,7 @@ import (
 
 // The patch-summary schedule is four server options (like patchstate's), set in the GUI and audited as option.set:
 // OptSummarySchedule (off, daily, weekly; default weekly), OptSummaryWeekday (monday..sunday; default monday),
-// OptSummaryHour (0..23; default 7) and OptSummaryZone (an IANA zone name; default UTC: the server config has no zone).
+// OptSummaryHour (0..23; default 7) and OptSummaryZone (an IANA zone name; default: the config's time_zone, UTC when none).
 const (
 	OptSummarySchedule = "summary_schedule"
 	OptSummaryWeekday  = "summary_weekday"
@@ -60,8 +61,26 @@ type Schedule struct {
 	Zone    string // IANA name
 }
 
-// DefaultSchedule is weekly, Monday 07:00 UTC.
+// DefaultSchedule is weekly, Monday 07:00 in the zone of the server (UTC until SetServerZone is called).
 var DefaultSchedule = Schedule{Mode: ModeWeekly, Weekday: "monday", Hour: 7, Zone: "UTC"}
+
+var serverZone atomic.Value // string: the config's time_zone
+
+// SetServerZone sets the zone that summary_tz has when it was never set (the config's time_zone). A name that isn't
+// a zone is ignored, so the default stays UTC.
+func SetServerZone(name string) {
+	if _, err := time.LoadLocation(name); err == nil && name != "" && name != "Local" {
+		serverZone.Store(name)
+	}
+}
+
+// ServerZone is the zone summary_tz defaults to: the config's time_zone, UTC when none was set.
+func ServerZone() string {
+	if z, ok := serverZone.Load().(string); ok && z != "" {
+		return z
+	}
+	return "UTC"
+}
 
 func weekdayOf(name string) (time.Weekday, bool) {
 	for i, n := range Weekdays {
@@ -174,6 +193,7 @@ func (sc Schedule) Period() time.Duration {
 // GetSchedule reads the options; a missing or invalid stored value is the default.
 func GetSchedule(ctx context.Context, q db.Querier) (Schedule, error) {
 	sc := DefaultSchedule
+	sc.Zone = ServerZone() // never set: the server's zone; an explicitly set summary_tz below wins
 	rows, err := q.QueryContext(ctx, "SELECT name, value FROM server_options WHERE name IN (?, ?, ?, ?)",
 		OptSummarySchedule, OptSummaryWeekday, OptSummaryHour, OptSummaryZone)
 	if err != nil {

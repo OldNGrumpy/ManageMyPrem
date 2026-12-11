@@ -100,7 +100,7 @@ func (s *Server) about(w http.ResponseWriter, r *http.Request) {
 			r = r.WithContext(context.WithValue(r.Context(), keySession, se))
 		}
 	}
-	s.render(w, r, "about", "About", "about", map[string]string{"Version": version.Product, "Source": s.SourceURL})
+	s.render(w, r, "about", "About", "about", map[string]string{"Version": version.Product, "Source": s.SourceURL, "Zone": s.zone()})
 }
 
 // ---- devices
@@ -272,7 +272,7 @@ func (s *Server) groups(w http.ResponseWriter, r *http.Request) {
 	}
 	s.render(w, r, "groups", "Groups and settings", "groups", map[string]any{"Groups": out, "AgeDays": daysText(age), "ScanAfter": after,
 		"RetentionDays": daysText(ret), "PruningOn": s.RetentionAccount,
-		"PatchRetentionDays": daysText(pret)})
+		"PatchRetentionDays": daysText(pret), "Zone": s.zone()})
 }
 
 // ---- jobs

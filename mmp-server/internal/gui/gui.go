@@ -82,9 +82,19 @@ type Server struct {
 	// RetentionAccount is whether the worker has a retention account (config db.retention_dsn): without one the
 	// installed-software and patch-status histories are never pruned, and the settings page says so.
 	RetentionAccount bool
+	// TimeZone is the config's time_zone (an IANA name; empty means UTC): the default zone of a schedule when the browser's isn't known.
+	TimeZone string
 
 	pages map[string]*template.Template
 	mux   *http.ServeMux // resumes a pending action through the normal route (N336)
+}
+
+// zone is the server's time zone name (config time_zone), UTC when none is set.
+func (s *Server) zone() string {
+	if s.TimeZone == "" {
+		return "UTC"
+	}
+	return s.TimeZone
 }
 
 func (s *Server) now() time.Time {

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"mmp/common/payload"
+	"mmp/server/internal/standingstore"
 	"mmp/server/internal/standingwatch"
 )
 
@@ -53,7 +54,7 @@ func TestStandingRenewFlow(t *testing.T) {
 		t.Fatal(err)
 	}
 	sw.f.DB.QueryRow("SELECT valid_until FROM standing_approvals WHERE standing_id = ?", old).Scan(&oldUntil)
-	if renews != old || state != "pending" || purpose != "Nightly uptime (renewal of "+old[:8]+")" || until != oldUntil+14*86400 || from > oldUntil {
+	if renews != old || state != "pending" || purpose != "Nightly uptime (renewal of "+old[:8]+")" || from != oldUntil-86400 || until != from+14*86400 {
 		t.Fatalf("renewal row %q %q %q %d..%d (old until %d)", renews, state, purpose, from, until, oldUntil)
 	}
 	var actor, data string
@@ -102,7 +103,15 @@ func TestStandingRenewFlow(t *testing.T) {
 
 func TestStandingReplacedByAfterHandOver(t *testing.T) {
 	sw := newSchedWorld(t)
-	old := sw.expiring("Nightly uptime", 3)
+	// Ends in 12 hours: the renewal starts now.
+	r0, _, err := (&standingstore.Store{DB: sw.f.DB, InstallationID: sw.f.Installation}).Create(sw.ctx, payload.StandingApproval{Purpose: "Nightly uptime",
+		Tasks: []payload.StandingTask{{TaskID: "lab.uptime"}}, DeviceIDs: []string{sw.f.DeviceID}, MaxJobsPerDevicePerDay: 2,
+		ValidFrom: time.Now().Add(-20 * 24 * time.Hour).Unix(), ValidUntil: time.Now().Add(12 * time.Hour).Unix()}, "admin:root")
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := r0.StandingID
+	sw.f.DB.Exec("UPDATE standing_approvals SET state = 'active', approvers = JSON_ARRAY(?) WHERE standing_id = ?", sw.admin.id, old)
 	sched := sw.create("uses-it", func(v url.Values) { v.Set("standing", old) })
 	_, _, _ = sw.renew(sw.b, old, "")
 	var id string
@@ -124,6 +133,33 @@ func TestStandingReplacedByAfterHandOver(t *testing.T) {
 	_, audit := sw.b.get("/audit?action=schedule.standing_moved")
 	if !strings.Contains(audit, "schedule.standing_moved") || !strings.Contains(audit, "server") {
 		t.Errorf("audit page:\n%s", audit)
+	}
+}
+
+func TestStandingRenewalSignedNotYetValid(t *testing.T) {
+	sw := newSchedWorld(t)
+	old := sw.expiring("Nightly uptime", 3)
+	sw.create("uses-it", func(v url.Values) { v.Set("standing", old) })
+	_, page := sw.b.get("/standing/" + old)
+	// The Renew form shows the dates before the click: 24 hours before the end, as long as this one.
+	if !strings.Contains(page, "Renewal runs") || !strings.Contains(page, "24 hours before this one ends") {
+		t.Fatalf("renew form lacks the resulting dates:\n%s", page)
+	}
+	sw.renew(sw.b, old, "")
+	var id string
+	sw.f.DB.QueryRow("SELECT standing_id FROM standing_approvals WHERE renews = ?", old).Scan(&id)
+	sw.f.DB.Exec("UPDATE standing_approvals SET state = 'active', approvers = JSON_ARRAY(?) WHERE standing_id = ?", sw.admin.id, id)
+	r, err := (&standingwatch.Watcher{DB: sw.f.DB, Now: func() time.Time { return time.Now().Add(time.Minute) }}).Tick(sw.ctx)
+	if err != nil || r.Moved != 0 {
+		t.Fatalf("a renewal that starts a day before the old one ends moved early: %+v %v", r, err)
+	}
+	// Signed but not valid yet: the old page says when it starts, and it isn't flagged expiring.
+	_, page = sw.b.get("/standing/" + old)
+	if !strings.Contains(page, "signed, starts") || strings.Contains(page, "no renewal yet") || strings.Contains(page, "tone-warn") {
+		t.Fatalf("old page, renewal signed but not valid yet:\n%s", page)
+	}
+	if _, list := sw.b.get("/standing"); !strings.Contains(list, "Renewal signed, starts") {
+		t.Fatalf("list:\n%s", list)
 	}
 }
 
@@ -261,10 +297,10 @@ func TestStandingRenewCSRFAndStepUp(t *testing.T) {
 	if resp, _ := b.post("/resume/"+back[1], nil, nil, false); resp.StatusCode != 303 || sw.count("SELECT COUNT(*) FROM standing_approvals WHERE renews = ?", id) != 1 {
 		t.Fatalf("resume: %d", resp.StatusCode)
 	}
-	var until, oldUntil int64
-	sw.f.DB.QueryRow("SELECT valid_until FROM standing_approvals WHERE renews = ?", id).Scan(&until)
+	var from, until, oldUntil int64
+	sw.f.DB.QueryRow("SELECT valid_from, valid_until FROM standing_approvals WHERE renews = ?", id).Scan(&from, &until)
 	sw.f.DB.QueryRow("SELECT valid_until FROM standing_approvals WHERE standing_id = ?", id).Scan(&oldUntil)
-	if until != oldUntil+20*86400 {
+	if from != oldUntil-86400 || until != from+20*86400 {
 		t.Fatalf("the resumed form kept its days: %d vs %d", until, oldUntil)
 	}
 }

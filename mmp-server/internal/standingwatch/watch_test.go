@@ -328,7 +328,7 @@ func TestRenewPayload(t *testing.T) {
 		sa.DeviceClasses, sa.WindowIDs, sa.MaxJobsPerDevicePerDay = []string{"lab"}, []string{"always"}, 3
 	})
 	st := w.store()
-	// The default: the old end plus the old length (30 days), valid from now so the two overlap.
+	// The default: as long as the old one (30 days), starting 24 hours before the old one ends so the two overlap.
 	rn, warns, err := st.Renew(w.ctx, old.StandingID, "user:olle", 0)
 	if err != nil {
 		t.Fatal(err)
@@ -339,7 +339,7 @@ func TestRenewPayload(t *testing.T) {
 	if rn.State != "pending" || rn.Renews != old.StandingID || rn.StandingID == old.StandingID || rn.CreatedBy != "user:olle" || len(rn.Approvers) != 0 {
 		t.Fatalf("row %+v", rn)
 	}
-	if rn.SA.ValidFrom != w.now.Unix() || rn.SA.ValidUntil != old.SA.ValidUntil+30*86400 || rn.SA.ValidFrom >= old.SA.ValidUntil {
+	if rn.SA.ValidFrom != old.SA.ValidUntil-86400 || rn.SA.ValidUntil != rn.SA.ValidFrom+30*86400 || rn.SA.ValidFrom >= old.SA.ValidUntil {
 		t.Fatalf("dates %d..%d (old %d..%d)", rn.SA.ValidFrom, rn.SA.ValidUntil, old.SA.ValidFrom, old.SA.ValidUntil)
 	}
 	if want := "Patch the lab (renewal of " + old.StandingID[:8] + ")"; rn.SA.Purpose != want {
@@ -372,9 +372,9 @@ func TestRenewPayload(t *testing.T) {
 	if err := st.Revoke(w.ctx, rn.StandingID, "admin:root"); err != nil {
 		t.Fatal(err)
 	}
-	// --days: how far past the old end.
+	// --days: the length instead of the old one's.
 	r2, _, err := st.Renew(w.ctx, old.StandingID, "user:olle", 14)
-	if err != nil || r2.SA.ValidUntil != old.SA.ValidUntil+14*86400 {
+	if err != nil || r2.SA.ValidFrom != old.SA.ValidUntil-86400 || r2.SA.ValidUntil != r2.SA.ValidFrom+14*86400 {
 		t.Fatalf("days 14: %v %+v", err, r2)
 	}
 	// A renewal of a renewal doesn't pile suffixes up.
@@ -390,20 +390,61 @@ func TestRenewPayload(t *testing.T) {
 	}
 }
 
-func TestRenewLimitsAndRefusals(t *testing.T) {
+func TestRenewDatesRule(t *testing.T) {
 	w := newWorld(t)
 	st := w.store()
-	// Capped at 90 days from now (with a warning): an approval that has 80 of its 90 days left.
+	now := w.now.Unix()
+	// Always the full length, even when the old one is 90 days long and has 80 days left: no 90-days-from-now cap.
 	long := w.approval("long", -10*day, 80*day)
 	rn, warns, err := st.Renew(w.ctx, long.StandingID, "user:u", 0)
-	if err != nil || rn.SA.ValidUntil != w.now.Unix()+90*86400 || len(warns) != 1 || !strings.Contains(warns[0], "90 days") {
-		t.Fatalf("capped: %v %v %+v", err, warns, rn)
+	if err != nil || len(warns) != 0 || rn.SA.ValidFrom != long.SA.ValidUntil-86400 || rn.SA.ValidUntil-rn.SA.ValidFrom != 90*86400 {
+		t.Fatalf("full length: %v %v %+v", err, warns, rn)
 	}
-	// An approval that already ends at the limit can't be extended by a renewal made now.
+	// Ending within a day of the limit used to be refused; now it renews like any other.
 	edge := w.approval("edge", 5*day, 95*day)
-	if _, _, err := st.Renew(w.ctx, edge.StandingID, "user:u", 0); !errors.Is(err, standingstore.ErrNotRenewable) {
-		t.Fatalf("nothing to gain: %v", err)
+	if r, _, err := st.Renew(w.ctx, edge.StandingID, "user:u", 0); err != nil || r.SA.ValidUntil-r.SA.ValidFrom != 90*86400 {
+		t.Fatalf("edge: %v", err)
 	}
+	// An approval that ends in less than 24 hours: the renewal starts now, not in the past.
+	soon := w.approval("soon", -29*day, 5*time.Hour)
+	if r, _, err := st.Renew(w.ctx, soon.StandingID, "user:u", 0); err != nil || r.SA.ValidFrom != now || r.SA.ValidUntil != now+int64(29*86400+5*3600) {
+		t.Fatalf("soon: %v %+v", err, r)
+	}
+	// One that has ended renews from now.
+	gone := w.approval("ended", -40*day, -2*day)
+	if r, _, err := st.Renew(w.ctx, gone.StandingID, "user:u", 0); err != nil || r.SA.ValidFrom != now || r.SA.ValidUntil != now+38*86400 {
+		t.Fatalf("ended: %v %+v", err, r)
+	}
+	// days overrides the length.
+	d90 := w.approval("days", -1*day, 10*day)
+	if r, _, err := st.Renew(w.ctx, d90.StandingID, "user:u", 90); err != nil || r.SA.ValidUntil-r.SA.ValidFrom != 90*86400 {
+		t.Fatalf("days 90: %v", err)
+	}
+	// An approval shorter than the overlap still gets a renewal that ends later than it.
+	tiny := w.approval("tiny", -time.Hour, 5*time.Hour)
+	if r, _, err := st.Renew(w.ctx, tiny.StandingID, "user:u", 0); err != nil || r.SA.ValidUntil <= tiny.SA.ValidUntil || r.SA.ValidFrom >= tiny.SA.ValidUntil {
+		t.Fatalf("tiny: %v %+v", err, r)
+	}
+}
+
+func TestRenewDates(t *testing.T) {
+	d := int64(86400)
+	for _, c := range []struct{ from, until, now, days, wf, wu int64 }{
+		{0, 30 * d, 20 * d, 0, 29 * d, 59 * d},                // the usual: 24 hours before the end
+		{0, 30 * d, 29*d + 3600, 0, 29*d + 3600, 59*d + 3600}, // inside the last day: now
+		{0, 30 * d, 40 * d, 0, 40 * d, 70 * d},                // ended: now
+		{0, 30 * d, 20 * d, 7, 29 * d, 36 * d},                // days
+		{0, 3600, 0, 0, 1800, 5400},                           // shorter than the overlap: half the length
+	} {
+		if f, u := standingstore.RenewDates(c.from, c.until, c.now, c.days); f != c.wf || u != c.wu {
+			t.Errorf("%+v: got %d..%d", c, f, u)
+		}
+	}
+}
+
+func TestRenewRefusals(t *testing.T) {
+	w := newWorld(t)
+	st := w.store()
 	// Pending (not signed) and revoked ones can't be renewed; unknown ones aren't found.
 	sa := payload.StandingApproval{Purpose: "draft", Tasks: []payload.StandingTask{{TaskID: "lab.uptime"}}, DeviceIDs: []string{w.f.DeviceID},
 		MaxJobsPerDevicePerDay: 1, ValidUntil: w.now.Add(10 * day).Unix()}
@@ -453,6 +494,14 @@ func TestHandOverMovesOnceAndOnlyWhenActive(t *testing.T) {
 		t.Fatalf("pending: %+v", r)
 	}
 	w.sign(rn.StandingID)
+	// Signed but not valid yet (it starts a day before the old one ends): nothing moves, and it counts as renewed.
+	if r := w.tick(); r.Moved != 0 || r.Resolved != 1 || w.standingOf(s1) != old.StandingID {
+		t.Fatalf("signed, not yet valid: %+v", r)
+	}
+	if st, _, _, _ := w.alert(standingwatch.AlertExpiring, old.StandingID); st != "resolved" {
+		t.Fatalf("expiring alert of a renewed approval: %q", st)
+	}
+	w.now = w.now.Add(2*day + time.Hour)
 	r := w.tick()
 	if r.Moved != 2 || r.Blocked != 0 || w.standingOf(s1) != rn.StandingID || w.standingOf(s2) != rn.StandingID || w.standingOf(s3) != unrelated.StandingID {
 		t.Fatalf("active: %+v %s %s %s", r, w.standingOf(s1), w.standingOf(s2), w.standingOf(s3))
@@ -491,25 +540,34 @@ func TestHandOverMovesOnceAndOnlyWhenActive(t *testing.T) {
 	}
 }
 
-// valid_from in the future (a renewal made by a clock ahead of the worker's): signed, but not yet valid: no move.
+// valid_from in the future (a renewal starts 24 hours before the old one ends): signed, but not yet valid: no move,
+// and no expiring or expired alert for the old approval; it moves when the renewal starts, before the old one ends.
 func TestHandOverWaitsForValidFrom(t *testing.T) {
 	w := newWorld(t)
 	old := w.approval("nightly", -20*day, 3*day)
 	sid := w.schedule("one", old.StandingID)
 	real := w.now
-	w.now = real.Add(2 * time.Hour)
 	rn, _, err := w.store().Renew(w.ctx, old.StandingID, "user:u", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
 	w.sign(rn.StandingID)
-	w.now = real
 	if r := w.tick(); r.Moved != 0 || w.standingOf(sid) != old.StandingID {
 		t.Fatalf("not yet valid: %+v", r)
 	}
-	w.now = real.Add(3 * time.Hour)
+	if n := w.count("SELECT COUNT(*) FROM alerts WHERE kind IN (?, ?) AND state <> 'resolved'", standingwatch.AlertExpiring, standingwatch.AlertExpired); n != 0 {
+		t.Fatalf("%d expiring/expired alerts for an approval whose renewal is signed", n)
+	}
+	w.now = real.Add(2*day - time.Hour)
+	if r := w.tick(); r.Moved != 0 || w.standingOf(sid) != old.StandingID {
+		t.Fatalf("still not valid: %+v", r)
+	}
+	w.now = real.Add(2*day + time.Hour)
 	if r := w.tick(); r.Moved != 1 || w.standingOf(sid) != rn.StandingID {
 		t.Fatalf("valid: %+v", r)
+	}
+	if n := w.count("SELECT COUNT(*) FROM alerts WHERE kind IN (?, ?) AND state <> 'resolved'", standingwatch.AlertExpiring, standingwatch.AlertExpired); n != 0 {
+		t.Fatalf("%d alerts after the hand-over", n)
 	}
 }
 
@@ -607,6 +665,7 @@ func TestHandOverRollouts(t *testing.T) {
 		t.Fatalf("alert text %q", text)
 	}
 	w.sign(rn.StandingID)
+	w.now = w.now.Add(2*day + time.Hour) // the renewal starts a day before the old one ends
 	if r := w.tick(); r.Moved != 1 || rolloutStanding(ok) != rn.StandingID {
 		t.Fatalf("active: %+v %s", r, rolloutStanding(ok))
 	}

@@ -56,7 +56,7 @@ func TestStandingRenewCLI(t *testing.T) {
 	var id, renews, state, actor, data string
 	var from, until int64
 	if err := f.DB.QueryRow("SELECT standing_id, renews, state, valid_from, valid_until FROM standing_approvals WHERE renews = ?", old.StandingID).Scan(&id, &renews, &state, &from, &until); err != nil ||
-		state != "pending" || until != old.SA.ValidUntil+10*86400 || from < now.Unix()-5 || from > time.Now().Unix()+5 {
+		state != "pending" || from != old.SA.ValidUntil-86400 || until != from+10*86400 {
 		t.Fatalf("row %q %q %q %d..%d %v", id, renews, state, from, until, err)
 	}
 	if err := f.DB.QueryRow("SELECT actor, data FROM audit_log WHERE action = 'standing.renew' AND object_ref = ?", id).Scan(&actor, &data); err != nil || actor != "admin:root" || !strings.Contains(data, old.StandingID) {

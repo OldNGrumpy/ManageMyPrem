@@ -75,6 +75,7 @@ import (
 	"mmp/server/internal/enroll"
 	"mmp/server/internal/jobs"
 	"mmp/server/internal/keys"
+	"mmp/server/internal/notify"
 	"mmp/server/internal/oidc"
 	"mmp/server/internal/publish"
 	"mmp/server/internal/rbac"
@@ -116,6 +117,7 @@ func openDB(path string) (*config.Config, *sql.DB) {
 	if err := db.CheckVersion(context.Background(), d); err != nil {
 		die(err)
 	}
+	notify.SetServerZone(cfg.TimeZone) // the default of the patch summary's zone
 	return cfg, d
 }
 

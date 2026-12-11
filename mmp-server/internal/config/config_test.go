@@ -125,3 +125,24 @@ func TestNotify(t *testing.T) {
 		}
 	}
 }
+
+// time_zone: default UTC, an IANA name is kept, and a bad one names the key.
+func TestTimeZone(t *testing.T) {
+	load := func(extra string) (*Config, error) {
+		p := filepath.Join(t.TempDir(), "server.json")
+		os.WriteFile(p, []byte(`{"installation_id":"0193f6a2-5b1c-7d4e-9f00-3a1b2c3d4e5f","public_names":["mmp.example.test"],`+extra+`
+			"db":{"dsn":"mmp@tcp(127.0.0.1:3306)/mmp"},"tls":{"cert":"c","key":"k","device_ca":"d","pki_dir":"p"},"trust_root_key_ids":["ed25519:00"]}`), 0o600)
+		return Load(p)
+	}
+	if c, err := load(``); err != nil || c.TimeZone != "UTC" {
+		t.Fatalf("default: %v %v", c, err)
+	}
+	if c, err := load(`"time_zone":"Europe/Stockholm",`); err != nil || c.TimeZone != "Europe/Stockholm" {
+		t.Fatalf("Stockholm: %v", err)
+	}
+	for _, bad := range []string{"Mars/Olympus", "Local", "Europe/Stockholm ", "../etc"} {
+		if _, err := load(`"time_zone":"` + bad + `",`); err == nil || !strings.Contains(err.Error(), "time_zone") {
+			t.Errorf("%q: %v", bad, err)
+		}
+	}
+}

@@ -15,6 +15,8 @@ import (
 	"net/url"
 	"os"
 	"strings"
+	"time"
+	_ "time/tzdata" // zone names work on a server without zoneinfo
 
 	"mmp/common/canon"
 	"mmp/common/ids"
@@ -24,7 +26,11 @@ type Config struct {
 	InstallationID string   `json:"installation_id"`
 	PublicNames    []string `json:"public_names"`
 	NodeID         string   `json:"node_id,omitempty"` // default: the host name
-	Listen         struct {
+	// TimeZone is the zone the server's people think in (an IANA name, e.g. "Europe/Stockholm"; default "UTC"). It is
+	// the default for the choices users make about time: the patch summary's zone and the zone of a new schedule.
+	// Stored timestamps, logs and audit rows stay UTC.
+	TimeZone string `json:"time_zone,omitempty"`
+	Listen   struct {
 		Agent string `json:"agent"`           // default ":8445"
 		Admin string `json:"admin,omitempty"` // admin API (/admin/v1, LLD Server 8, 12.1), e.g. ":9443"; empty = off
 		// Enroll is the enrollment listener (3.2, 5.1): default ":8444"; "off" turns it off on this node.
@@ -208,6 +214,15 @@ func Load(path string) (*Config, error) {
 	}
 	if !ids.ValidUUIDv7(c.InstallationID) {
 		return nil, errors.New("config: installation_id must be a UUIDv7")
+	}
+	if c.TimeZone == "" {
+		c.TimeZone = "UTC"
+	}
+	if c.TimeZone == "Local" || len(c.TimeZone) > 64 {
+		return nil, fmt.Errorf("config: time_zone %q: not an IANA time zone name (for example Europe/Stockholm or UTC)", c.TimeZone)
+	}
+	if _, err := time.LoadLocation(c.TimeZone); err != nil {
+		return nil, fmt.Errorf("config: time_zone %q: not an IANA time zone name (for example Europe/Stockholm or UTC)", c.TimeZone)
 	}
 	if c.Listen.Agent == "" {
 		c.Listen.Agent = ":8445"

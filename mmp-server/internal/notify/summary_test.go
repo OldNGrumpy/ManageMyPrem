@@ -665,3 +665,37 @@ func TestSendSummaryNow(t *testing.T) {
 		t.Errorf("scheduled after a manual send: %s", r)
 	}
 }
+
+// summary_tz that was never set is the server's zone (config time_zone); a set one wins, and a bad stored one falls back.
+func TestSummaryZoneDefaultsToServerZone(t *testing.T) {
+	e := newWenv(t)
+	t.Cleanup(func() { serverZone.Store("UTC") })
+	if got, err := GetSchedule(e.ctx, e.d); err != nil || got.Zone != "UTC" {
+		t.Fatalf("no server zone: %+v %v", got, err)
+	}
+	SetServerZone("Europe/Stockholm")
+	SetServerZone("Mars/Olympus") // ignored
+	got, err := GetSchedule(e.ctx, e.d)
+	if err != nil || got.Zone != "Europe/Stockholm" || got.Hour != 7 || got.Mode != ModeWeekly {
+		t.Fatalf("server zone: %+v %v", got, err)
+	}
+	// Monday 07:00 Stockholm is 06:00 UTC in winter.
+	if slot, ok := got.Latest(utc(2026, 12, 14, 12, 0)); !ok || !slot.Equal(utc(2026, 12, 14, 6, 0)) {
+		t.Fatalf("slot %v", slot)
+	}
+	// Explicitly set: wins over the server zone, also when it is UTC.
+	if _, err := e.d.Exec("INSERT INTO server_options (name, value, updated_by, updated_at) VALUES ('summary_tz', 'America/New_York', 'x', NOW(6))"); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ = GetSchedule(e.ctx, e.d); got.Zone != "America/New_York" {
+		t.Fatalf("explicit: %+v", got)
+	}
+	e.d.Exec("UPDATE server_options SET value = 'UTC' WHERE name = 'summary_tz'")
+	if got, _ = GetSchedule(e.ctx, e.d); got.Zone != "UTC" {
+		t.Fatalf("explicit UTC: %+v", got)
+	}
+	e.d.Exec("UPDATE server_options SET value = 'Not/AZone' WHERE name = 'summary_tz'")
+	if got, _ = GetSchedule(e.ctx, e.d); got.Zone != "Europe/Stockholm" {
+		t.Fatalf("bad stored value: %+v", got)
+	}
+}

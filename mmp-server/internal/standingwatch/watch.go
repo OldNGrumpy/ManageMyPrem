@@ -123,14 +123,15 @@ func (w *Watcher) Tick(ctx context.Context) (Result, error) {
 			continue
 		}
 		succ := w.successor(rows, revoked, r.StandingID)
+		// A renewal that is signed counts as renewed also while it isn't valid yet: it starts before this one ends.
 		renewed := succ != nil && succ.State == "active"
 		switch {
 		case now >= r.SA.ValidFrom && now <= r.SA.ValidUntil && r.SA.ValidUntil-now <= warn*86400 && !renewed:
-			text, data := describe(r, users[r.StandingID], succ, "expires "+utc(r.SA.ValidUntil)+" ("+inDays(r.SA.ValidUntil-now)+")")
+			text, data := describe(r, users[r.StandingID], succ, now, "expires "+utc(r.SA.ValidUntil)+" ("+inDays(r.SA.ValidUntil-now)+")")
 			data["text"], data["valid_until"], data["warn_days"] = text, r.SA.ValidUntil, warn
 			wanted[key{AlertExpiring, r.StandingID}] = want{sevExpiring, data}
 		case now > r.SA.ValidUntil && len(users[r.StandingID]) > 0:
-			text, data := describe(r, users[r.StandingID], succ, "expired "+utc(r.SA.ValidUntil)+"; what uses it creates no jobs")
+			text, data := describe(r, users[r.StandingID], succ, now, "expired "+utc(r.SA.ValidUntil)+"; what uses it creates no jobs")
 			data["text"], data["valid_until"] = text, r.SA.ValidUntil
 			wanted[key{AlertExpired, r.StandingID}] = want{sevExpired, data}
 		}
@@ -162,7 +163,7 @@ func inDays(s int64) string {
 }
 
 // describe words an alert about an approval: purpose, the event, what uses it and the state of its renewal.
-func describe(r *standingstore.Row, users []user, succ *standingstore.Row, event string) (string, map[string]any) {
+func describe(r *standingstore.Row, users []user, succ *standingstore.Row, now int64, event string) (string, map[string]any) {
 	var names []string
 	for _, u := range users {
 		names = append(names, u.Kind+" "+u.Name)
@@ -173,6 +174,8 @@ func describe(r *standingstore.Row, users []user, succ *standingstore.Row, event
 	}
 	renewal := fmt.Sprintf("no renewal yet: mmp-admin standing renew %s, or Renew on its page", r.StandingID)
 	switch {
+	case succ != nil && succ.State == "active" && now < succ.SA.ValidFrom:
+		renewal = fmt.Sprintf("renewal %s is signed, starts %s", succ.StandingID, utc(succ.SA.ValidFrom))
 	case succ != nil && succ.State == "active":
 		renewal = fmt.Sprintf("renewal %s is active", succ.StandingID)
 	case succ != nil:

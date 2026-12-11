@@ -32,7 +32,7 @@ func standingCmd(ctx context.Context, sub string, args []string) {
 	fs := flag.NewFlagSet("standing "+sub, flag.ExitOnError)
 	cfgPath := fs.String("config", "/etc/mmp/server.json", "config")
 	file := fs.String("file", "", "create: the STANDING_APPROVAL payload as JSON (Common 5.10); standing_id and valid_from default to new/now")
-	days := fs.Int64("days", 0, "create: valid_until = valid_from + days (at most 90), instead of valid_until in the file; renew: the renewal runs this many days past the old end (default: as long as the old approval was valid)")
+	days := fs.Int64("days", 0, "create: valid_until = valid_from + days (at most 90), instead of valid_until in the file; renew: the renewal is this many days long (default: as long as the old approval)")
 	asJSON := fs.Bool("json", false, "list/show: JSON")
 	stateFilter := fs.String("state", "", "list: only this state (pending, active, not_yet_valid, expired, revoked)")
 	fs.Parse(args)
@@ -107,6 +107,8 @@ func standingCmd(ctx context.Context, sub string, args []string) {
 			switch {
 			case r.Renewal != nil && r.Renewal.State == "pending":
 				valid += " (renewal " + r.Renewal.StandingID + " pending)"
+			case r.Renewal != nil && r.Renewal.State == "not_yet_valid":
+				valid += " (renewal " + r.Renewal.StandingID + " signed, starts " + utc(r.Renewal.ValidFrom) + ")"
 			case r.Renewal != nil:
 				valid += " (renewal " + r.Renewal.StandingID + " " + r.Renewal.State + ")"
 			case r.Expiring:
@@ -155,6 +157,9 @@ func standingCmd(ctx context.Context, sub string, args []string) {
 			fmt.Printf("  replaced by %s (active)\n", v.ReplacedBy)
 		case v.Renewal != nil:
 			fmt.Printf("  renewal     %s (%s)", v.Renewal.StandingID, v.Renewal.State)
+			if v.Renewal.State == "not_yet_valid" {
+				fmt.Printf(": signed, starts %s", utc(v.Renewal.ValidFrom))
+			}
 			if v.Renewal.State == "pending" {
 				fmt.Printf(": sign it with mmp-approve approve %s", v.Renewal.StandingID)
 			}
@@ -205,7 +210,7 @@ func scheduleCmd(ctx context.Context, sub string, args []string) {
 	name := fs.String("name", "", "put: schedule name")
 	task := fs.String("task", "", "put: task digest (sha256:…)")
 	rr := fs.String("rrule", "", "put: FREQ=DAILY|WEEKLY|MONTHLY;BYDAY=…;BYMONTHDAY=…;BYHOUR=…;BYMINUTE=… (MONTHLY: BYDAY=2TU or BYMONTHDAY=15 or -1, not both)")
-	tz := fs.String("tz", "UTC", "put: IANA time zone of the RRULE")
+	tz := fs.String("tz", "", "put: IANA time zone of the RRULE (default: time_zone of the server config, UTC when none)")
 	win := fs.String("window", "", "put: maintenance window ID; each job runs from its occurrence to the window's end")
 	validity := fs.Int64("validity", 3600, "put: each job's not_after − not_before, seconds (capped by --window)")
 	standingID := fs.String("standing", "", "put: run the jobs under this standing approval")
@@ -233,7 +238,11 @@ func scheduleCmd(ctx context.Context, sub string, args []string) {
 		if err != nil {
 			die(err)
 		}
-		s, err := scheduler.Put(ctx, d, scheduler.Schedule{Name: *name, TaskDigest: *task, Params: p, RRule: *rr, TZ: *tz, WindowID: *win,
+		zone := *tz
+		if zone == "" {
+			zone = cfg.TimeZone
+		}
+		s, err := scheduler.Put(ctx, d, scheduler.Schedule{Name: *name, TaskDigest: *task, Params: p, RRule: *rr, TZ: zone, WindowID: *win,
 			ValidityS: *validity, StandingID: *standingID, Rule: settings.Rule{All: *all, DeviceIDs: devs, Tags: tags, Classes: classes}}, actor)
 		if err != nil {
 			die(err)
