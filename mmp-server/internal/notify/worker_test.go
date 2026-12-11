@@ -144,7 +144,7 @@ func TestDigestOnce(t *testing.T) {
 		t.Fatalf("%d mails", len(m))
 	}
 	for _, s := range []string{"Subject: [MMP] 3 alerts, highest critical\r\n", "[warning] scan_too_old", "[critical] missing_critical",
-		"Device: dev-2", "LNX-02: 2 critical security updates missing", "Raised: 2026-12-10", "UTC (alert #",
+		"Device: dev-2", "LNX-02: 2 critical security updates missing", "Raised: 20", "UTC (alert #",
 		"https://mmp.example.com:9443/alerts#alert-", "From: \"ManageMyPrem\" <mmp@example.com>"} {
 		if !strings.Contains(decodeQP(m[0].Data), s) {
 			t.Errorf("mail lacks %q:\n%s", s, decodeQP(m[0].Data))

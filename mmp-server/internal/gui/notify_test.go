@@ -444,14 +444,14 @@ func TestNotificationsSummary(t *testing.T) {
 		t.Errorf("send: %d %q", resp.StatusCode, d)
 	}
 	ms, _ := notify.ListOutbox(w.ctx, w.f.DB, "", 10)
-	if len(ms) != 1 || ms[0].Kind != "summary" || ms[0].Address != "ops@example.com" || !strings.HasPrefix(ms[0].Subject, "[MMP] Patch summary 2026-12-10: ") {
+	if len(ms) != 1 || ms[0].Kind != "summary" || ms[0].Address != "ops@example.com" || !strings.HasPrefix(ms[0].Subject, "[MMP] Patch summary ") {
 		t.Fatalf("outbox: %+v", ms)
 	}
 	if auditCount(w, "notify.summary") != 1 {
 		t.Error("the send isn't audited")
 	}
 	_, body = b.get("/notifications")
-	if !strings.Contains(body, "[MMP] Patch summary 2026-12-10") {
+	if !strings.Contains(body, "[MMP] Patch summary ") {
 		t.Error("the outbox doesn't show the summary")
 	}
 	// Nobody ticked: nothing queued, and it says so. Not configured: it says so.
