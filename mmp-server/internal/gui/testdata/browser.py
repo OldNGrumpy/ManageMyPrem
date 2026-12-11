@@ -440,6 +440,49 @@ with sync_playwright() as p:
     assert "Repositories" in page.inner_text("main") and page.locator("td:has-text('ubuntu-security')").count() == 1
     assert "Kernel 6.8.0-40-generic → 6.8.0-41-generic" in page.inner_text("main")
     shot(page, "23b-device-updates-linux")
+    # CSV exports: the buttons download a file with the page's filters; the report page, on screen and as print.
+    page.goto(base + "/updates?f=critical")
+    with page.expect_download() as dl:
+        page.click("a.chip:has-text('Export CSV')")
+    assert dl.value.suggested_filename.startswith("mmp-updates-by-device-") and dl.value.suggested_filename.endswith(".csv"), dl.value.suggested_filename
+    raw = open(dl.value.path(), "rb").read()
+    assert raw.startswith(b"\xef\xbb\xbf") and b"WIN11-HOST" in raw and b"ubuntu-host" not in raw, raw[:200]
+    page.goto(base + "/devices/" + conf["device"] + "?tab=updates")
+    with page.expect_download() as dl:
+        page.click("a.chip:has-text('Export CSV')")
+    assert "WIN11-HOST" in dl.value.suggested_filename, dl.value.suggested_filename
+    page.goto(base + "/software")
+    with page.expect_download() as dl:
+        page.click("a.chip:has-text('Export CSV')")
+    assert dl.value.suggested_filename.startswith("mmp-software-"), dl.value.suggested_filename
+    page.click("a.chip:has-text('Print report')")
+    page.wait_for_url("**/reports/patch")
+    assert page.locator("h1").inner_text() == "Patch report"
+    assert page.locator("nav.side a.on").inner_text() == "Reports"
+    assert page.locator("svg.chart").count() >= 2
+    assert page.locator("svg.chart").first.get_attribute("role") == "img"
+    assert "UTC" in page.inner_text(".repmeta") and "by" in page.inner_text(".repmeta")
+    shot(page, "25-report")
+    page.click("a.chip:has-text('Last 30 days')")
+    page.wait_for_url("**days=30")
+    assert "last 30 days" in page.inner_text(".repmeta")
+    shot(page, "25b-report-30-days")
+    page.goto(base + "/reports/patch?days=90")
+    assert "last 90 days" in page.inner_text(".repmeta")
+    shot(page, "25c-report-90-days")
+    page.goto(base + "/reports/patch")
+    # The Print button calls window.print() (replaced here, a headless browser has no print dialog).
+    page.evaluate("window.__printed = 0; window.print = function () { window.__printed++; }; 0")
+    page.click("#print-report")
+    assert page.evaluate("window.__printed") == 1
+    page.emulate_media(media="print")
+    assert not page.locator("nav.side").is_visible() and not page.locator("header").is_visible() and not page.locator("#print-report").is_visible()
+    assert page.evaluate("getComputedStyle(document.body).color") == "rgb(0, 0, 0)"
+    assert page.evaluate("getComputedStyle(document.querySelector('table.rep thead')).display") == "table-header-group"
+    assert page.evaluate("getComputedStyle(document.querySelector('.pagebreak')).breakBefore") == "page"
+    shot(page, "25d-report-print")
+    page.pdf(path=f"{shots}/25e-report.pdf", format="A4")
+    page.emulate_media(media="screen")
     # The option: days, saved, shown again, put back.
     page.goto(base + "/groups")
     page.fill("#scan-days", "4")

@@ -8,6 +8,7 @@
 <form method="get" action="/software">{{if .Data.Kind}}<input type="hidden" name="kind" value="{{.Data.Kind}}">{{end}}
 <label class="hide" for="swq">Find software</label><input id="swq" type="search" name="q" value="{{.Data.Q}}" placeholder="Find software by name"><button type="submit" class="quiet">Find</button></form>
 </div>
+<p class="btnrow noprint"><a class="chip" href="{{.Data.CSVHref}}">Export CSV</a><a class="chip" href="/software/changes.csv">Export changes (CSV)</a><a class="chip" href="/reports/patch">Print report</a></p>
 <div class="scroll"><table class="software"><thead><tr><th>Name</th><th>Kind</th><th>Devices</th><th>Versions</th><th>First seen</th></tr></thead><tbody>
 {{range .Data.Titles}}<tr><td><a class="strong" href="{{.Href}}">{{.Name}}</a>{{if .Publisher}}<div class="sub">{{.Publisher}}</div>{{end}}</td><td>{{.KindText}}</td><td class="num">{{.Devices}}</td>
 <td>{{range .Versions}}<div><span class="mono">{{.Text}}</span> <span class="sub">on {{.Devices}}</span></div>{{end}}{{if .MoreVersions}}<div class="sub">and {{.MoreVersions}} more version{{if ne .MoreVersions 1}}s{{end}}</div>{{end}}</td>

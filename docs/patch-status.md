@@ -217,3 +217,30 @@ Everything needs the `run` permission, like Updates. **Software** (sidebar, unde
 On Debian and Ubuntu, apt runs needrestart after an upgrade. It restarts services whose processes still use a replaced library. The executor waits for the apt step through a `systemd-run` child that lives in `mmp-executor.service`'s cgroup, so an upgrade that replaces a library `systemd-run` links (libzstd, libssl, libmount, …) made needrestart restart the executor in the middle of the job: the job ended `interrupted` without a result although apt finished.
 
 The client deb and rpm ship `/etc/needrestart/conf.d/mmp-client.conf` (`packaging/linux/mmp-needrestart.conf`; a deb conffile, rpm `%config(noreplace)`) with `$nrconf{override_rc}{qr(^mmp-)} = 0;`: needrestart never restarts the MMP units, and restarts other services as before. The MMP binaries are static (`CGO_ENABLED=0`), so a library update never leaves them running old code and they need no restart of their own. On hosts without needrestart (RHEL) the file is unused.
+
+## Reports
+
+Step 5 of the patch status plan: CSV files of the Updates and Software tables, and a printable patch report. Both are reads with the permission `run`, like the pages they come from; neither writes an audit row (the GUI audits changes, not reads).
+
+### CSV export
+
+Every file is UTF-8 with a byte order mark (Excel reads it as UTF-8), RFC 4180 quoting with CRLF line ends, times in UTC (ISO 8601), `Content-Type: text/csv; charset=utf-8` and `Content-Disposition: attachment; filename=mmp-<what>-<YYYYMMDD>.csv` (the date is today in the server's `time_zone`; a host name in the file name is cut to letters, digits, dot, dash and underscore). A file has every row that matches the filters, without the page's row limits (500 updates, 5 hosts per update, 200 titles). Names, titles, versions and publishers come from devices, so a cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a single quote in front, which keeps a spreadsheet from running it as a formula.
+
+| Route | Filters | Columns |
+| --- | --- | --- |
+| `/updates.csv` (by device) | `f`, `q` | host, OS, status, critical security, security, non-security, total, exact, last scan UTC, restart pending, device id |
+| `/updates.csv?view=update` | `f`, `q`, `cls` | kind, kb or package, update id, title, classification, severity, severity group, needs restart, devices, hosts (all, separated by `; `) |
+| `/devices/{id}/updates.csv` | | host, kind, kb or package, update id, title, severity, classification, size bytes, needs restart, installed version, available version, security |
+| `/software.csv` | `kind`, `q` | kind, name, publisher, devices, versions (`version:devices; ...`), first seen UTC |
+| `/devices/{id}/software.csv` | | host, kind, name, publisher, arch, version, installed UTC, first seen UTC, there before MMP listed it, install date reported |
+| `/software/changes.csv` and `/devices/{id}/software/changes.csv` | `since` (a date, an RFC 3339 time or Unix seconds; default 7 days), `kind`, `q` | host, kind, name, arch, change, from, to, seen UTC, likely job, likely job action |
+
+In the by-device file the counts are plain numbers; "exact" says whether they are lower bounds, and an empty cell means the number doesn't apply ("unknown" in security: the package manager can't tell). A changes file is cut at 100,000 rows; the response then carries `X-MMP-Export-Truncated: yes`. The pages have an "Export CSV" button (Updates, both views, with the current filters; the Software page; the device page's Updates and Software tabs) and a "Print report" link.
+
+### The patch report
+
+`GET /reports/patch` (sidebar: Follow up, Reports; `/reports` leads there) is one page with the sections of the patch summary mail and the same rules (`patchstate.TotalsOf`, `NeedsAttention`, `Widespread`, `notify.AlertSummary`, the same limits of 20 devices and 10 updates): the totals, the change since the start of the period, three trend charts, needs attention, the most widespread missing security updates, alerts (open, and raised in the period), the installed-software changes (counts and the newest 100) and a table of every active device. The header names the server (the GUI URL: the notification setting's, else the first admin origin), the time of generation in the server's time zone and in UTC, and the user who generated it. The period is `?days=7` (default), `30` or `90`; a period longer than the patch-status retention (`patch_retention_s`) is not offered, and a request for it gets the longest one that fits, with a note. The period starts at 00:00 UTC of the day that many days ago, so it is up to a day longer than the mail's.
+
+The charts are server-rendered SVG like the Overview's (sizes as attributes, colours as stylesheet classes, title and description as text alternative) and each has its numbers in a table under it (a closed `details`): devices missing critical and other security updates per UTC day, from `patch_daily` (`patchstate.SummaryOfDays`: each device's newest scan on or before the day, if not too old); devices with a scan and no critical or security update missing (so a device waiting for a restart counts as patched here, unlike the "Fully patched" tile, which needs the status up to date; the restart history isn't stored); and software changes per day (installed, upgraded or changed, removed), from `software_changes` (`software.DayCounts`), which is only as long as the installed-software retention. A day without a known scan has no bar; with no bars at all the chart says so.
+
+Printing is the browser's: the "Print" button (`static/mmp.js`, `window.print()`) opens the print dialog, and "save as PDF" there makes a file. The stylesheet's `@media print` rules hide the header, sidebar, footer and buttons, print black on white, start the software and device tables on a new page, repeat table headers on every page, keep rows and sections together and keep the chart colours. Times in the report are written by the server, so a printed copy doesn't depend on the reader's browser time zone.

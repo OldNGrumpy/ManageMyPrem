@@ -202,6 +202,7 @@ type updatesPage struct {
 	Truncated       bool
 	TooOldDevices   int
 	AgeDays         string
+	CSVHref         string // the export of what the page shows, with the same filters
 }
 
 func chipHref(view, filter, q, cls string) string {
@@ -248,6 +249,30 @@ func (s *Server) updatesCount(ctx context.Context) int {
 }
 
 func (s *Server) updates(w http.ResponseWriter, r *http.Request) {
+	p, _, err := s.updatesData(r)
+	if err != nil {
+		s.fail(w, r, http.StatusInternalServerError, err)
+		return
+	}
+	s.render(w, r, "updates", "Updates", "updates", p)
+}
+
+// fleetRowOf words one device of the By device table.
+func fleetRowOf(d patchstate.DeviceRow, now time.Time) fleetRow {
+	fr := fleetRow{DeviceRow: d, Restart: restartCell(&d), Why: whyLines(&d, now.Unix()), Source: sourceText(d.Scan), Crit: dash, Sec: dash, Other: dash}
+	fr.OSText, fr.OSSub = osLines(&d)
+	if sc := d.Scan; sc != nil {
+		fr.Crit, fr.Sec, fr.Other = countCell(sc.Critical, sc.Exact), securityCell(sc), countCell(&sc.Other, sc.Exact)
+		fr.Endpoint = sc.Endpoint
+		fr.ScanAgo = ago(now.Unix(), sc.ScannedAt)
+	}
+	return fr
+}
+
+// updatesData reads what the Updates page and its CSV export show, with the filters of the request (view, f, q, cls).
+// The second result is the By update rows that match, all of them: the page cuts them at updateMaxRows and names at
+// most 5 hosts per row, the export doesn't.
+func (s *Server) updatesData(r *http.Request) (updatesPage, []patchstate.UpdateRow, error) {
 	ctx, now := r.Context(), s.now()
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
 	view := "device"
@@ -255,20 +280,18 @@ func (s *Server) updates(w http.ResponseWriter, r *http.Request) {
 		view = "update"
 	}
 	filter := r.URL.Query().Get("f")
+	var full []patchstate.UpdateRow
 	fleet, err := patchstate.Fleet(ctx, s.DB, now)
 	if err != nil {
-		s.fail(w, r, http.StatusInternalServerError, err)
-		return
+		return updatesPage{}, nil, err
 	}
 	ups, err := patchstate.ByUpdate(ctx, s.DB)
 	if err != nil {
-		s.fail(w, r, http.StatusInternalServerError, err)
-		return
+		return updatesPage{}, nil, err
 	}
 	maxAge, err := patchstate.Option(ctx, s.DB)
 	if err != nil {
-		s.fail(w, r, http.StatusInternalServerError, err)
-		return
+		return updatesPage{}, nil, err
 	}
 	status := map[string]string{}
 	tooOld := 0
@@ -351,13 +374,7 @@ func (s *Server) updates(w http.ResponseWriter, r *http.Request) {
 			if !keep {
 				continue
 			}
-			fr := fleetRow{DeviceRow: d, Restart: restartCell(&d), Why: whyLines(&d, now.Unix()), Source: sourceText(d.Scan), Crit: dash, Sec: dash, Other: dash}
-			fr.OSText, fr.OSSub = osLines(&d)
-			if sc := d.Scan; sc != nil {
-				fr.Crit, fr.Sec, fr.Other = countCell(sc.Critical, sc.Exact), securityCell(sc), countCell(&sc.Other, sc.Exact)
-				fr.Endpoint = sc.Endpoint
-				fr.ScanAgo = ago(now.Unix(), sc.ScannedAt)
-			}
+			fr := fleetRowOf(d, now)
 			if q != "" {
 				hay := strings.Join([]string{d.Hostname, d.OS, d.Build, d.Kernel, fr.Source, stateOf(d.Status).Phrase, strings.Join(missing[d.DeviceID], " ")}, " ")
 				if !containsFold(hay, q) {
@@ -427,6 +444,7 @@ func (s *Server) updates(w http.ResponseWriter, r *http.Request) {
 				continue
 			}
 			out = append(out, uv)
+			full = append(full, u)
 		}
 		p.UpdatesTotal = len(out)
 		if len(out) > updateMaxRows {
@@ -439,7 +457,8 @@ func (s *Server) updates(w http.ResponseWriter, r *http.Request) {
 		p.ViewChips = []chipLink{{Label: "By device", Href: chipHref("device", "", q, ""), N: len(fleet)},
 			{Label: "By update", Href: chipHref("update", filter, q, cls), On: true, N: counts[""]}}
 	}
-	s.render(w, r, "updates", "Updates", "updates", p)
+	p.CSVHref = strings.Replace(chipHref(view, p.Filter, q, p.Cls), "/updates", "/updates.csv", 1)
+	return p, full, nil
 }
 
 // isSecurityUpdate says whether a missing update counts as a security update: a Windows update with a severity, a

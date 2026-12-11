@@ -9,6 +9,7 @@ import (
 	"errors"
 	"sort"
 	"strings"
+	"time"
 
 	"mmp/server/internal/db"
 )
@@ -326,4 +327,66 @@ func TitleHistory(ctx context.Context, q db.Querier, kind, name string, limit in
 func Recent(ctx context.Context, q db.Querier, since int64, limit int) ([]Change, error) {
 	return changes(ctx, q, `JOIN devices d ON d.device_id = c.device_id AND d.state = 'active' WHERE c.seen_at >= ?
 		ORDER BY c.seen_at DESC, c.id DESC LIMIT ?`, since, limitOf(limit))
+}
+
+// ExportLimit is the most rows Export returns.
+const ExportLimit = 100000
+
+// Export returns software changes newest first for a file export: of one device (any state) when deviceID is set,
+// else of the active devices; only those seen at or after since (Unix seconds); at most ExportLimit (the caller
+// says when the result is cut: len == ExportLimit). Unlike History and Recent it has no page limit.
+func Export(ctx context.Context, q db.Querier, deviceID string, since int64) ([]Change, error) {
+	if deviceID != "" {
+		return changes(ctx, q, `LEFT JOIN devices d ON d.device_id = c.device_id WHERE c.device_id = ? AND c.seen_at >= ?
+			ORDER BY c.id DESC LIMIT ?`, deviceID, since, ExportLimit)
+	}
+	return changes(ctx, q, `JOIN devices d ON d.device_id = c.device_id AND d.state = 'active' WHERE c.seen_at >= ?
+		ORDER BY c.seen_at DESC, c.id DESC LIMIT ?`, since, ExportLimit)
+}
+
+// DayCount is the number of software changes of the active devices seen on one UTC day, by kind of change.
+type DayCount struct {
+	Day                                                      string // YYYY-MM-DD (UTC)
+	Installed, Upgraded, Downgraded, Changed, Removed, Total int
+}
+
+// DayCounts counts the changes of the active devices seen at or after since (Unix seconds) per UTC day, oldest first
+// (one query); days without a change are left out. Only days still in the history can have counts: the history is
+// pruned by software.Prune.
+func DayCounts(ctx context.Context, q db.Querier, since int64) ([]DayCount, error) {
+	rows, err := q.QueryContext(ctx, `SELECT FLOOR(c.seen_at / 86400), c.change_kind, COUNT(*) FROM software_changes c
+		JOIN devices d ON d.device_id = c.device_id AND d.state = 'active' WHERE c.seen_at >= ?
+		GROUP BY FLOOR(c.seen_at / 86400), c.change_kind ORDER BY 1`, since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []DayCount
+	for rows.Next() {
+		var day int64
+		var kind string
+		var n int
+		if err := rows.Scan(&day, &kind, &n); err != nil {
+			return nil, err
+		}
+		d := time.Unix(day*86400, 0).UTC().Format(time.DateOnly)
+		if len(out) == 0 || out[len(out)-1].Day != d {
+			out = append(out, DayCount{Day: d})
+		}
+		c := &out[len(out)-1]
+		c.Total += n
+		switch kind {
+		case ChangeInstalled:
+			c.Installed += n
+		case ChangeUpgraded:
+			c.Upgraded += n
+		case ChangeDowngraded:
+			c.Downgraded += n
+		case ChangeRemoved:
+			c.Removed += n
+		default:
+			c.Changed += n
+		}
+	}
+	return out, rows.Err()
 }

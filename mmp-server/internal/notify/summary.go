@@ -7,6 +7,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -37,9 +38,52 @@ type SummaryMail struct {
 	Devices       int
 }
 
-type alertCount struct {
+// AlertCount is the number of open alerts of one severity.
+type AlertCount struct {
 	Severity string
 	N        int
+}
+
+// AlertSummary counts the alerts that are open or acknowledged by severity, highest severity first (a severity MMP
+// doesn't know counts as itself, after the known ones), and the alerts raised at or after since. The patch summary
+// mail and the patch report page both use it, so they agree.
+func AlertSummary(ctx context.Context, q db.Querier, since time.Time) (open []AlertCount, raised int, err error) {
+	rows, err := q.QueryContext(ctx, `SELECT severity, COUNT(*) FROM alerts WHERE state <> 'resolved' GROUP BY severity`)
+	if err != nil {
+		return nil, 0, err
+	}
+	bySev := map[string]int{}
+	for rows.Next() {
+		var sev string
+		var n int
+		if err := rows.Scan(&sev, &n); err != nil {
+			rows.Close()
+			return nil, 0, err
+		}
+		bySev[sev] += n
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, 0, err
+	}
+	for i := len(Severities) - 1; i >= 0; i-- {
+		if n := bySev[Severities[i]]; n > 0 {
+			open = append(open, AlertCount{Severities[i], n})
+			delete(bySev, Severities[i])
+		}
+	}
+	sevs := make([]string, 0, len(bySev))
+	for sev := range bySev {
+		sevs = append(sevs, sev)
+	}
+	sort.Strings(sevs)
+	for _, sev := range sevs {
+		open = append(open, AlertCount{sev, bySev[sev]})
+	}
+	if err := q.QueryRowContext(ctx, "SELECT COUNT(*) FROM alerts WHERE created_at >= ?", since).Scan(&raised); err != nil {
+		return nil, 0, err
+	}
+	return open, raised, nil
 }
 
 // SummaryData is what a summary is made of, read at Now.
@@ -53,7 +97,7 @@ type SummaryData struct {
 	Attention  []patchstate.DeviceRow
 	Widespread []patchstate.UpdateRow
 	Then, Cur  *patchstate.FleetDay // missing security a period ago and today; nil without data
-	OpenAlerts []alertCount         // open or acknowledged, highest severity first
+	OpenAlerts []AlertCount         // open or acknowledged, highest severity first
 	Raised     int                  // alerts raised in the period
 	Changes    []software.Change    // newest first, at most software.MaxLimit
 }
@@ -93,34 +137,7 @@ func (s *Service) GatherSummary(ctx context.Context, sc Schedule) (*SummaryData,
 		}
 		d.Widespread = patchstate.Widespread(ups, d.Fleet)
 	}
-	rows, err := s.DB.QueryContext(ctx, `SELECT severity, COUNT(*) FROM alerts WHERE state <> 'resolved' GROUP BY severity`)
-	if err != nil {
-		return nil, err
-	}
-	bySev := map[string]int{}
-	for rows.Next() {
-		var sev string
-		var n int
-		if err := rows.Scan(&sev, &n); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		bySev[sev] += n
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	for i := len(Severities) - 1; i >= 0; i-- {
-		if n := bySev[Severities[i]]; n > 0 {
-			d.OpenAlerts = append(d.OpenAlerts, alertCount{Severities[i], n})
-			delete(bySev, Severities[i])
-		}
-	}
-	for sev, n := range bySev { // a severity MMP doesn't know counts as itself, after the known ones
-		d.OpenAlerts = append(d.OpenAlerts, alertCount{sev, n})
-	}
-	if err := s.DB.QueryRowContext(ctx, "SELECT COUNT(*) FROM alerts WHERE created_at >= ?", d.Since).Scan(&d.Raised); err != nil {
+	if d.OpenAlerts, d.Raised, err = AlertSummary(ctx, s.DB, d.Since); err != nil {
 		return nil, err
 	}
 	d.Changes, err = software.Recent(ctx, s.DB, d.Since.Unix(), software.MaxLimit)

@@ -1,0 +1,66 @@
+{{define "content"}}{{with .Data}}<div class="report">
+<div class="titlebar"><h1>Patch report</h1>
+<div class="btnrow noprint"><button type="button" class="big" id="print-report">Print</button></div></div>
+<div class="repmeta">
+<div><strong>{{.ServerName}}</strong> · <span class="mono">{{.URL}}</span></div>
+<div>Generated {{if ne .Zone "UTC"}}{{.Generated}} ({{.Zone}}) · {{end}}{{.GeneratedUTC}} UTC · by <strong>{{$.User}}</strong></div>
+<div>Period: the last {{.Days}} days, {{.Since}} to {{.Until}}</div>
+</div>
+<div class="chips noprint"><span class="sub">Period:</span>
+{{range .Periods}}<a class="chip{{if .On}} on{{end}}" href="{{.Href}}"{{if .On}} aria-current="page"{{end}}>{{.Label}}</a>{{end}}
+<span class="sub">Download:</span>
+<a class="chip" href="{{.CSVDevices}}">Devices (CSV)</a><a class="chip" href="{{.CSVUpdates}}">Missing updates (CSV)</a><a class="chip" href="{{.CSVSoft}}">Software (CSV)</a><a class="chip" href="{{.CSVChanges}}">Software changes in the period (CSV)</a></div>
+{{if .Note}}<p class="sub noprint">{{.Note}}</p>{{end}}
+
+<h2>Devices <span class="sub">· {{.Devices}} active</span></h2>
+{{if not .Devices}}<p class="sub">No device is active, so there is no patch status to report.</p>
+{{else}}<div class="tiles">{{range .Tiles}}<div class="tile"><div class="tn"><span class="num">{{.Value}}</span></div><div class="strong">{{.Label}}</div>{{if .Sub}}<div class="sub">{{.Sub}}</div>{{end}}</div>{{end}}</div>{{end}}
+
+<section class="keep"><h2>Change over the period</h2>
+{{if .HasChange}}<p class="sub">Since {{.ChangeThen}}:</p><ul class="plain">{{range .ChangeLines}}<li>{{.}}</li>{{end}}</ul>
+{{else}}<p class="sub">There is no scan-based comparison for this period: no device had a known scan, not too old, both at its start and now.</p>{{end}}</section>
+
+<h2>Trends</h2>
+{{range .Charts}}<section class="keep trend"><h3>{{.Title}}</h3>{{template "trendchart" .}}</section>{{end}}
+
+<section class="keep"><h2>Needs attention <span class="sub">· {{.AttentionN}} of {{.Devices}} devices, worst first</span></h2>
+{{if .Attention}}<table class="rep"><thead><tr><th>Host</th><th>Status</th><th>Missing</th><th>Last scan (UTC)</th></tr></thead><tbody>
+{{range .Attention}}<tr><td><a class="strong" href="/devices/{{.ID}}?tab=updates">{{.Host}}</a><div class="sub">{{.OSText}}</div></td><td>{{template "pill" .Status}}{{range .Why}}<div class="sub">{{.}}</div>{{end}}</td>
+<td>{{.Crit}} critical security, {{.Sec}} security, {{.Other}} non-security</td><td class="nowrap">{{.LastScan}}</td></tr>{{end}}</tbody></table>
+{{if .AttentionMore}}<p class="sub">… and {{.AttentionMore}} more; every device is in the table at the end.</p>{{end}}
+{{else}}<p class="sub">Every device is fully patched.</p>{{end}}</section>
+
+<section class="keep"><h2>Most widespread missing security updates</h2>
+{{if .Widespread}}<table class="rep"><thead><tr><th>Devices</th><th>Update</th><th>Severity</th></tr></thead><tbody>
+{{range .Widespread}}<tr><td class="num">{{.Devices}}</td><td><span class="strong">{{.Title}}</span><div class="sub mono">{{.Sub}}</div></td><td>{{template "pill" .SevKey}}</td></tr>{{end}}</tbody></table>
+{{if .WidespreadMore}}<p class="sub">… and {{.WidespreadMore}} more. Devices with a scan that is too old are left out.</p>{{else}}<p class="sub">Devices with a scan that is too old are left out.</p>{{end}}
+{{else}}<p class="sub">No security update is missing.</p>{{end}}</section>
+
+<section class="keep"><h2>Alerts</h2>
+<p>Open alerts: {{if .AlertsOpenN}}{{.AlertsOpenN}} ({{.OpenAlerts}}){{else}}none{{end}}<br>Raised in the period: {{.Raised}}</p></section>
+
+<section class="pagebreak"><h2>Installed software changes in the period</h2>
+{{if .SWTotal}}<p>{{.SWCounts}}</p>
+<table class="rep"><thead><tr><th>Seen (UTC)</th><th>Host</th><th>Software</th><th>Change</th><th>Version</th></tr></thead><tbody>
+{{range .SWRows}}<tr><td class="nowrap">{{.Seen}}</td><td>{{.Host}}</td><td>{{.Name}}</td><td>{{.Verb}}</td><td class="mono">{{.Version}}</td></tr>{{end}}</tbody></table>
+{{if .SWMore}}<p class="sub">… and {{.SWMore}} more; the CSV has them all.</p>{{end}}
+{{else}}<p class="sub">None.</p>{{end}}
+{{if .SWNote}}<p class="sub">{{.SWNote}}</p>{{end}}</section>
+
+<section class="pagebreak"><h2>All devices</h2>
+<table class="rep"><thead><tr><th>Host</th><th>Status</th><th>Critical security</th><th>Security</th><th>Non-security</th><th>Restart</th><th>Last scan (UTC)</th></tr></thead><tbody>
+{{range .All}}<tr><td><a class="strong" href="/devices/{{.ID}}?tab=updates">{{.Host}}</a><div class="sub">{{.OSText}}</div></td><td>{{template "pill" .Status}}</td>
+<td class="num">{{.Crit}}</td><td class="num">{{.Sec}}</td><td class="num">{{.Other}}</td><td>{{.Restart}}</td><td class="nowrap">{{.LastScan}}</td></tr>
+{{else}}<tr><td colspan="7" class="muted">No active device.</td></tr>{{end}}</tbody></table>
+<p class="sub">A plus sign on a count means the scan listed only part of its updates; a dash means the number doesn't apply. The counts are those of each device's newest scan. The trend charts count a device on a day when its newest scan up to that day is not older than {{.AgeDays}} days; "no missing security updates" there is a scanned device with no critical or security update missing, so a device waiting for a restart counts as patched in the chart and not in "Fully patched" above.</p></section>
+</div>{{end}}{{end}}
+{{define "trendchart"}}{{if .HasBars}}<svg class="chart" role="img" aria-labelledby="{{.ID}}-t {{.ID}}-d" width="{{.W}}" height="{{.H}}" viewBox="0 0 {{.W}} {{.H}}">
+<title id="{{.ID}}-t">{{.Title}}</title><desc id="{{.ID}}-d">{{.Desc}}</desc>
+<line class="axis" x1="0" y1="{{.Base}}" x2="{{.W}}" y2="{{.Base}}"/><text class="day" x="14" y="12">{{.Peak}}</text>
+{{range $b := .Bars}}{{with $b}}{{if .HasBar}}<g>{{range .Segs}}<rect class="{{.Class}}" x="{{$b.X}}" y="{{.Y}}" width="{{$b.W}}" height="{{.H}}"/>{{end}}{{if .Value}}<text class="val" x="{{.LX}}" y="{{.LY}}" text-anchor="middle">{{.Value}}</text>{{end}}<title>{{.Tip}}</title></g>{{end}}
+{{if .Lbl}}<text class="day" x="{{.AxisX}}" y="{{$.LabelY}}" text-anchor="middle">{{.Axis}}</text>{{end}}{{end}}{{end}}
+</svg>
+<p class="legend">{{range .Legend}}<span class="sw {{.Class}}"></span> {{.Label}} {{end}}</p>
+<details class="tech noprint"><summary>Show the numbers as a table</summary><div class="scroll"><table><thead><tr><th>Day (UTC)</th>{{range .Cols}}<th>{{.}}</th>{{end}}</tr></thead><tbody>
+{{range .Rows}}<tr><td class="nowrap">{{.Day}}</td>{{range .Cells}}<td class="num">{{.}}</td>{{end}}</tr>{{end}}</tbody></table></div></details>
+{{else}}<p class="sub">{{.Empty}}</p>{{end}}{{end}}

@@ -7,6 +7,7 @@
 <form method="get" action="/updates">{{if eq .Data.View "update"}}<input type="hidden" name="view" value="update">{{end}}{{if .Data.Filter}}<input type="hidden" name="f" value="{{.Data.Filter}}">{{end}}{{if eq .Data.View "update"}}<label class="hide" for="ucls">Classification</label><select id="ucls" name="cls">{{range .Data.ClsOptions}}<option value="{{.Key}}"{{if .On}} selected{{end}}>{{.Label}}</option>{{end}}</select>{{end}}
 <label class="hide" for="uq">Filter</label><input id="uq" type="search" name="q" value="{{.Data.Q}}" placeholder="Filter: device, KB, package…"><button type="submit" class="quiet">Filter</button></form>
 </div>
+<p class="btnrow noprint"><a class="chip" href="{{.Data.CSVHref}}">Export CSV</a><a class="chip" href="/reports/patch">Print report</a><span class="sub">The CSV has every row that matches the filters, not only the rows shown.</span></p>
 {{if eq .Data.View "device"}}<form id="updates-form" method="get" action="/jobs/new">
 <div class="scroll"><table class="updates"><thead><tr><th class="checkcol"><input type="checkbox" class="selall" id="sel-all"><label class="hide" for="sel-all">Select all shown</label></th><th>Device</th><th>Status</th><th>Critical security</th><th>Security</th><th>Non-security</th><th>Restart</th><th>Last scan</th><th>Source</th></tr></thead><tbody>
 {{range $i, $d := .Data.Devices}}<tr><td class="checkcol"><input type="checkbox" name="device" value="{{$d.DeviceID}}" id="sel-{{$i}}"><label class="hide" for="sel-{{$i}}">Select {{$d.Hostname}}</label></td>

@@ -45,6 +45,7 @@
   {{if index .Can "manage-devices"}}<a href="/notifications" class="{{if eq .Nav "notifications"}}on{{end}}">Notifications</a>{{end}}
   <a href="/trust" class="{{if eq .Nav "trust"}}on{{end}}">Trust</a>
   <div class="grp">Follow up</div>
+  <a href="/reports/patch" class="{{if eq .Nav "reports"}}on{{end}}">Reports</a>
   <a href="/alerts" class="{{if eq .Nav "alerts"}}on{{end}}">Alerts{{with index .Counts "alerts"}} <span class="cnt">{{.}}</span>{{end}}</a>
   <a href="/logs" class="{{if eq .Nav "logs"}}on{{end}}">Logs</a>
   <a href="/audit" class="{{if eq .Nav "audit"}}on{{end}}">Audit log</a>{{end}}

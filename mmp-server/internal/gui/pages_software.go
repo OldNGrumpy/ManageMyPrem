@@ -152,6 +152,7 @@ type softwarePage struct {
 	NotSent                 int
 	RecentFull              bool
 	Filtered                bool
+	CSVHref                 string // the export of the table, with the same filters
 }
 
 func softwareChipHref(kind, q string) string {
@@ -170,14 +171,7 @@ func softwareChipHref(kind, q string) string {
 
 func (s *Server) softwarePage(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	q := strings.TrimSpace(r.URL.Query().Get("q"))
-	if len(q) > 200 {
-		q = q[:200]
-	}
-	kind := r.URL.Query().Get("kind")
-	if kind != software.KindPkg && kind != software.KindProgram {
-		kind = ""
-	}
+	q, kind := softwareFilter(r)
 	all, err := software.Fleet(ctx, s.DB, software.FleetFilter{Search: q})
 	if err != nil {
 		s.fail(w, r, http.StatusInternalServerError, err)
@@ -192,7 +186,8 @@ func (s *Server) softwarePage(w http.ResponseWriter, r *http.Request) {
 			shown = append(shown, t)
 		}
 	}
-	p := softwarePage{Q: q, Kind: kind, Total: len(shown), ClientVersion: clientWithSoftware, RecentMax: softwareRecent, Filtered: q != "" || kind != ""}
+	p := softwarePage{Q: q, Kind: kind, Total: len(shown), ClientVersion: clientWithSoftware, RecentMax: softwareRecent, Filtered: q != "" || kind != "",
+		CSVHref: strings.Replace(softwareChipHref(kind, q), "/software", "/software.csv", 1)}
 	for _, t := range shown {
 		if len(p.Titles) == softwareMaxRows {
 			break

@@ -251,6 +251,10 @@
       refresh();
     }
 
+    // The patch report: the Print button opens the browser's print dialog (the stylesheet's print rules lay the page out).
+    var pr = document.getElementById("print-report");
+    if (pr) pr.addEventListener("click", function () { window.print(); });
+
     document.querySelectorAll("form[data-confirm]").forEach(function (f) {
       f.addEventListener("submit", function (e) {
         if (!window.confirm(f.getAttribute("data-confirm"))) e.preventDefault();

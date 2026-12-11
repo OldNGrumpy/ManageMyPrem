@@ -42,7 +42,7 @@
 
 {{define "devupdates"}}{{$d := .Data.Dev}}{{with .Data.Patch}}
 <div class="titlebar"><span>{{template "pill" .Status}}</span>
-<span class="right btnrow"><a class="chip" href="/jobs/new?device={{$d.DeviceID}}&amp;do=scan">Scan now</a><a class="chip" href="/jobs/new?device={{$d.DeviceID}}&amp;do=install">Install security updates…</a></span></div>
+<span class="right btnrow"><a class="chip" href="/jobs/new?device={{$d.DeviceID}}&amp;do=scan">Scan now</a><a class="chip" href="/jobs/new?device={{$d.DeviceID}}&amp;do=install">Install security updates…</a><a class="chip" href="/devices/{{$d.DeviceID}}/updates.csv">Export CSV</a></span></div>
 {{range .Why}}<p class="sub">{{.}}</p>{{end}}
 <dl class="kvs">
 <div><dt>Operating system</dt><dd>{{.OSText}}{{if .OSSub}}<div class="sub">{{.OSSub}}</div>{{end}}</dd></div>
@@ -97,6 +97,7 @@
 {{else}}<tr><td colspan="4" class="muted">Nothing is missing.</td></tr>{{end}}</tbody></table></div>{{end}}{{end}}
 {{define "devsoftware"}}{{$d := .Data.Dev}}{{with .Data.SW}}
 <h2>Installed software</h2>
+<p class="btnrow noprint"><a class="chip" href="/devices/{{$d.DeviceID}}/software.csv">Export CSV</a><a class="chip" href="/devices/{{$d.DeviceID}}/software/changes.csv">Export changes (CSV)</a></p>
 {{if .NoList}}<div class="note">This device hasn't sent a software list. Clients from {{.ClientVersion}} send it with the inventory; this device's client is older, or its next inventory hasn't arrived yet.</div>
 {{else}}{{range .Lists}}<p class="sub">{{.Label}}: {{.Items}} listed, from the inventory of {{ts .SeenAt}}; kept since {{ts .BaselineAt}}.</p>
 {{if .Truncated}}<div class="note">The client cut the list of {{.Label}}: some software may be missing here, and nothing was marked removed because of it.</div>{{end}}{{end}}

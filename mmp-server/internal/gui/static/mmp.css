@@ -287,3 +287,45 @@ tr:target { background: #fff8e6; }
 .okbox { background: #e3f4e8; border: 1px solid #a9d9b8; border-radius: 5px; padding: 8px 12px; margin: 8px 0; }
 .card.warn { border-color: #f0d58c; background: #fff4d6; }
 .card.warn .n { color: #7a4f00; }
+
+/* ---- The patch report (11 Dec 2026): trend charts and the print layout ---- */
+svg.chart .seg-ok, .sw.seg-ok { fill: #1a7f37; background: #1a7f37; }
+svg.chart .seg-ins, .sw.seg-ins { fill: #1d5fb0; background: #1d5fb0; }
+svg.chart .seg-upg, .sw.seg-upg { fill: #7a4fb8; background: #7a4fb8; }
+svg.chart .seg-rem, .sw.seg-rem { fill: #8793a1; background: #8793a1; }
+.repmeta { color: var(--muted); margin: -6px 0 14px; }
+.repmeta strong { color: var(--fg); }
+.report section.trend { margin: 0 0 10px; }
+.report .tile { cursor: default; }
+.report .tile:hover { background: var(--pane); }
+table.rep { min-width: 0; }
+table.rep td.num { font-weight: 600; white-space: nowrap; }
+/* The chart bars keep their colours on paper (browsers drop background colours when printing unless asked). */
+@media print {
+  @page { margin: 14mm 12mm; }
+  html, body { background: #fff; color: #000; font-size: 11pt; }
+  header, nav.side, footer, .noprint, .flash, details.tech { display: none !important; }
+  .shell { display: block; min-height: 0; }
+  main { max-width: none; padding: 0; }
+  a, a:visited, .report a.strong { color: #000; text-decoration: none; }
+  h1 { font-size: 20pt; }
+  h2 { font-size: 13pt; margin-top: 16pt; break-after: avoid; }
+  h3 { break-after: avoid; }
+  .sub, .muted, .repmeta, .legend { color: #333; }
+  .repmeta { margin-top: 0; }
+  .report section.keep, .report .tile { break-inside: avoid; }
+  .report .pagebreak { break-before: page; }
+  .scroll { overflow: visible; }
+  table, table.rep { min-width: 0; width: 100%; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  th { background: #fff; color: #000; border-bottom: 2px solid #000; }
+  td { border-bottom: 1px solid #999; }
+  table tr:nth-child(even) > td, table thead + tbody tr:nth-child(odd) > td, table thead + tbody tr:nth-child(even) > td { background: transparent; }
+  .tile { background: #fff; border: 1px solid #000; }
+  .pill { background: #fff !important; color: #000 !important; border: 1px solid #000; }
+  .pill::before { background: #000; }
+  svg.chart text, svg.chart text.day { fill: #000; }
+  svg.chart .axis { stroke: #000; }
+  svg.chart rect, .sw { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

@@ -533,6 +533,16 @@ func Summary(ctx context.Context, q db.Querier, now time.Time) (*FleetSummary, e
 
 // SummaryOf is Summary for a fleet the caller has read already (three queries).
 func SummaryOf(ctx context.Context, q db.Querier, now time.Time, fleet []DeviceRow) (*FleetSummary, error) {
+	return SummaryOfDays(ctx, q, now, fleet, 14)
+}
+
+// SummaryOfDays is SummaryOf for the last n days (n >= 1): n entries, the last today (the report page asks for the
+// period plus one, to have the day the period began). The cost is the same fixed number of queries; days older than
+// the patch-status retention have no rows and so no known scans.
+func SummaryOfDays(ctx context.Context, q db.Querier, now time.Time, fleet []DeviceRow, n int) (*FleetSummary, error) {
+	if n < 1 {
+		n = 1
+	}
 	maxAge, err := Option(ctx, q)
 	if err != nil {
 		return nil, err
@@ -545,7 +555,7 @@ func SummaryOf(ctx context.Context, q db.Querier, now time.Time, fleet []DeviceR
 		sum.ByStatus[r.Status]++
 	}
 	today := now.UTC().Truncate(24 * time.Hour)
-	first := today.AddDate(0, 0, -13)
+	first := today.AddDate(0, 0, -(n - 1))
 	lookback := first.Add(-time.Duration(maxAge) * time.Second)
 	rows, err := q.QueryContext(ctx, `SELECT p.device_id, DATE_FORMAT(p.day, '%Y-%m-%d'), p.scanned_at, COALESCE(p.n_critical, 0),
 		COALESCE(p.n_security, 0) FROM patch_daily p JOIN devices d ON d.device_id = p.device_id
