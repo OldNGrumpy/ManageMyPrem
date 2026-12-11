@@ -1,6 +1,6 @@
-# Installing ManageMyPrem 0.15.0-alpha.7
+# Installing ManageMyPrem 0.15.0-alpha.25
 
-**Alpha, for testing only. Not for production.** The release notes (`docs/release-notes-0.15.0-alpha.7.md`) list what works and the known gaps.
+**Alpha, for testing only. Not for production.** The release notes (`docs/release-notes-0.15.0-alpha.25.md`) list what works and the known gaps.
 
 An installation has four parts:
 
@@ -27,7 +27,7 @@ Commands below run as root on the server unless they say otherwise. `SERVER` is 
 
 ```sh
 apt install mariadb-server
-tar xzf mmp-server-0.15.0-alpha.7-linux-amd64.tar.gz -C /usr/local/bin mmp-server mmp-admin
+tar xzf mmp-server-0.15.0-alpha.25-linux-amd64.tar.gz -C /usr/local/bin mmp-server mmp-admin
 mkdir -p /etc/mmp /var/lib/mmp/artifacts && chmod 700 /etc/mmp
 ```
 
@@ -35,7 +35,7 @@ Three database accounts with their own passwords, kept in files only root can re
 
 - `mmp_migrate` creates the schema;
 - `mmp_app` is the run-time account, with column-level grants;
-- `mmp_retention` prunes logs.
+- `mmp_retention` prunes old rows: logs, the patch-status and installed-software histories and the mail outbox. It must exist and be set as `db.retention_dsn` (1.3), or nothing is pruned.
 
 ```sh
 for a in app migrate retention; do
@@ -82,6 +82,8 @@ mmp-admin keys new-job-key --out /etc/mmp/job.key --policy-entry /etc/mmp/job-en
 ```
 
 `time_zone` is optional (an IANA name; default `UTC`; a name that isn't a zone stops the server at start, naming the key). It is the default for the choices people make about time: the zone of the patch summary (`summary_tz`, until one is set on the Notifications page), the zone pre-filled in a new schedule when the browser's isn't known, and `mmp-admin schedule put --tz`. It is shown on the About page. Stored times, logs and the audit log stay in UTC.
+
+E-mail notifications are optional: the `notify` member of the config (mail server, authentication, links) and its systemd credentials are in `docs/notifications.md`. Without `notify.smtp` nothing is mailed.
 
 Then the schema and the grants. Run the grants again after every upgrade that migrates:
 
@@ -193,15 +195,15 @@ mmp-admin enroll token create --config /etc/mmp/server.json --class NAME --expir
 **Ubuntu and RHEL:**
 
 ```sh
-mmp-client-setup --trust trust.json --token TOKEN --ca-fingerprint sha256:<pin> --package mmp-client_0.15.0-alpha.7_amd64.deb
+mmp-client-setup --trust trust.json --token TOKEN --ca-fingerprint sha256:<pin> --package mmp-client_0.15.0-alpha.25_amd64.deb
 ```
 
-Use the `.rpm` on RHEL. The agent enrolls at its first start.
+Use the `.rpm` on RHEL. The agent enrolls at its first start. The Linux packages also install `/etc/needrestart/conf.d/mmp-client.conf`, which keeps needrestart from restarting the MMP units during a package upgrade (other services are restarted as before; unused where needrestart isn't installed). Local edits to it survive updates.
 
 **Windows** (elevated). `MMPKEEPSTATE=1` on uninstall keeps the identity.
 
 ```bat
-msiexec /i mmp-client-0.15.0-alpha.7-x64.msi TRUSTFILE=C:\path\trust.json ENROLLTOKEN=TOKEN CAFINGERPRINT=sha256:<pin> /qn
+msiexec /i mmp-client-0.15.0-alpha.25-x64.msi TRUSTFILE=C:\path\trust.json ENROLLTOKEN=TOKEN CAFINGERPRINT=sha256:<pin> /qn
 ```
 
 Then, on the server:

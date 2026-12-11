@@ -23,7 +23,7 @@ Get started with the GUI: [myprem.eu/managemyprem/get-started-gui](https://mypre
 
 ## Status
 
-**Alpha (0.15.0-alpha.7), for testing only.** See `docs/release-notes-0.15.0-alpha.7.md` and `INSTALL.md`. Vulnerabilities: `SECURITY.md`.
+**Alpha (0.15.0-alpha.25), for testing only.** See `docs/release-notes-0.15.0-alpha.25.md` and `INSTALL.md`. Vulnerabilities: `SECURITY.md`.
 
 The design documents are kept outside this repository for now.
 
